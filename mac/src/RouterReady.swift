@@ -101,6 +101,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                     replyHandler(nil, error.localizedDescription)
                 }
             }
+        case "saveMany":
+            let files = (body["files"] as? [[String: Any]]) ?? []
+            let panel = NSOpenPanel()
+            panel.title = "Choose a folder for the G-code files"
+            panel.prompt = "Save Here"
+            panel.message = "\(files.count) G-code files will be saved in this folder."
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.canCreateDirectories = true
+            panel.allowsMultipleSelection = false
+            panel.beginSheetModal(for: window) { response in
+                guard response == .OK, let folder = panel.url else { replyHandler("cancelled", nil); return }
+                do {
+                    for f in files {
+                        let name = ((f["filename"] as? String) ?? "job.nc").replacingOccurrences(of: "/", with: "-")
+                        let data = (f["data"] as? String) ?? ""
+                        try data.write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
+                    }
+                    replyHandler("saved", nil)
+                    NSWorkspace.shared.activateFileViewerSelecting([folder.appendingPathComponent(((files.first?["filename"] as? String) ?? ""))])
+                } catch {
+                    replyHandler(nil, error.localizedDescription)
+                }
+            }
         case "copy":
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString((body["data"] as? String) ?? "", forType: .string)
