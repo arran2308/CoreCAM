@@ -8,6 +8,12 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.4.0] - 2026-11-24
+
+### Added
+- An optional step-by-step guide panel. It asks at start-up, explains each screen and walks through setting up and running the machine.
+- The first PDF manual: *Router Ready Manual – Genmitsu 4040-PRO MAX*.
+
 ## [0.3.1] - 2026-11-24
 
 ### Fixed
