@@ -837,6 +837,7 @@ const CNC = (() => {
       } else if (op.type === 'pocket') {
         const islands = shapes.filter(o => o.parentId === s.id && o.closed && (ops[o.id] || {}).type !== 'pocket').map(o => o.pts.slice().reverse());
         const region = [s.pts, ...islands];
+        g.islands = islands.length > 0;
         const rings = [];
         for (let k = 0; k < 2000; k++) {
           const res = offsetRegion(region, -(r + leave + k * job.stepover));
@@ -845,6 +846,7 @@ const CNC = (() => {
         }
         if (!rings.length) warnings.push({ level: 'error', shape: s.id, text: `Pocket on shape ${s.id + 1} (${fmtSize(s.bb)}) is too small for a Ø${job.toolD} mm bit and will be skipped.` });
         for (let k = rings.length - 1; k >= 0; k--) for (const L of rings[k]) g.loops.push({ pts: conv ? L.slice().reverse() : L, closed: true });
+        g.clear = rings.length ? rings[0] : [];
         if (leave > 0 && rings.length) g.finish = offsetRegion(region, -r).map(L => ({ pts: conv ? L.slice().reverse() : L, closed: true }));
       }
       if (g.loops.length) groups.push(g);
@@ -880,6 +882,20 @@ const CNC = (() => {
   function passDepths(depth, stepdown) {
     const n = Math.max(1, Math.ceil(depth / stepdown - 1e-9));
     return Array.from({ length: n }, (_, i) => depth * (i + 1) / n);
+  }
+  // true if the straight move a-b stays inside the cleared region bounded by loops (outer CCW, holes CW)
+  function segInside(loops, a, b) {
+    if (!loops || !loops.length) return false;
+    const wind = p => loops.reduce((w, L) => w + (inside(p, L) ? (area(L) > 0 ? 1 : -1) : 0), 0);
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) if (wind([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) <= 0) return false;
+    for (const L of loops) for (let i = 0; i < L.length; i++) {
+      const p = L[i], q = L[(i + 1) % L.length];
+      const d = (b[0] - a[0]) * (q[1] - p[1]) - (b[1] - a[1]) * (q[0] - p[0]);
+      if (Math.abs(d) < 1e-12) continue;
+      const u = ((p[0] - a[0]) * (q[1] - p[1]) - (p[1] - a[1]) * (q[0] - p[0])) / d, v = ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / d;
+      if (u > 1e-6 && u < 1 - 1e-6 && v >= 0 && v <= 1) return false;
+    }
+    return true;
   }
   function loopGeom(pts) {
     const P = pts.concat([pts[0]]), cum = [0];
@@ -922,11 +938,14 @@ const CNC = (() => {
     const useRamp = job.ramp !== false;
 
     // cut a closed loop starting at distance s0, going from zFrom down to zTo and then one full lap
-    function cutLoop(G, s0, zFrom, zTo, ivs, tabZ, plungeOnly) {
+    function cutLoop(G, s0, zFrom, zTo, ivs, tabZ, plungeOnly, airTop = 0) {
+      // move through air straight down to the top of the material before ramping
+      if (zFrom > airTop + 1e-6 && zTo < airTop) { feed(undefined, undefined, airTop, fz); zFrom = airTop; }
       const drop = zFrom - zTo;
       let rampLen = 0;
       if (drop > 1e-6) {
-        if (useRamp && !plungeOnly) rampLen = drop / rampTan;
+        // in small loops (tight holes) limit the helix to two turns per pass
+        if (useRamp && !plungeOnly) rampLen = Math.min(drop / rampTan, 2 * G.L);
         else { feed(undefined, undefined, zTo, fz); zFrom = zTo; }
       }
       const total = rampLen + G.L;
@@ -982,15 +1001,28 @@ const CNC = (() => {
       groupStarts.push(moves.length);
       const depths = passDepths(g.depth, job.stepdown);
       lines.push(`(${OPS[g.type]} - shape ${g.shapeId + 1} - depth ${f(g.depth)} mm)`);
+      if (g.type === 'pocket' && g.loops.length === 1) {
+        // a single ring (small pocket or hole): cut continuously like a profile
+        const L = g.loops[0], G = loopGeom(L.pts);
+        rapid(undefined, undefined, safe); rapid(L.pts[0][0], L.pts[0][1]); rapid(undefined, undefined, 0.5);
+        let s2 = 0, zPrev = 0.5;
+        for (const d of depths) { s2 = cutLoop(G, s2, zPrev, -d, null, 0); zPrev = -d; }
+        emitFinish(g, null);
+        rapid(undefined, undefined, safe);
+        continue;
+      }
       if (g.type === 'pocket') {
         for (let di = 0; di < depths.length; di++) {
           const top = di === 0 ? 0 : -depths[di - 1];
           for (const L of g.loops) {
             const G = loopGeom(L.pts);
-            rapid(undefined, undefined, safe);
+            // inside the pocket the previous level is already clear, so only lift just above it (unless islands stand up)
+            const here = [X - ox, Y - oy], low = Math.min(safe, top + 1);
+            const stayLow = !g.islands && !(di === 0 && L === g.loops[0]) && low < safe && segInside(g.clear, here, L.pts[0]);
+            rapid(undefined, undefined, stayLow ? low : safe);
             rapid(L.pts[0][0], L.pts[0][1]);
             rapid(undefined, undefined, top + 0.5);
-            cutLoop(G, 0, top + 0.5, -depths[di], null, 0);
+            cutLoop(G, 0, top + 0.5, -depths[di], null, 0, false, top);
           }
         }
         emitFinish(g, null);
@@ -2373,7 +2405,7 @@ function stockEnsure() {
   if (!SIM) return false;
   const b = bounds();
   if (!STK.H || STK.w !== b[2] || STK.h !== b[3] || STK.T !== S.thickness) {
-    const cell = Math.max(0.12, Math.max(b[2], b[3]) / 460);
+    const cell = Math.max(0.06, Math.max(b[2], b[3]) / 720);
     STK.cell = cell; STK.w = b[2]; STK.h = b[3]; STK.T = S.thickness;
     STK.nx = Math.ceil(b[2] / cell) + 1; STK.ny = Math.ceil(b[3] / cell) + 1;
     STK.H = new Float32Array(STK.nx * STK.ny); STK.upTo = 0; STK.dirty = true; STK.geomDirty = true;
@@ -2390,7 +2422,7 @@ function carve(t, ax, ay, az, bx, by, bz) {
   const r = t.dia / 2, c = STK.cell, nx = STK.nx, ny = STK.ny, H = STK.H, floor = -(S.thickness + 2);
   const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r) / c)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + r) / c));
   const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r) / c)), j1 = Math.min(ny - 1, Math.ceil((Math.max(ay, by) + r) / c));
-  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, r2 = r * r;
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, rr = r + c * 0.5, r2 = rr * rr, rin = r - c * 0.5;
   for (let j = j0; j <= j1; j++) {
     const y = j * c;
     for (let i = i0; i <= i1; i++) {
@@ -2400,9 +2432,12 @@ function carve(t, ax, ay, az, bx, by, bz) {
       const px = ax + dx * u - x, py = ay + dy * u - y, d2 = px * px + py * py;
       if (d2 > r2) continue;
       // lowest point of the tool over this cell along the segment
-      let z = (L2 <= 1e-12 ? Math.min(az, bz) : az + (bz - az) * u) + stockProfile(t, Math.sqrt(d2), r);
+      const d = Math.sqrt(d2);
+      let z = (L2 <= 1e-12 ? Math.min(az, bz) : az + (bz - az) * u) + stockProfile(t, Math.min(d, r), r);
       if (z < floor) z = floor;
       const k = j * nx + i;
+      // partial coverage at the rim gives smooth walls instead of a staircase
+      if (d > rin) { const f = (d - rin) / c; z = z + (H[k] - z) * f; }
       if (z < H[k]) H[k] = z;
     }
   }
@@ -2460,15 +2495,25 @@ function glOK() {
   return true;
 }
 function hideGL() { const c = document.getElementById('gl'); if (c) c.style.visibility = 'hidden'; }
+function blurHeights(H, nx, ny, r) {
+  const T = new Float32Array(H.length), O = new Float32Array(H.length), w = 2 * r + 1;
+  for (let j = 0; j < ny; j++) { const row = j * nx; for (let i = 0; i < nx; i++) { let sum = 0; for (let k = -r; k <= r; k++) sum += H[row + Math.min(nx - 1, Math.max(0, i + k))]; T[row + i] = sum / w; } }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let sum = 0; for (let k = -r; k <= r; k++) sum += T[Math.min(ny - 1, Math.max(0, j + k)) * nx + i]; O[j * nx + i] = sum / w; }
+  return O;
+}
 function stockUpload() {
   const gl = GLS.gl, nx = STK.nx, ny = STK.ny, c = STK.cell, H = STK.H, zx = cam.zx;
   if (!STK.posArr || STK.posArr.length !== nx * ny * 3) { STK.posArr = new Float32Array(nx * ny * 3); STK.nArr = new Float32Array(nx * ny * 3); STK.geomDirty = true; }
   const P = STK.posArr, N = STK.nArr;
+  // normals come from a lightly blurred copy so curved walls shade smoothly
+  const B = blurHeights(H, nx, ny, 2);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, q = k * 3, z = H[k];
     P[q] = Math.min(i * c, STK.w); P[q + 1] = Math.min(j * c, STK.h); P[q + 2] = z;
-    const zl = H[k - (i > 0 ? 1 : 0)], zr = H[k + (i < nx - 1 ? 1 : 0)], zd = H[k - (j > 0 ? nx : 0)], zu = H[k + (j < ny - 1 ? nx : 0)];
-    let ax = -(zr - zl) * zx / (2 * c), ay = -(zu - zd) * zx / (2 * c);
+    const il = i > 0 ? 1 : 0, ir = i < nx - 1 ? 1 : 0, jd = j > 0 ? nx : 0, ju = j < ny - 1 ? nx : 0;
+    const zl = B[k - il], zr = B[k + ir], zd = B[k - jd], zu = B[k + ju];
+    const ny2 = (jd ? 1 : 0) + (ju ? 1 : 0) || 1;
+    let ax = -(zr - zl) * zx / ((il + ir || 1) * c), ay = -(zu - zd) * zx / (ny2 * c);
     const len = Math.hypot(ax, ay, 1); N[q] = ax / len; N[q + 1] = ay / len; N[q + 2] = 1 / len;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, GLS.pos); gl.bufferData(gl.ARRAY_BUFFER, P, gl.DYNAMIC_DRAW);
@@ -2476,7 +2521,7 @@ function stockUpload() {
   if (STK.geomDirty) {
     const cells = (nx - 1) * (ny - 1), I = GLS.u32 ? new Uint32Array(cells * 6) : new Uint16Array(cells * 6);
     let o = 0;
-    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; I[o++] = a; I[o++] = b; I[o++] = e; I[o++] = a; I[o++] = e; I[o++] = d; }
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; if ((i + j) & 1) { I[o++] = a; I[o++] = b; I[o++] = e; I[o++] = a; I[o++] = e; I[o++] = d; } else { I[o++] = a; I[o++] = b; I[o++] = d; I[o++] = b; I[o++] = e; I[o++] = d; } }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GLS.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); STK.nIdx = o;
     // sides of the block and the bed below it
     const T = -S.thickness, w = STK.w, h = STK.h, bz = T - settings.through - 0.8, pad = 25, X = [], NN = [];
@@ -2779,8 +2824,9 @@ const MC = {
   hist: [], histI: -1, hm: null, hmUse: false, simSpeed: 5, port: 'sim', ports: [], step: 1, kbd: false, toolChange: null, editing: false,
   settingsRead: {}, cam: { yaw: -0.55, el: 0.85, k: 2, px: 0, py: 0 }
 };
-Object.assign(DEFAULT_SETTINGS, { plateT: 20, probeFeed: 100, probeTravel: 30, jogXY: 1000, jogZ: 400, hmNx: 4, hmNy: 3, hmClear: 3, hmDepth: 5, hmFeed: 100,
+Object.assign(DEFAULT_SETTINGS, { plateT: 12.15, probeFeed: 100, probeTravel: 30, jogXY: 1000, jogZ: 400, hmNx: 4, hmNy: 3, hmClear: 3, hmDepth: 5, hmFeed: 100,
   userCmds: [['Raise Z 10', 'G91 G0 Z10\nG90'], ['Go to X0 Y0', 'G90 G0 Z5\nG0 X0 Y0'], ['Parser state', '$G'], ['Build info', '$I']] });
+if (settings.plateT === 20) settings.plateT = 12.15; // earlier default
 for (const k of ['plateT', 'probeFeed', 'probeTravel', 'jogXY', 'jogZ', 'hmNx', 'hmNy', 'hmClear', 'hmDepth', 'hmFeed', 'userCmds']) if (settings[k] === undefined) settings[k] = JSON.parse(JSON.stringify(DEFAULT_SETTINGS[k]));
 const ctl = MC.ctl;
 const mst = () => ctl.status.state || 'Disconnected';

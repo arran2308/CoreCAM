@@ -8,6 +8,13 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.3.1] - 2026-11-24
+
+### Fixed
+- The Z-probe touch plate thickness is now 12.15 mm (it was 20 mm), and saved settings are corrected.
+- Ramps and helical entries are checked so they stay inside the shape.
+- The surface of the 3D material view is smoother.
+
 ## [0.3.0] - 2026-11-24
 
 ### Added
