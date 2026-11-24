@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         withExtendedLifetime(delegate) { app.run() }
     }
 
+    let serial = SerialPort()
     var window: NSWindow!
     var webView: WKWebView!
     var pageReady = false
@@ -56,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationWillTerminate(_ notification: Notification) { serial.close() }
 
     // Files dropped on the Dock icon or opened with "Open With"
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -125,6 +127,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
                     replyHandler(nil, error.localizedDescription)
                 }
             }
+        case "serialList":
+            replyHandler(SerialPort.list(), nil)
+        case "serialOpen":
+            let path = (body["path"] as? String) ?? ""
+            let baud = (body["baud"] as? Int) ?? 115200
+            serial.onData = { [weak self] text in
+                self?.webView.evaluateJavaScript("window.__rrSerial && window.__rrSerial.onData(\(jsString(text)))", completionHandler: nil)
+            }
+            serial.onClose = { [weak self] reason in
+                self?.webView.evaluateJavaScript("window.__rrSerial && window.__rrSerial.onClose(\(jsString(reason)))", completionHandler: nil)
+            }
+            do {
+                try serial.open(path: path, baud: baud)
+                replyHandler("ok", nil)
+            } catch {
+                replyHandler(nil, error.localizedDescription)
+            }
+        case "serialWrite":
+            let bytes = ((body["bytes"] as? [Int]) ?? []).map { UInt8(truncatingIfNeeded: $0) }
+            serial.write(bytes)
+            replyHandler("ok", nil)
+        case "serialClose":
+            serial.close()
+            replyHandler("ok", nil)
         case "copy":
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString((body["data"] as? String) ?? "", forType: .string)
@@ -270,4 +296,76 @@ func jsString(_ s: String) -> String {
         return lit.replacingOccurrences(of: "\u{2028}", with: "\\u2028").replacingOccurrences(of: "\u{2029}", with: "\\u2029")
     }
     return "\"\""
+}
+
+/// Minimal POSIX serial port for GRBL controllers (CH340, FTDI, CP210x, Arduino), 8N1, no flow control.
+final class SerialPort {
+    private var fd: Int32 = -1
+    private var source: DispatchSourceRead?
+    var onData: ((String) -> Void)?
+    var onClose: ((String) -> Void)?
+
+    static func list() -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: "/dev")) ?? []
+        return names.filter { $0.hasPrefix("cu.") && !$0.contains("Bluetooth") && !$0.contains("debug-console") && !$0.contains("wlan") }
+            .sorted()
+            .map { "/dev/" + $0 }
+    }
+
+    func open(path: String, baud: Int) throws {
+        close()
+        let f = Darwin.open(path, O_RDWR | O_NOCTTY | O_NONBLOCK)
+        if f < 0 {
+            let message = String(cString: strerror(errno))
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno),
+                          userInfo: [NSLocalizedDescriptionKey: "Could not open \(path): \(message). Is another program (such as Candle) using the port?"])
+        }
+        var t = termios()
+        if tcgetattr(f, &t) != 0 {
+            Darwin.close(f)
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno), userInfo: [NSLocalizedDescriptionKey: "Could not configure \(path)."])
+        }
+        cfmakeraw(&t)
+        cfsetispeed(&t, speed_t(baud))
+        cfsetospeed(&t, speed_t(baud))
+        t.c_cflag |= tcflag_t(CLOCAL | CREAD | CS8)
+        t.c_cflag &= ~tcflag_t(PARENB | CSTOPB)
+        t.c_cflag &= ~tcflag_t(CCTS_OFLOW | CRTS_IFLOW)
+        tcsetattr(f, TCSANOW, &t)
+        tcflush(f, TCIOFLUSH)
+        fd = f
+        let src = DispatchSource.makeReadSource(fileDescriptor: f, queue: .main)
+        src.setEventHandler { [weak self] in self?.readAvailable() }
+        source = src
+        src.resume()
+    }
+
+    private func readAvailable() {
+        guard fd >= 0 else { return }
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        let n = Darwin.read(fd, &buffer, buffer.count)
+        if n > 0 {
+            onData?(String(decoding: buffer[0..<n], as: UTF8.self))
+        } else if n == 0 || (errno != EAGAIN && errno != EINTR) {
+            close()
+            onClose?("lost")
+        }
+    }
+
+    func write(_ bytes: [UInt8]) {
+        guard fd >= 0, !bytes.isEmpty else { return }
+        var offset = 0
+        var tries = 0
+        while offset < bytes.count && tries < 2000 {
+            let n = bytes[offset...].withUnsafeBufferPointer { Darwin.write(fd, $0.baseAddress, $0.count) }
+            if n > 0 { offset += n; tries = 0 }
+            else if errno == EAGAIN || errno == EINTR { usleep(500); tries += 1 }
+            else { break }
+        }
+    }
+
+    func close() {
+        if let s = source { s.cancel(); source = nil }
+        if fd >= 0 { Darwin.close(fd); fd = -1 }
+    }
 }

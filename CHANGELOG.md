@@ -8,6 +8,14 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.3.0] - 2026-11-24
+
+### Added
+- **Machine control** (like Candle). Connect to the Genmitsu over USB (Web Serial in Chrome/Edge, or natively in the Mac app). Home, jog, zero, probe Z with a touch plate, run the job with progress, and use the console. GRBL errors and alarms are explained, and there is a firmware settings (`$$`) editor.
+- A built-in GRBL simulator for practising without a machine.
+- Height-map probing for warped or uneven stock, with Z adjusted while cutting.
+- A 3D material-removal view (WebGL height map).
+
 ## [0.2.0] - 2026-11-24
 
 ### Added
