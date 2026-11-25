@@ -8,6 +8,14 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.5.0] - 2026-11-25
+
+### Changed
+- A simpler workflow: drawing, cuts, preview, save. Matching shapes are grouped, and clicking a row or a shape highlights it.
+- The origin (X0 Y0) can be set at the front-left corner or the centre of the part.
+- The machine page is simpler and less busy, without losing any functions.
+- A units picker for drawings whose files don't say which units they use.
+
 ## [0.4.0] - 2026-11-24
 
 ### Added

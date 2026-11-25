@@ -39,18 +39,17 @@ button{cursor:pointer}
 .switch input:checked+i{background:#fff}.switch input:checked+i::after{background:var(--cob);transform:translateX(16px)}
 .switch input:focus-visible+i{outline:2px solid #fff;outline-offset:2px}
 .tbtn{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:8px;padding:8px 12px;font-size:14px;min-height:40px}
-.app{display:grid;grid-template-columns:232px minmax(0,1fr) 400px;height:calc(100vh - 56px);min-height:600px}
-.rail{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
-.steps{list-style:none;margin:0;padding:14px 10px;display:grid;gap:2px}
-.steps button{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;border-radius:8px;padding:9px 10px;text-align:left;min-height:44px;color:var(--mute)}
-.steps button .n{flex:none;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;border:1.5px solid var(--line);background:var(--panel)}
-.steps button.done{color:var(--ink)}.steps button.done .n{background:var(--zone);border-color:transparent;color:var(--cobt)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr);height:calc(100vh - 56px);min-height:600px}
+.rail{grid-column:1/-1;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+.steps{list-style:none;margin:0 auto;padding:8px 16px;display:flex;align-items:center;max-width:980px}
+.steps li{flex:1;display:flex;align-items:center}.steps li:last-child{flex:0 0 auto}
+.steps li:not(:last-child)::after{content:"";flex:1;height:2px;background:var(--line);margin:0 6px;border-radius:1px}
+.steps li.done:not(:last-child)::after{background:var(--cob)}
+.steps button{display:flex;align-items:center;gap:9px;border:0;background:transparent;border-radius:999px;padding:6px 12px 6px 6px;min-height:40px;color:var(--mute);white-space:nowrap}
+.steps button .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;border:1.5px solid var(--line);background:var(--panel)}
+.steps button.done{color:var(--ink)}.steps button.done .n{background:var(--zone);border-color:var(--cob);color:var(--cobt)}
 .steps button.on{background:var(--zone);color:var(--ink);font-weight:600}.steps button.on .n{background:var(--cob);border-color:var(--cob);color:#fff}
 .steps button:disabled{cursor:default;opacity:.55}
-.sum{border-top:1px solid var(--line);padding:14px 18px 18px;margin-top:auto}
-.sum h3{font-size:13px;color:var(--mute);font-family:Inter;font-weight:600;margin-bottom:8px}
-.sum dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:13px}
-.sum dt{color:var(--mute)}.sum dd{margin:0;text-align:right;font-weight:500;overflow-wrap:anywhere}
 .view{position:relative;display:flex;flex-direction:column;min-height:0;background:var(--vp)}
 .fig{position:relative;flex:1;min-height:360px}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -192,18 +191,53 @@ table.mt{width:100%;border-collapse:collapse;font-size:13.5px}
 table.mt th,table.mt td{padding:6px;border-bottom:1px solid var(--line);text-align:left}
 table.mt th{font-weight:600;color:var(--mute)}
 table.mt td input{width:84px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--panel);text-align:right}
+.filecard{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 20px}
+.filecard>div{flex:1}.filecard b{overflow-wrap:anywhere}.filecard small{display:block;color:var(--mute);font-size:13px}
+.origin .cardb{flex-direction:column;align-items:flex-start;gap:6px}
+table.kv small.kvs{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
+details.more{border:1px solid var(--line);border-radius:10px;padding:2px 14px;margin:0 0 16px}
+details.more summary .sv{margin-left:auto;font-weight:500;color:var(--mute);font-size:13px}
+.clist{display:grid;gap:6px;margin:0 0 16px}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:6px 10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--panel)}
+.crow.on{border-color:var(--cob);box-shadow:inset 0 0 0 1px var(--cob);background:var(--zone)}
+.crow.off .cl{opacity:.6}
+.crow .cl{display:flex;align-items:center;font-size:14px}.crow .cl small{display:block;color:var(--mute);font-size:12.5px}
+.csel{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:7px 8px;min-height:38px;font-size:14px;width:100%}
+.csel.sm{min-height:34px;font-size:13px;padding:5px 6px;width:auto;max-width:190px}
+.csub{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding-left:18px}
+.cmini{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}.cmini small{font-size:12px}
+.num.sm{width:96px}.num.sm input{font-size:14px;min-height:34px;padding:5px 8px}
+.cdesc{grid-column:1/-1;font-size:12.5px;color:var(--mute);padding-left:18px}
+.cwarn{grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;font-size:13px;background:var(--warnbg);border-radius:6px;padding:6px 8px}.cwarn svg{flex:none;margin-top:2px}
+.cbad{font-size:13px;color:light-dark(#c01818,#ff7676);font-weight:600}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
-@media (max-width:1100px){.app{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);height:auto;min-height:calc(100vh - 56px)}
- .rail{grid-column:1/-1;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
- .steps{display:flex;padding:6px 10px}.steps button{white-space:nowrap}.sum{display:none}
+@media (max-width:1100px){.app{grid-template-columns:minmax(0,1fr) 380px;height:auto;min-height:calc(100vh - 56px)}
  .view{min-height:520px}.insp{max-height:calc(100vh - 110px)}}
 @media (max-width:760px){.app{grid-template-columns:1fr}.view{min-height:0}.fig{min-height:320px}.insp{max-height:none;border-left:0}.insp .foot{position:sticky;bottom:0;background:var(--panel)}
  .steps .lbl{display:none}.steps button.on .lbl{display:inline}.brand span{display:none}.top{gap:10px;padding:0 12px}.sim{flex-wrap:wrap}.sim input{flex:1 1 60%}.sim .t{flex-basis:100%;text-align:left;min-width:0}.tbtn .lg{display:none}}
 .tbtn .sm{display:none}@media (max-width:760px){.tbtn .sm{display:inline}}
 body.machine .app{display:none}.machine-ui{display:none}
-body.machine .machine-ui{display:grid;grid-template-columns:330px minmax(0,1fr) 400px;height:calc(100vh - 56px);min-height:600px}
-.mleft{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#mleft{flex:1;overflow:auto;padding:12px}
+body.machine .machine-ui{display:grid;grid-template-columns:330px minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr);height:calc(100vh - 56px);min-height:600px}
+body.machine #topState{display:none}
+.mbar{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:8px 12px 8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.mbarl{flex:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.state.big{font-size:15px;background:var(--vp);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.mconn{font-size:13px;color:var(--mute)}.mbarl .link{min-height:0;padding:0;font-size:13px}
+.mdro{margin-left:auto;display:flex;gap:6px}
+.mdro .dro{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:8px;border:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:8px;padding:3px 12px;background:var(--vp);min-width:128px}
+.mdro .ax{grid-row:1/3;align-self:center;font-size:17px}.mdro .wv{font-size:20px;line-height:1.2}.mdro .mv{min-width:0}
+.mbar .estop{height:48px;padding:0 26px;flex:none}
+.msec{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
+.msec>summary{padding:6px 12px}.msec>summary .sv{margin-left:auto;font-weight:500;color:var(--mute);font-size:12.5px}
+.msecb{padding:4px 12px 12px}
+.mmore{margin-top:8px}.mmore>summary{font-size:13px;font-weight:500;color:var(--mute);min-height:34px}
+.mlab{font-size:12.5px;color:var(--mute);margin:10px 0 4px}
+.pills.seg .pill{min-height:34px;padding:4px 10px;font-size:13px}
+.mgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.mfoot{display:flex;gap:6px;padding-top:4px}.mfoot .btn{flex:1}
+.malarm{margin-bottom:10px}.pmeta{font-size:13.5px;color:var(--mute)}.mfiles{margin:14px 0 0;gap:16px}.mfiles .link{min-height:0;padding:0;font-size:13.5px}.mfiles .link:disabled{opacity:.4}.mfirst{border-color:var(--cob)}
+.mleft{background:var(--vp);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#mleft{flex:1;overflow:auto;padding:12px}
 .mcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel)}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
 .state{--c:#596173;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--c)}.state::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
@@ -227,7 +261,7 @@ body.machine .machine-ui{display:grid;grid-template-columns:330px minmax(0,1fr) 
 .mright{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .mtabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto;flex:none}.mtabs button{border:0;background:transparent;padding:12px 10px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;min-height:44px}.mtabs button.on{color:var(--ink);border-bottom-color:var(--cob)}
 .mtab{flex:1;overflow:auto;padding:14px}
-.cons{height:calc(100vh - 330px);min-height:220px;overflow:auto;background:var(--vp);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.5 ui-monospace,Menlo,monospace;margin-bottom:8px;overflow-wrap:anywhere}.cons .tx{color:var(--cobt)}.cons .error{color:light-dark(#c01818,#ff7676)}.cons .info{color:#0f9d8a}
+.cons{height:calc(100vh - 360px);min-height:220px;overflow:auto;background:var(--vp);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px/1.5 ui-monospace,Menlo,monospace;margin-bottom:8px;overflow-wrap:anywhere}.cons .tx{color:var(--cobt)}.cons .error{color:light-dark(#c01818,#ff7676)}.cons .info{color:#0f9d8a}
 .prog{margin:12px 0}.prog .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.prog .bar i{display:block;height:100%;background:var(--cob);width:0;transition:width .2s}.pinfo{font-size:12.5px;color:var(--mute);margin-top:6px;min-height:18px}
 .runbar{display:flex;gap:8px}.runbar .btn:first-child{flex:1}
 .editor{width:100%;min-height:260px;font:12px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--vp);color:var(--ink);margin:10px 0 8px}
@@ -242,9 +276,9 @@ table.gs td small{display:block;color:var(--mute);font-size:11.5px}table.gs td i
 .modesw{display:flex;background:rgba(255,255,255,.16);border-radius:9px;padding:3px;margin-left:6px}.modesw button{border:0;background:transparent;color:#fff;padding:6px 12px;border-radius:7px;font-weight:600;font-size:14px;min-height:34px;opacity:.85}.modesw button.on{background:#fff;color:#1240e0;opacity:1}
 .tstate{--c:#596173;background:#fff;color:var(--c);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tstate::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 body.machine .switch{display:none}
-@media(max-width:1100px){body.machine .machine-ui{grid-template-columns:320px minmax(0,1fr);grid-template-rows:minmax(480px,auto) auto;height:auto}.mright{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.cons{height:300px}}
-@media(max-width:760px){.brand{font-size:0;gap:0}.modesw{margin-left:0}body.machine .machine-ui{grid-template-columns:1fr}.mview{min-height:340px;order:-1}.modesw button{padding:6px 8px;font-size:13px}.top .switch{font-size:0;gap:0}}
-.guide{position:fixed;z-index:16;left:248px;bottom:16px;width:min(390px,calc(100vw - 32px));background:#0b1640;color:#eef2ff;border-radius:14px;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(5,10,30,.45);border:1px solid rgba(255,255,255,.12)}
+@media(max-width:1100px){body.machine .machine-ui{grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto minmax(480px,auto) auto;height:auto}.mdro .dro{min-width:0}.mright{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.cons{height:300px}}
+@media(max-width:760px){.brand{font-size:0;gap:0}.modesw{margin-left:0}body.machine .machine-ui{display:flex;flex-direction:column}.mbar{order:-2;flex-wrap:wrap;position:sticky;top:0;z-index:5}.mview{min-height:340px;order:-1}.mdro{width:100%;margin:0}.mdro .dro{flex:1;min-width:0;padding:3px 8px}.mdro .wv{font-size:15px}.mdro .mv{display:none}.mdro .ax{font-size:14px}.mbar .estop{height:42px;padding:0 18px}.modesw button{padding:6px 8px;font-size:13px}.top .switch{font-size:0;gap:0}}
+.guide{position:fixed;z-index:16;left:16px;bottom:16px;width:min(390px,calc(100vw - 32px));background:#0b1640;color:#eef2ff;border-radius:14px;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(5,10,30,.45);border:1px solid rgba(255,255,255,.12)}
 body.machine .guide{left:346px}
 .guide .gtop{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#a9b8ff}
 .guide .gx{background:none;border:0;color:#c9d3ff;font-size:22px;line-height:1;width:32px;height:32px;border-radius:8px}.guide .gx:hover{background:rgba(255,255,255,.1)}
@@ -267,18 +301,14 @@ body.machine .guide{left:346px}
 <body>
 <header class="top">
   <div class="brand"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><rect x="5" y="0" width="12" height="9" rx="1.5" fill="#fff"/><path d="M8 9h6v8H8z" fill="#fff" opacity=".7"/><path d="M9 17h4v5l-2 4-2-4z" fill="#fff"/></svg>Router Ready<span>GRBL</span></div>
-  <div class="modesw" role="group" aria-label="Mode"><button type="button" id="modeJob" class="on" aria-pressed="true">Job setup</button><button type="button" id="modeMachine" aria-pressed="false">Machine</button></div>
+  <div class="modesw" role="group" aria-label="Mode"><button type="button" id="modeJob" class="on" aria-pressed="true">Set up job</button><button type="button" id="modeMachine" aria-pressed="false">Run machine</button></div>
   <span id="topState" class="tstate" hidden></span>
   <div class="sp"></div>
   <button type="button" class="tbtn gbtn-top" id="guideBtn" aria-pressed="false" title="Step-by-step guidance">Guide</button>
-  <label class="switch" title="Show and edit feeds and speeds"><input type="checkbox" id="adv"><i></i>Advanced</label>
   <button class="tbtn" id="openSettings" type="button"><span class="lg">Machine s</span><span class="sm">S</span>ettings</button>
 </header>
 <div class="app">
-  <nav class="rail" aria-label="Job steps">
-    <ol class="steps" id="steps"></ol>
-    <div class="sum"><h3>Job summary</h3><dl id="sum"></dl></div>
-  </nav>
+  <nav class="rail" aria-label="Job steps"><ol class="steps" id="steps"></ol></nav>
   <section class="view">
     <div class="fig">
       <canvas id="gl" aria-hidden="true" style="visibility:hidden"></canvas>
@@ -302,7 +332,8 @@ body.machine .guide{left:346px}
   </section>
 </div>
 <div class="machine-ui" id="machine">
-  <aside class="mleft" aria-label="Machine controls"><div id="mleft"></div><div class="stopbar"><button type="button" class="estop" id="mStop" disabled>STOP</button><small>Feed hold, then reset. Not a substitute for the machine's emergency stop button.</small></div></aside>
+  <div class="mbar"><div class="mbarl" id="mbarL"></div><button type="button" class="estop" id="mStop" disabled title="Feed hold, then reset. Not a substitute for the machine's emergency stop button.">STOP</button></div>
+  <aside class="mleft" aria-label="Machine controls"><div id="mleft"></div></aside>
   <section class="mview" aria-label="Toolpath and live tool position"><canvas id="mcv"></canvas><div class="mvbar"><button type="button" id="mTop">Top</button><button type="button" id="mFit">Fit</button></div></section>
   <aside class="mright" id="mright" aria-label="Program, console and settings"></aside>
 </div>
@@ -1684,8 +1715,8 @@ const TOOLTYPES = [
   { id: 'chamfer', name: 'Chamfer bit', tip: 'Angled cutter for bevelling edges. Its file runs before the cut-out file.', ops: ['chamfer', 'engrave'] }
 ];
 const OPINFO = {
-  outside: ['Profile – outside', 'Cut around the outside of the line, through the material. The part comes free.'],
-  inside: ['Profile – inside', 'Cut inside the line, through the material: holes and windows.'],
+  outside: ['Cut out (outside)', 'Cut around the outside of the line, through the material. The part comes free.'],
+  inside: ['Cut hole (inside)', 'Cut inside the line, through the material: holes and windows.'],
   pocket: ['Pocket', 'Clear the area inside the shape to a set depth.'],
   chamfer: ['Chamfer edge', 'Bevel the top edge of the shape.'],
   engrave: ['Engrave', 'Follow the line exactly, at a set depth.'],
@@ -1695,7 +1726,7 @@ const OPORDER = ['outside', 'inside', 'pocket', 'chamfer', 'engrave', 'none'];
 const OPC = { outside: '--c-out', inside: '--c-in', pocket: '--c-pock', chamfer: '--c-cham', engrave: '--c-eng', none: '--c-none' };
 const DEFAULT_SETTINGS = {
   machine: 'Genmitsu 4040-PRO MAX', bedX: 400, bedY: 400, bedZ: 78, maxFeed: 2000, maxPlunge: 400, rapid: 2000, accel: 20, jd: 0.01,
-  spindleControl: false, minRpm: 10000, maxRpm: 24000, spinup: 4, safeZ: 5, through: 0.5, margin: 15,
+  spindleControl: false, minRpm: 10000, maxRpm: 24000, spinup: 4, safeZ: 5, through: 0.5, margin: 15, originMode: 'bl',
   conventional: true, tabsOn: true, tabCount: 4, tabHeight: 2, tabWidth: 6, joinTol: 0.1, signoff: true, adv: false,
   materials: MATERIALS.map(m => Object.fromEntries([['id', m.id], ...MATKEYS.map(k => [k, m[k]])]))
 };
@@ -1727,9 +1758,9 @@ function mkTool(type) {
 const S = {
   step: 0, maxStep: 0, fileName: '', doc: null, unit: 'mm', unitFromFile: false, shapes: [], notes: [], skipped: {}, size: [0, 0],
   material: 'wood', thickness: 6, tools: [mkTool('flat')], cur: 0,
-  ops: {}, sel: null, finish: { on: false, leave: 0.2 }, results: [], simSel: 'all', checks: {}, sim: 1, stale: true, outName: '', v3: false
+  ops: {}, sel: null, open: {}, finish: { on: false, leave: 0.2 }, results: [], simSel: 'all', checks: {}, sim: 1, stale: true, outName: '', v3: false
 };
-const STEPS = ['Import drawing', 'Material', 'Tools', 'Operations', 'Simulate', 'Export'];
+const STEPS = ['Drawing', 'Material', 'Tools', 'Cuts', 'Preview'];
 const UNITS = { mm: 1, cm: 10, in: 25.4 };
 const UNIT_FROM_INS = { 1: 'in', 4: 'mm', 5: 'cm' };
 const mat = () => Object.assign({}, MATERIALS.find(x => x.id === S.material), settings.materials.find(x => x.id === S.material));
@@ -1742,7 +1773,13 @@ const toolById = id => S.tools.find(t => t.id === id);
 const curTool = () => S.tools[Math.min(S.cur, S.tools.length - 1)];
 const cutDepth = () => S.thickness + settings.through;
 const usedTools = () => S.tools.filter(t => Object.values(S.ops).some(o => o.type !== 'none' && o.tool === t.id));
-const origin = () => Math.max(settings.margin, Math.max(0, ...S.tools.map(Rt)) + 1);
+// job origin (X0 Y0): bottom-left corner of the drawing, or its centre
+const originMode = () => settings.originMode === 'center' ? 'center' : 'bl';
+const partOff = () => originMode() === 'center' ? [-S.size[0] / 2, -S.size[1] / 2] : [0, 0];
+const border = () => Math.max(settings.margin, Math.max(0, ...S.tools.map(Rt)) + 2);
+function stockRect() { const [ox, oy] = partOff(), B = border(); return [ox - B, oy - B, ox + S.size[0] + B, oy + S.size[1] + B]; }
+const originText = () => originMode() === 'center' ? 'the <b>centre</b> of the part' : 'the <b>bottom-left (front-left) corner</b> of the part';
+const originPlain = () => originMode() === 'center' ? 'centre of the part' : 'bottom-left corner of the part';
 function toolDesc(t) {
   if (t.type === 'vbit') return `${fmt(t.angle, 0)}° V-bit Ø${fmt(t.dia, 3)} mm, ${t.flutes} flute`;
   if (t.type === 'chamfer') return `${fmt(t.angle, 0)}° chamfer Ø${fmt(t.dia, 3)} mm, tip Ø${fmt(t.tipD, 3)}, ${t.flutes} flute`;
@@ -1843,7 +1880,7 @@ function ensureOps() {
 function problems() {
   const p = [];
   if (!S.shapes.length) return p;
-  const o = origin(), sw = S.size[0] + 2 * o, sh = S.size[1] + 2 * o;
+  const sr = stockRect(), sw = sr[2] - sr[0], sh = sr[3] - sr[1];
   if (S.step >= 1) {
     if (!(S.thickness > 0)) p.push(['error', 'Enter the material thickness.', 'thick']);
     if (sw > settings.bedX || sh > settings.bedY) p.push(['error', `The part needs ${fmt(sw)} × ${fmt(sh)} mm of travel, but the ${settings.machine} reaches ${settings.bedX} × ${settings.bedY} mm.`, 'bed']);
@@ -1875,7 +1912,6 @@ function canNext() {
   if (problems().some(x => x[0] === 'error')) return false;
   if (S.step === 3) return Object.values(S.ops).some(o => o.type !== 'none');
   if (S.step === 4) return S.results.length > 0;
-  if (S.step === 5) return S.results.length > 0 && checkItems().every(([k]) => S.checks[k]);
   return true;
 }
 
@@ -1888,7 +1924,7 @@ function jobFor(t) {
     tabs: { on: settings.tabsOn, count: settings.tabCount, height: Math.min(settings.tabHeight, S.thickness / 2), width: settings.tabWidth },
     feed: f.feed, plungeFeed: f.plunge, rpm: f.rpm, rampAngle: f.ramp, ramp: t.ramp,
     finish: { on: S.finish.on && !isCone(t), leave: S.finish.leave },
-    offsetX: origin(), offsetY: origin(), conventional: settings.conventional
+    offsetX: partOff()[0], offsetY: partOff()[1], conventional: settings.conventional
   };
 }
 const RANK = { engrave: 0, chamfer: 0, pocket: 1, inside: 2, outside: 3 };
@@ -1914,7 +1950,7 @@ function compute(cb) {
         const j = r.job;
         const meta = [`File ${i + 1} of ${ready.length}: ${tLabel(r.tool)} ${toolDesc(r.tool)}`, `Part: ${S.fileName}`, `Material: ${m.name}, ${S.thickness} mm thick, cut-through depth ${fmt(cutDepth(), 2)} mm`,
           `Spindle ${j.rpm} rpm, feed ${j.feed} mm/min, plunge ${j.plungeFeed} mm/min, depth per pass ${j.stepdown} mm`, `Entry: ${j.ramp ? 'ramp ' + j.rampAngle + ' deg' : 'plunge'}${j.finish.on ? ', finishing pass, ' + j.finish.leave + ' mm stock left by roughing' : ''}`,
-          `Work zero: X0 Y0 = front-left corner of stock, part starts ${fmt(origin(), 1)} mm in. Z0 = top of stock`];
+          `Work zero: X0 Y0 = ${originPlain()}. Z0 = top of stock. Leave at least ${fmt(border(), 0)} mm of material around the part`];
         if (ready.length > 1) meta.push(i === 0 ? 'Keep the X/Y zero for all files of this job' : 'Fit this tool, re-zero Z on the top of the stock. Do NOT change X/Y zero');
         r.out = CNC.generate(r.plan, j, { safeZ: settings.safeZ, spindleControl: settings.spindleControl, spinupSec: settings.spinup, rapid: settings.rapid, accel: settings.accel, jd: settings.jd }, meta);
       });
@@ -2010,114 +2046,137 @@ const field = (id, label, hint, val, unit, attrs) => `<div class="field"><label 
 const probNotes = keys => problems().filter(x => !keys || keys.includes(x[2])).map(([l, t]) => note(l, esc(t))).join('');
 const sw = k => `<i class="sw" style="background:var(${OPC[k]})"></i>`;
 
+const originIcon = c => `<svg width="52" height="38" viewBox="0 0 52 38" aria-hidden="true"><rect x="6" y="5" width="40" height="26" rx="3" fill="var(--vp)" stroke="var(--steel2)" stroke-width="1.5"/><path d="M14 13h12v10H14z" fill="none" stroke="var(--c-out)" stroke-width="1.5"/>${c ? '<path d="M26 12v12M20 18h12" stroke="#1240e0" stroke-width="1.6"/><circle cx="26" cy="18" r="3.2" fill="#1240e0"/>' : '<path d="M6 25v12M0 31h12" stroke="#1240e0" stroke-width="1.6"/><circle cx="6" cy="31" r="3.2" fill="#1240e0"/>'}</svg>`;
+// shapes with the same kind and size are shown as one row
+let GC = { shapes: null, unit: null, g: [] };
+function cutGroups() {
+  if (GC.shapes === S.shapes) return GC.g;
+  const m = new Map();
+  for (const s of S.shapes) {
+    const w = s.bb[2] - s.bb[0], h = s.bb[3] - s.bb[1];
+    let a = 0; for (let i = 0, n = s.pts.length; i < n; i++) { const p = s.pts[i], q = s.pts[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; }
+    const k = [s.closed ? 1 : 0, s.closed ? s.depth % 2 : 0, w.toFixed(2), h.toFixed(2), s.closed ? Math.abs(a / 2).toFixed(0) : 0].join('|');
+    if (!m.has(k)) m.set(k, { ids: [], s, w, h });
+    m.get(k).ids.push(s.id);
+  }
+  GC = { shapes: S.shapes, g: [...m.values()] };
+  return GC.g;
+}
+const groupOf = id => cutGroups().find(g => g.ids.includes(id));
+const selIds = () => { const g = S.sel === null ? null : groupOf(S.sel); return new Set(g ? g.ids : []); };
+const kindOf = s => !s.closed ? 'Open line' : s.depth % 2 ? 'Inner shape' : 'Outer shape';
 const PANELS = [
-  function importP() {
-    let h = `<div class="kick">Step 1 of 6</div><h2>Import drawing</h2><p class="lead">Export your 2D geometry as a DXF (R12 or later, ASCII). Closed shapes become profiles or pockets; open lines are engraved.</p>`;
-    h += `<div class="drop" id="drop"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 4h17l9 9v27H10z" fill="var(--panel)" stroke="var(--mute)" stroke-width="2"/><path d="M27 4v9h9" fill="none" stroke="var(--mute)" stroke-width="2"/><path d="M23 19v13m-6-6 6 6 6-6" fill="none" stroke="var(--cob)" stroke-width="2.5" stroke-linecap="round"/></svg>
-      <p>Drop a .dxf file here, or</p><button class="btn" type="button" id="pick">Choose file</button><br><button class="link" type="button" id="sample">Load a sample part</button></div><div style="height:16px"></div>`;
+  function drawingP() {
+    let h = `<div class="kick">Step 1 of 5</div><h2>Drawing</h2><p class="lead">Open the DXF file of your part, then choose where X0 Y0 will be.</p>`;
     if (S.loadError) h += note('error', esc(S.loadError));
-    if (S.doc && S.shapes.length) {
-      const [w, hh] = S.size;
-      h += `<table class="kv"><tr><td>File</td><td style="white-space:normal;overflow-wrap:anywhere">${esc(S.fileName)}.dxf</td></tr><tr><td>Overall size</td><td>${fmt(w, 2)} × ${fmt(hh, 2)} mm</td></tr><tr><td>Closed shapes</td><td>${S.shapes.filter(s => s.closed).length}</td></tr><tr><td>Open lines</td><td>${S.shapes.filter(s => !s.closed).length}</td></tr></table>`;
-      h += `<div class="sec"><span class="lab">Drawing units</span><div class="hint">${S.unitFromFile ? 'Read from the file.' : 'Not stated in the file. Check the overall size above is correct.'}</div><div class="pills">${Object.keys(UNITS).map(u => `<button type="button" class="pill ${S.unit === u ? 'on' : ''}" data-unit="${u}">${({ mm: 'Millimetres', cm: 'Centimetres', in: 'Inches' })[u]}</button>`).join('')}</div></div>`;
-      for (const n of S.notes) h += note(n.level, esc(n.text));
-      const sk = Object.entries(S.skipped);
-      if (sk.length) h += note('warn', `Ignored entities: ${esc(sk.map(([k, v]) => v + ' × ' + k).join(', '))}.` + (sk.some(([k]) => /TEXT/.test(k)) ? ' <b>Convert text to outlines before exporting.</b>' : ''));
-    } else if (S.doc) h += note('error', 'No machinable geometry was found. Check that the drawing is 2D and text has been converted to outlines.');
+    if (!S.shapes.length) {
+      h += `<div class="drop" id="drop"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 4h17l9 9v27H10z" fill="var(--panel)" stroke="var(--mute)" stroke-width="2"/><path d="M27 4v9h9" fill="none" stroke="var(--mute)" stroke-width="2"/><path d="M23 19v13m-6-6 6 6 6-6" fill="none" stroke="var(--cob)" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <p>Drop a .dxf file here, or</p><button class="btn" type="button" id="pick">Choose file</button><br><button class="link" type="button" id="sample">Load a sample part</button></div>`;
+      if (S.doc) h += `<div style="height:14px"></div>` + note('error', 'No machinable geometry was found. Check that the drawing is 2D and text has been converted to outlines.');
+      return h;
+    }
+    const [w, hh] = S.size, nc = S.shapes.filter(s => s.closed).length, no = S.shapes.length - nc;
+    h += `<div class="filecard"><svg width="30" height="34" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 4h17l9 9v27H10z" fill="var(--zone)" stroke="var(--cobt)" stroke-width="2"/><path d="M27 4v9h9" fill="none" stroke="var(--cobt)" stroke-width="2"/></svg><div><b>${esc(S.fileName)}.dxf</b><small>${fmt(w, 2)} × ${fmt(hh, 2)} mm · ${nc} closed shape${nc === 1 ? '' : 's'}${no ? ` · ${no} open line${no === 1 ? '' : 's'}` : ''}</small></div><button class="btn ghost sm" type="button" id="pick">Change</button></div>`;
+    h += `<div class="sec"><span class="lab">Is the size right?</span><div class="hint">${S.unitFromFile ? 'Units were read from the file.' : 'The file does not say which units it uses. If the size above looks wrong, pick the units it was drawn in.'}</div><div class="pills">${Object.keys(UNITS).map(u => `<button type="button" class="pill ${S.unit === u ? 'on' : ''}" data-unit="${u}">${({ mm: 'Millimetres', cm: 'Centimetres', in: 'Inches' })[u]}</button>`).join('')}</div></div>`;
+    h += `<div class="sec origin"><span class="lab">Origin (X0 Y0)</span><div class="hint">The point on the part you will zero the machine on.</div><div class="cards">
+      <button type="button" class="cardb ${originMode() === 'bl' ? 'on' : ''}" data-origin="bl">${originIcon(false)}<span><b>Bottom-left corner</b><small>Front-left corner of the part. Easiest to find.</small></span></button>
+      <button type="button" class="cardb ${originMode() === 'center' ? 'on' : ''}" data-origin="center">${originIcon(true)}<span><b>Centre</b><small>Middle of the part. Good for centring on a blank.</small></span></button></div></div>`;
+    for (const n of S.notes) h += note(n.level, esc(n.text));
+    const sk = Object.entries(S.skipped);
+    if (sk.length) h += note('warn', `Ignored entities: ${esc(sk.map(([k, v]) => v + ' × ' + k).join(', '))}.` + (sk.some(([k]) => /TEXT/.test(k)) ? ' <b>Convert text to outlines before exporting.</b>' : ''));
     return h;
   },
   function materialP() {
-    let h = `<div class="kick">Step 2 of 6</div><h2>Material</h2><p class="lead">Sets the starting feeds, speeds and depth per pass.</p>`;
+    let h = `<div class="kick">Step 2 of 5</div><h2>Material</h2><p class="lead">What are you cutting, and how thick is it?</p>`;
     h += `<div class="sec"><div class="cards">${MATERIALS.map(m => `<button type="button" class="cardb ${S.material === m.id ? 'on' : ''}" data-mat="${m.id}"><i class="mat" style="background:${m.sw}"></i><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}</div></div>`;
     h += note(S.material === 'alu' ? 'warn' : 'info', esc(mat().note));
-    h += `<div class="sec"><label class="lab" for="thick">Material thickness</label><div class="hint">Measure the actual stock with callipers.</div>${numIn('thick', S.thickness, 'mm', 'min="0.1"').replace('class="num"', 'class="num big"')}</div>`;
-    const o = origin();
-    h += `<table class="kv"><tr><td>Break-through allowance</td><td>+${fmt(settings.through, 2)} mm</td></tr><tr><td>Profile cut depth</td><td>${fmt(cutDepth(), 2)} mm</td></tr><tr><td>Minimum stock size</td><td>${fmt(S.size[0] + 2 * o, 0)} × ${fmt(S.size[1] + 2 * o, 0)} mm</td></tr></table>`;
+    h += `<div class="sec"><label class="lab" for="thick">Thickness</label><div class="hint">Measure the actual sheet with callipers.</div>${numIn('thick', S.thickness, 'mm', 'min="0.1"').replace('class="num"', 'class="num big"')}</div>`;
+    const r = stockRect();
+    h += `<table class="kv"><tr><td>Cut-through depth<small class="kvs">Thickness + ${fmt(settings.through, 2)} mm so parts come free</small></td><td>${fmt(cutDepth(), 2)} mm</td></tr><tr><td>Material needed<small class="kvs">Part plus a ${fmt(border(), 0)} mm border</small></td><td>${fmt(r[2] - r[0], 0)} × ${fmt(r[3] - r[1], 0)} mm</td></tr></table>`;
     h += probNotes(['thick', 'bed', 'z']);
     return h;
   },
   function toolsP() {
     const t = curTool(), f = feeds(t), a = autoFeeds(t);
-    let h = `<div class="kick">Step 3 of 6</div><h2>Tools</h2><p class="lead">Add every bit this job needs. Each tool becomes its own G-code file, run one after another with the same X/Y zero.</p>`;
+    let h = `<div class="kick">Step 3 of 5</div><h2>Tools</h2><p class="lead">Which bit will you fit? Add a second tool only if some features need a smaller or different bit.</p>`;
     h += `<div class="ttabs" role="tablist">${S.tools.map((x, i) => `<button type="button" role="tab" class="ttab ${i === S.cur ? 'on' : ''}" data-tsel="${i}" aria-selected="${i === S.cur}"><b>T${i + 1}</b> ${esc(toolShort(x))}</button>`).join('')}<button type="button" class="ttab add" id="addTool">+ Add tool</button></div>`;
     h += `<div class="sec"><div class="cards">${TOOLTYPES.map(x => `<button type="button" class="cardb tool ${t.type === x.id ? 'on' : ''}" data-ttype="${x.id}">${toolSVG(x.id, THUMB[x.id], false)}<b>${x.name}</b></button>`).join('')}</div></div>`;
-    h += note('info', esc(ttype(t).tip) + (/4040/.test(settings.machine) ? ' The 4040-PRO MAX ships with ER11 collets for 3.175 mm (1/8") and 4 mm shanks.' : ''));
+    h += `<div class="hint" style="margin:-8px 0 14px">${esc(ttype(t).tip)}</div>`;
     h += `<div class="spec"><div class="draw">${toolSVG(t.type, t, true)}</div><div class="flds">`;
-    h += field('dia', isCone(t) ? 'Maximum diameter' : 'Cutting diameter', '', t.dia, 'mm', 'min="0.1"');
-    h += field('flutes', 'Number of flutes', 'Count the cutting edges at the tip', t.flutes, '', 'min="1" max="4" step="1"');
-    if (!isCone(t)) h += field('len', 'Cutting length', 'Length of the fluted section', t.len, 'mm', 'min="0.5"');
+    h += field('dia', isCone(t) ? 'Maximum diameter' : 'Cutting diameter', /4040/.test(settings.machine) && !isCone(t) ? 'Collets: 3.175 mm (1/8") or 4 mm shank' : '', t.dia, 'mm', 'min="0.1"');
+    h += field('flutes', 'Flutes', 'Cutting edges at the tip', t.flutes, '', 'min="1" max="4" step="1"');
+    if (!isCone(t)) h += field('len', 'Cutting length', 'Length of the fluted part', t.len, 'mm', 'min="0.5"');
     if (t.type === 'bull') h += field('cr', 'Corner radius', '', t.cr, 'mm', 'min="0"');
     if (isCone(t)) h += field('angle', 'Included angle', 'Full angle of the V, e.g. 60° or 90°', t.angle, '°', 'min="20" max="150"');
     if (t.type === 'chamfer') h += field('tipD', 'Tip diameter', 'Flat at the tip; 0 if pointed', t.tipD, 'mm', 'min="0"');
     h += `</div></div>`;
-    h += `<div class="doc"><div><label for="doc"><b>Depth per pass</b></label><small>${t.doc > 0 ? `Custom · recommended ${fmt(a.stepdown, 2)} mm` : `Recommended for ${esc(mat().name.toLowerCase())} with this tool`}</small></div>
+    h += `<div class="doc"><div><label for="doc"><b>Depth per pass</b></label><small>${t.doc > 0 ? `Custom · recommended ${fmt(a.stepdown, 2)} mm` : `Recommended for ${esc(mat().name.toLowerCase())}`}</small></div>
       <div class="stepper"><button type="button" data-docstep="-1" aria-label="Decrease depth per pass">−</button>${numIn('doc', f.stepdown, 'mm', 'min="0.05" step="0.05"')}<button type="button" data-docstep="1" aria-label="Increase depth per pass">+</button></div>
       ${t.doc > 0 ? '<button type="button" class="link" id="docReset">Use recommended</button>' : ''}
       <div class="docinfo">${CNC.passDepths(cutDepth(), f.stepdown).length} passes to cut through ${fmt(cutDepth(), 2)} mm</div></div>`;
+    if (!settings.spindleControl) h += note('info', `Set the router dial to about <b>${f.rpm.toLocaleString('en-GB')} rpm</b> for this tool.`);
     h += probNotes([t.id]);
-    h += feedsBlock(t, f, a);
+    h += `<details class="more" id="dFeeds" ${S.open.dFeeds ? 'open' : ''}><summary>Feeds and speeds <span class="sv">${custom(t) ? 'Custom' : 'Automatic'} · ${f.feed} mm/min</span></summary>${feedsBlock(t, f, a)}</details>`;
     if (S.tools.length > 1) h += `<button type="button" class="link danger" id="delTool">Remove ${tLabel(t)} from this job</button>`;
     return h;
   },
-  function opsP() {
-    let h = `<div class="kick">Step 4 of 6</div><h2>Operations</h2><p class="lead">Each shape has a suggested operation and tool. Select a shape in the viewport or the table to change it.</p>`;
-    const types = OPORDER.filter(k => k === 'none' || S.tools.some(t => canDo(t, k)));
-    h += `<div class="legend">${types.map(k => `<span>${sw(k)}${OPINFO[k][0]}</span>`).join('')}</div>`;
-    const s = S.shapes.find(x => x.id === S.sel);
-    if (s) {
-      const op = S.ops[s.id];
-      h += `<div class="edit"><b>Shape ${s.id + 1}</b> <span style="color:var(--mute)">· ${fmt(s.bb[2] - s.bb[0], 2)} × ${fmt(s.bb[3] - s.bb[1], 2)} mm · ${s.closed ? (s.depth % 2 ? 'inner shape' : 'outer shape') : 'open line'}</span><div class="ops">`;
-      for (const k of types) {
-        const dis = !s.closed && !['engrave', 'none'].includes(k);
-        h += `<button type="button" class="op ${op.type === k ? 'on' : ''}" data-op="${k}" ${dis ? 'disabled' : ''}>${sw(k)}<span><b>${OPINFO[k][0]}</b><small>${OPINFO[k][1]}</small></span></button>`;
+  function cutsP() {
+    let h = `<div class="kick">Step 4 of 5</div><h2>Cuts</h2><p class="lead">Choose how each shape is cut. Matching shapes are grouped. Click a row or a shape in the drawing to highlight it.</p>`;
+    const sel = selIds(), multiTool = S.tools.length > 1;
+    h += `<div class="clist">`;
+    cutGroups().forEach((g, gi) => {
+      const s = g.s, o = S.ops[g.ids[0]], n = g.ids.length, on = g.ids.some(id => sel.has(id));
+      const mixed = g.ids.some(id => S.ops[id].type !== o.type);
+      const types = OPORDER.filter(k => (k === 'none' || S.tools.some(t => canDo(t, k))) && (s.closed || k === 'engrave' || k === 'none'));
+      const tool = toolById(o.tool);
+      h += `<div class="crow ${on ? 'on' : ''} ${o.type === 'none' ? 'off' : ''}" data-grp="${gi}"><div class="cl">${sw(o.type)}<span><b>${n > 1 ? n + ' × ' : ''}${kindOf(s)}</b><small>${fmt(g.w)} × ${fmt(g.h)} mm${mixed ? ' · mixed' : ''}</small></span></div>
+        <select class="csel" data-gop="${gi}" aria-label="Cut for ${esc(kindOf(s).toLowerCase())} ${fmt(g.w)} by ${fmt(g.h)} mm">${types.map(k => `<option value="${k}" ${o.type === k ? 'selected' : ''}>${OPINFO[k][0]}</option>`).join('')}</select>`;
+      if (o.type !== 'none') {
+        let sub = '';
+        if (multiTool) {
+          const cands = S.tools.filter(t => canDo(t, o.type));
+          sub += `<label class="cmini">Tool<select class="csel sm" data-gtool="${gi}">${tool ? '' : '<option value="">None suitable</option>'}${cands.map(t => { const bad = (o.type === 'inside' || o.type === 'pocket') && s.closed && !isCone(t) && !fits(s, t); return `<option value="${t.id}" ${o.tool === t.id ? 'selected' : ''}>${tLabel(t)} ${esc(toolShort(t))}${bad ? ' (too big)' : ''}</option>`; }).join('')}</select></label>`;
+        } else if (!tool) sub += `<span class="cbad">No suitable tool. Add a smaller tool in step 3.</span>`;
+        if (o.type === 'engrave' || o.type === 'pocket') sub += `<label class="cmini">Depth<div class="num sm"><input type="number" step="any" min="0.05" data-gdepth="${gi}" value="${o.depth}"><span>mm</span></div></label>`;
+        if (o.type === 'chamfer' && tool) { const cg = CNC.chamferGeom(jobFor(tool), o.width); sub += `<label class="cmini">Width<div class="num sm"><input type="number" step="any" min="0.1" data-gwidth="${gi}" value="${o.width}"><span>mm</span></div><small>max ${fmt(Math.max(0, cg.maxW), 2)}</small></label>`; }
+        if (sub) h += `<div class="csub">${sub}</div>`;
+      }
+      if (on) {
+        h += `<div class="cdesc">${OPINFO[o.type][1]}</div>`;
+        if (o.type === 'outside' && s.depth % 2 === 1) h += `<div class="cwarn">${ICON.warn}This shape sits inside another. Cutting it out leaves a loose piece in a hole.</div>`;
+        if (o.type === 'inside' && s.depth % 2 === 0) h += `<div class="cwarn">${ICON.warn}This is an outer edge. An inside cut makes the part smaller than drawn.</div>`;
+        if (o.type === 'pocket' && o.depth >= S.thickness) h += `<div class="cwarn">${ICON.warn}That reaches the full thickness. Use an inside cut to cut through.</div>`;
       }
       h += `</div>`;
-      if (op.type !== 'none') {
-        const cands = S.tools.filter(t => canDo(t, op.type));
-        h += `<div class="sec" style="margin:4px 0 8px"><span class="lab">Tool</span><div class="pills">${cands.map(t => { const bad = (op.type === 'inside' || op.type === 'pocket') && s.closed && !isCone(t) && !fits(s, t); return `<button type="button" class="pill ${op.tool === t.id ? 'on' : ''}" data-optool="${t.id}" title="${esc(toolDesc(t))}">${tLabel(t)} · ${esc(toolShort(t))}${bad ? ' ⚠' : ''}</button>`; }).join('')}</div>${op.auto ? '<div class="hint" style="margin:6px 0 0">Chosen automatically.</div>' : ''}</div>`;
-      }
-      if (op.type === 'engrave' || op.type === 'pocket') h += field('opdepth', 'Depth', op.type === 'pocket' ? `Less than ${fmt(S.thickness)} mm` : '', op.depth, 'mm', 'min="0.05"');
-      if (op.type === 'chamfer') { const t = toolById(op.tool); if (t) { const cg = CNC.chamferGeom(jobFor(t), op.width); h += field('opwidth', 'Chamfer width', `Max ${fmt(Math.max(0, cg.maxW), 2)} mm with this tool`, op.width, 'mm', 'min="0.1"'); } }
-      if (op.type === 'outside' && s.depth % 2 === 1) h += note('warn', 'This shape sits inside another shape. Cutting it out produces a loose piece inside a hole.');
-      if (op.type === 'inside' && s.depth % 2 === 0) h += note('warn', 'This is an outer boundary. An inside profile here will make the part smaller than drawn.');
-      h += `<button type="button" class="link" id="applyAll">Apply to all similar shapes</button></div>`;
-    }
-    h += `<div class="scroll"><table class="shapes"><thead><tr><th>Shape</th><th>Size (mm)</th><th>Operation</th><th>Tool</th></tr></thead><tbody>${S.shapes.map(x => { const o = S.ops[x.id], t = toolById(o.tool); return `<tr data-shape="${x.id}" class="${S.sel === x.id ? 'on' : ''}"><td>${sw(o.type)}${x.id + 1}</td><td>${fmt(x.bb[2] - x.bb[0])} × ${fmt(x.bb[3] - x.bb[1])}${x.closed ? '' : ' (open)'}</td><td>${OPINFO[o.type][0]}${o.type === 'engrave' || o.type === 'pocket' ? ' · ' + fmt(o.depth, 2) : o.type === 'chamfer' ? ' · ' + fmt(o.width, 2) : ''}</td><td>${o.type === 'none' ? '–' : t ? tLabel(t) : '<b style="color:var(--err,#c01818)">none</b>'}</td></tr>`; }).join('')}</tbody></table></div><div style="height:16px"></div>`;
-    h += `<div class="box opts"><label class="check"><input type="checkbox" id="finOn" ${S.finish.on ? 'checked' : ''}><span><b>Finishing pass</b><small>Roughing passes leave a thin skin on profile and pocket walls, then one full-depth pass cuts to the line for a cleaner, more accurate edge.</small></span></label>
-      ${S.finish.on ? field('finLeave', 'Stock left for finishing', 'Per side', S.finish.leave, 'mm', 'min="0.05" step="0.05"') : ''}
-      <label class="check"><input type="checkbox" id="tabsOn" ${settings.tabsOn ? 'checked' : ''}><span><b>Holding tabs</b><small>${settings.tabCount} tabs per part, ${settings.tabWidth} mm wide, ${fmt(Math.min(settings.tabHeight, S.thickness / 2), 1)} mm high, on outside profiles. Change sizes in Machine settings.</small></span></label></div>`;
-    if (S.tools.length > 1) h += note('info', 'Each tool is exported as a separate file. Engraving, chamfers and small holes run first; cut-outs run last.');
+    });
+    h += `</div>`;
+    h += `<div class="box opts"><label class="check"><input type="checkbox" id="finOn" ${S.finish.on ? 'checked' : ''}><span><b>Finishing pass</b><small>A last full-depth pass for cleaner, more accurate edges.</small></span></label>
+      ${S.finish.on ? field('finLeave', 'Left for the finishing pass', 'Per side', S.finish.leave, 'mm', 'min="0.05" step="0.05"') : ''}
+      <label class="check"><input type="checkbox" id="tabsOn" ${settings.tabsOn ? 'checked' : ''}><span><b>Holding tabs</b><small>${settings.tabCount} small bridges stop cut-out parts coming loose. Snap or sand them off afterwards.</small></span></label></div>`;
     h += probNotes(['ops', ...S.tools.map(t => t.id)].filter(k => k === 'ops' || problems().some(p => p[2] === k && p[0] === 'error')));
     return h;
   },
-  function simP() {
-    let h = `<div class="kick">Step 5 of 6</div><h2>Simulate</h2><p class="lead">Play the simulation and confirm every feature is machined as intended. Switch to <b>3D</b> to orbit around the toolpath.</p>`;
+  function previewP() {
+    const multi = S.results.length > 1;
+    let h = `<div class="kick">Step 5 of 5</div><h2>Preview</h2><p class="lead">Press <b>Play</b> under the view and watch every cut. If it looks right, run it on the machine.</p>`;
     if (S.err) return h + note('error', esc(S.err));
     if (!S.results.length) return h + note('info', 'Calculating…');
     h += timeBlock();
-    if (S.results.length > 1) h += `<div class="sec"><span class="lab">Show</span><div class="pills"><button type="button" class="pill ${S.simSel === 'all' ? 'on' : ''}" data-simsel="all">All tools</button>${S.results.map(r => `<button type="button" class="pill ${S.simSel === r.tool.id ? 'on' : ''}" data-simsel="${r.tool.id}">${tLabel(r.tool)} · ${esc(toolShort(r.tool))}</button>`).join('')}</div></div>`;
-    h += S.v3 ? `<div class="legend"><span><i class="sw" style="background:#f59e0b"></i>Near the surface</span><span><i class="sw" style="background:#1240e0"></i>Full depth</span><span><i class="sw" style="border:1.5px dashed var(--mute)"></i>Rapid move</span></div>` : `<div class="legend"><span><i class="sw" style="background:${simCol(0.3)}"></i>Partial depth</span><span><i class="sw" style="background:${simCol(1)}"></i>Through</span><span><i class="sw" style="border:1.5px dashed var(--mute)"></i>Rapid move</span></div>`;
     for (const w of S.warnings) h += note(w.level === 'error' ? 'error' : w.level, esc(w.text));
     for (const t of S.skippedTools || []) h += note('warn', `${tLabel(t)} has nothing it can cut, so it has no file.`);
-    const tabs = S.results.reduce((a, r) => a + r.out.tabsUsed, 0);
-    if (tabs) h += note('info', `${tabs} holding tab${tabs > 1 ? 's' : ''} included.`);
-    if (!S.warnings.length) h += note('ok', 'All operations can be machined with the tools in this job.');
+    if (!S.warnings.length) h += note('ok', 'Every cut can be made with the tools in this job.');
+    if (multi) h += `<div class="sec"><span class="lab">Show</span><div class="pills"><button type="button" class="pill ${S.simSel === 'all' ? 'on' : ''}" data-simsel="all">All tools</button>${S.results.map(r => `<button type="button" class="pill ${S.simSel === r.tool.id ? 'on' : ''}" data-simsel="${r.tool.id}">${tLabel(r.tool)} · ${esc(toolShort(r.tool))}</button>`).join('')}</div></div>`;
+    h += `<div class="sec"><span class="lab">${multi ? `${S.results.length} files, one per tool, in this order` : 'G-code'}</span><ol class="files">${S.results.map((r, i) => `<li><div><b>${tLabel(r.tool)} ${esc(toolDesc(r.tool))}</b><small>${fmtT(r.out.minutes)}${settings.spindleControl ? '' : ` · router ${r.job.rpm.toLocaleString('en-GB')} rpm`}</small></div></li>`).join('')}</ol></div>`;
+    if (multi) h += note('info', 'Between files: change the tool and <b>re-zero Z only</b>. Never re-zero X or Y. The machine page walks you through it.');
+    h += `<button type="button" class="btn ghost" id="saveFiles" style="width:100%">Save G-code file${multi ? 's' : ''} instead…</button><p class="hint" style="margin:6px 0 16px">For Candle, UGS or gSender${saveExtNow() === '.txt' ? '. Saves as .txt, which they open directly' : ''}.</p>`;
+    h += `<details class="more" id="dDetails" ${S.open.dDetails ? 'open' : ''}><summary>Details</summary>
+      <div class="sec" style="margin-top:8px"><label class="lab" for="fname">Job name</label><div class="num" style="max-width:none"><input id="fname" type="text" value="${esc(S.outName || defaultName())}" style="text-align:left;font-size:15px"><span>${saveExtNow()}</span></div></div>`;
     for (const [i, r] of S.results.entries()) {
-      h += `<details ${S.results.length === 1 ? 'open' : ''}><summary>File ${i + 1}: ${tLabel(r.tool)} ${esc(toolShort(r.tool))} · ${fmtT(r.out.minutes)}</summary><ol class="opt">${r.plan.groups.map((g, k) => `<li><span>${sw(g.type)}${OPINFO[g.type][0]} · shape ${g.shapeId + 1} · ${fmt(g.depth, 2)} mm${g.finish ? ' + finish' : ''}</span><b>${fmtT(r.out.perGroup[k])}</b></li>`).join('')}</ol>
-        <table class="kv"><tr><td>Spindle / feed</td><td>${r.job.rpm.toLocaleString('en-GB')} rpm · ${r.job.feed} mm/min</td></tr><tr><td>Depth per pass</td><td>${fmt(r.job.stepdown, 2)} mm</td></tr></table></details>`;
+      h += `<div class="sec"><span class="lab" style="overflow-wrap:anywhere">${esc(fileName(r, i))}</span><ol class="opt">${r.plan.groups.map((g, k) => `<li><span>${sw(g.type)}${OPINFO[g.type][0]} · shape ${g.shapeId + 1} · ${fmt(g.depth, 2)} mm${g.finish ? ' + finish' : ''}</span><b>${fmtT(r.out.perGroup[k])}</b></li>`).join('')}</ol>
+        <table class="kv"><tr><td>Spindle / feed</td><td>${r.job.rpm.toLocaleString('en-GB')} rpm · ${r.job.feed} mm/min</td></tr><tr><td>Depth per pass</td><td>${fmt(r.job.stepdown, 2)} mm</td></tr></table>
+        <div class="fbtn"><button type="button" class="btn ghost sm" data-save="${i}">Save this file</button><button type="button" class="btn ghost sm" data-copy="${i}">Copy G-code</button></div></div>`;
     }
-    return h;
-  },
-  function exportP() {
-    const items = checkItems(), all = items.every(([k]) => S.checks[k]), multi = S.results.length > 1;
-    let h = `<div class="kick">Step 6 of 6</div><h2>Set up and export</h2><p class="lead">Confirm each item at the machine. Export unlocks when all are checked.</p>`;
-    h += items.map(([k, t]) => `<label class="check"><input type="checkbox" data-check="${k}" ${S.checks[k] ? 'checked' : ''}><span>${t}</span></label>`).join('');
-    h += `<div class="sec" style="margin-top:14px"><label class="lab" for="fname">Job name</label><div class="num" style="max-width:none"><input id="fname" type="text" value="${esc(S.outName || defaultName())}" style="text-align:left;font-size:15px"><span>${saveExtNow()}</span></div></div>`;
-    h += `<div class="sec"><span class="lab">${multi ? `${S.results.length} files, run in this order` : 'File'}</span><ol class="files">${S.results.map((r, i) => `<li><div><b>${esc(fileName(r, i))}</b><small>${tLabel(r.tool)} · ${esc(toolDesc(r.tool))} · ${fmtT(r.out.minutes)}</small></div><div class="fbtn"><button type="button" class="btn ghost sm" data-save="${i}" ${all ? '' : 'disabled'}>Save</button><button type="button" class="btn ghost sm" data-copy="${i}" ${all ? '' : 'disabled'}>Copy</button></div></li>`).join('')}</ol></div>`;
-    if (multi) h += note('info', 'After each file: stop the spindle, change to the next tool, <b>re-zero Z only</b> on the top of the stock, then run the next file. Never re-zero X or Y between files.');
-    if (saveExtNow() === '.txt') h += `<p style="color:var(--mute);font-size:13.5px">Exports as .txt, which UGS, Candle and gSender open directly. Rename to .nc if your sender requires it.</p>`;
-    h += `<button type="button" class="btn ghost" id="toMachine" style="width:100%;margin:4px 0 14px">Send to machine control</button>`;
-    h += `<details><summary>Preview G-code</summary><pre class="code">${esc(S.results[0] ? S.results[0].out.gcode.split('\n').slice(0, 80).join('\n') + '\n…' : '')}</pre></details>`;
+    h += `<span class="lab">First lines of G-code</span><pre class="code">${esc(S.results[0].out.gcode.split('\n').slice(0, 60).join('\n') + '\n…')}</pre></details>`;
     return h;
   }
 ];
@@ -2126,14 +2185,15 @@ function timeBlock() {
   if (T.dwell) parts.push(['Spindle spin-up', T.dwell, 'var(--c-cham)']);
   const multi = S.results.length > 1;
   return `<div class="time"><small>Estimated machining time${multi ? `, ${S.results.length} files` : ''}</small><div class="big">${fmtT(T.minutes)}</div><div class="bar" aria-hidden="true">${parts.map(p => `<i style="width:${(p[1] / T.minutes * 100).toFixed(2)}%;background:${p[2]}"></i>`).join('')}</div><dl>${parts.map(p => `<dt><i style="background:${p[2]}"></i>${p[0]}</dt><dd>${fmtT(p[1])}</dd>`).join('')}</dl></div>
-  <p class="hint" style="margin:-8px 0 18px">Modelled on the machine's GRBL acceleration (${settings.accel} mm/s²) and cornering. Allow extra time for setup${multi ? ' and each tool change' : ''}.</p>`;
+  <p class="hint" style="margin:-8px 0 18px">Allow extra time for setup${multi ? ' and each tool change' : ''}.</p>`;
 }
 function feedsBlock(t, f, a) {
   const keys = FEEDKEYS.filter(([k]) => k !== 'stepover' || !isCone(t));
-  let h = `<div class="sec"><span class="lab">Feeds and speeds ${custom(t) ? '<span class="badge c">Custom</span>' : '<span class="badge">Auto · conservative</span>'}</span>`;
+  let h = `<div class="sec" style="margin-top:8px">`;
+  h += `<label class="minichk" style="margin:0 0 10px"><input type="checkbox" id="adv" ${settings.adv ? 'checked' : ''}> Let me change these values</label>`;
   if (!settings.adv) {
     h += `<table class="kv">${keys.map(([k, l, u, d]) => `<tr><td>${l}</td><td>${k === 'rpm' ? f[k].toLocaleString('en-GB') : fmt(f[k], d)} ${u}</td></tr>`).join('')}<tr><td>Entry</td><td>${t.ramp ? 'Ramp' : 'Plunge'}</td></tr></table>`;
-    h += `<div class="hint" style="margin-top:-8px">Turn on <b>Advanced</b> in the top bar to edit these.</div>`;
+    h += `<div class="hint" style="margin-top:-8px">Conservative values for ${esc(mat().name.toLowerCase())} on the ${esc(settings.machine)}.</div>`;
   } else {
     h += `<div class="box">${keys.map(([k, l, u, d]) => field('ov_' + k, l, `Auto: ${k === 'rpm' ? a[k].toLocaleString('en-GB') : fmt(a[k], d)} ${u}`, t.ov[k] > 0 ? t.ov[k] : a[k], u, 'min="0"')).join('')}
       <div class="field"><label>Entry move<small>Ramping is gentler on the tool</small></label><div class="pills"><button type="button" class="pill ${t.ramp ? 'on' : ''}" data-ramp="1">Ramp</button><button type="button" class="pill ${t.ramp ? '' : 'on'}" data-ramp="0">Plunge</button></div></div></div>`;
@@ -2144,7 +2204,6 @@ function feedsBlock(t, f, a) {
     const capF = Math.min(settings.maxFeed, mat().maxF || settings.maxFeed);
     if (f.feed > capF) h += note('warn', `Feed is above the ${fmt(capF, 0)} mm/min limit set for ${mat().name.toLowerCase()} on the ${esc(settings.machine)}.`);
   }
-  if (!settings.spindleControl) h += note('info', `Set the router speed by hand to about ${f.rpm.toLocaleString('en-GB')} rpm.`);
   return h + `</div>`;
 }
 function checkItems() {
@@ -2154,7 +2213,7 @@ function checkItems() {
   const items = [
     ['hold', 'Stock is clamped or screwed down, with all fixings clear of the toolpaths.'],
     ['tool', first ? `${multi ? 'First tool' : 'Installed tool'}: <b>${tLabel(first.tool)} ${esc(toolDesc(first.tool))}</b>, collet tightened.` : 'Tool installed and tightened.'],
-    ['xy', `X/Y zero set at the <b>front-left corner of the stock</b>. The part starts ${fmt(origin(), 1)} mm in from each edge.`],
+    ['xy', `X/Y zero set at ${originText()}, with at least ${fmt(border(), 0)} mm of material all round.`],
     ['z', 'Z zero set on the <b>top surface</b> of the stock.'],
     ['spindle', settings.spindleControl ? 'Spindle starts automatically from the G-code.' : `Router speed set by hand before each file (${R.map(r => `${tLabel(r.tool)} ${r.job.rpm.toLocaleString('en-GB')} rpm`).join(', ') || 'see file'}) and switched on.`],
     ['ppe', `Extraction on, enclosure closed, eye and hearing protection worn${S.material === 'alu' ? ', air blast or coolant ready' : ''}.`],
@@ -2174,12 +2233,12 @@ function fileName(r, i) {
 /* ================= render ================= */
 function render() {
   S.maxStep = Math.max(S.maxStep, S.step);
-  $('#steps').innerHTML = STEPS.map((n, i) => `<li><button type="button" data-go="${i}" class="${i === S.step ? 'on' : i <= S.maxStep ? 'done' : ''}" ${i <= S.maxStep && (S.shapes.length || i === 0) ? '' : 'disabled'} ${i === S.step ? 'aria-current="step"' : ''}><span class="n">${i < S.maxStep && i !== S.step ? '✓' : i + 1}</span><span class="lbl">${n}</span></button></li>`).join('');
+  $('#steps').innerHTML = STEPS.map((n, i) => `<li class="${i < S.maxStep || (i < S.step) ? 'done' : ''}"><button type="button" data-go="${i}" class="${i === S.step ? 'on' : i <= S.maxStep ? 'done' : ''}" ${i <= S.maxStep && (S.shapes.length || i === 0) ? '' : 'disabled'} ${i === S.step ? 'aria-current="step"' : ''}><span class="n">${i < S.maxStep && i !== S.step ? '✓' : i + 1}</span><span class="lbl">${n}</span></button></li>`).join('');
   $('#panel').innerHTML = PANELS[S.step]();
   $('#back').style.visibility = S.step ? 'visible' : 'hidden';
   const nx = $('#next');
   nx.disabled = !canNext();
-  nx.textContent = S.step === 4 ? 'Continue to export' : S.step === 5 ? (S.results.length > 1 ? `Save all ${S.results.length} files` : 'Export G-code') : 'Next';
+  nx.textContent = S.step === 4 ? 'Run on machine' : `Next: ${STEPS[S.step + 1]}`;
   $('#sim').hidden = S.step < 4;
   $('#vmode').hidden = S.step < 4;
   if (S.step < 4) { S.v3 = false; S.stock = false; }
@@ -2187,11 +2246,11 @@ function render() {
   $('#v2').classList.toggle('on', !S.v3); $('#v3').classList.toggle('on', S.v3 && !S.stock); $('#vstock').classList.toggle('on', S.v3 && !!S.stock);
   $('#zfit').textContent = S.v3 ? 'Reset' : 'Fit';
   $('#empty').style.display = S.shapes.length ? 'none' : 'grid';
-  $('#adv').checked = !!settings.adv;
   summary(); overlay(); draw();
   if (typeof guideRefresh === 'function') guideRefresh();
 }
 function summary() {
+  if (!$('#sum')) return;
   const rows = [];
   if (S.shapes.length) {
     rows.push(['File', esc(S.fileName)], ['Part size', `${fmt(S.size[0])} × ${fmt(S.size[1])} mm`]);
@@ -2221,8 +2280,9 @@ function cssv(n) { probe.style.color = 'var(' + n + ')'; return getComputedStyle
 const dark = () => { const c = cssv('--vp').match(/\d+/g); return c && +c[0] < 80; };
 function bounds() {
   if (!S.shapes.length) return [0, 0, 100, 100];
-  if (S.step === 0) return [0, 0, S.size[0], S.size[1]];
-  const o = origin(); return [0, 0, S.size[0] + 2 * o, S.size[1] + 2 * o];
+  const [ox, oy] = partOff();
+  if (S.step === 0) return [Math.min(ox, 0), Math.min(oy, 0), ox + S.size[0], oy + S.size[1]];
+  return stockRect();
 }
 function fitView() {
   const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
@@ -2231,7 +2291,7 @@ function fitView() {
   view.s = s; view.x = (W - (b[2] - b[0]) * s) / 2 - b[0] * s; view.y = top + (H - top - bot + (b[3] - b[1]) * s) / 2 + b[1] * s; view.fitStep = S.step;
 }
 const tx = (x, y) => [x * view.s + view.x, -y * view.s + view.y];
-function pathOf(pts, closed, o) { const p = new Path2D(); pts.forEach((q, i) => { const [a, b] = tx(q[0] + o, q[1] + o); i ? p.lineTo(a, b) : p.moveTo(a, b); }); if (closed) p.closePath(); return p; }
+function pathOf(pts, closed, ox, oy) { const p = new Path2D(); pts.forEach((q, i) => { const [a, b] = tx(q[0] + ox, q[1] + oy); i ? p.lineTo(a, b) : p.moveTo(a, b); }); if (closed) p.closePath(); return p; }
 function resize() { const d = window.devicePixelRatio || 1; cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d); ctx.setTransform(d, 0, 0, d, 0, 0); fitView(); fit3(); draw(); }
 const ro = new ResizeObserver(resize); ro.observe(cv);
 function simCol(t) { const m = MATERIALS.find(x => x.id === S.material); const a = hex(m.stock[0]), b = hex(m.stock[1]); const k = 0.35 + 0.65 * Math.min(1, t); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; }
@@ -2260,31 +2320,33 @@ function draw() {
     ctx.stroke();
   }
   if (!S.shapes.length) return;
-  const onStock = S.step >= 1, o = onStock ? origin() : 0;
+  const onStock = S.step >= 1, [ox, oy] = partOff();
   const m = MATERIALS.find(x => x.id === S.material);
   if (onStock) {
-    const b = bounds(), [a1, b1] = tx(0, b[3]), [c1, d1] = tx(b[2], 0);
+    const b = bounds(), [a1, b1] = tx(b[0], b[3]), [c1, d1] = tx(b[2], b[1]);
     ctx.fillStyle = dark() ? 'rgba(255,255,255,.07)' : m.stock[0]; ctx.globalAlpha = .9; ctx.fillRect(a1, b1, c1 - a1, d1 - b1); ctx.globalAlpha = 1;
     ctx.setLineDash([6, 4]); ctx.strokeStyle = C.mute; ctx.strokeRect(a1 + .5, b1 + .5, c1 - a1, d1 - b1); ctx.setLineDash([]);
     ctx.fillStyle = C.mute; ctx.font = '12px Inter, system-ui, sans-serif';
-    ctx.fillText(`Minimum stock ${fmt(b[2], 0)} × ${fmt(b[3], 0)} mm`, a1, b1 - 8);
+    ctx.fillText(`Material needed: at least ${fmt(b[2] - b[0], 0)} × ${fmt(b[3] - b[1], 0)} mm`, a1, b1 - 8);
+  }
+  {
     const [zx, zy] = tx(0, 0);
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#e4572e'; ctx.beginPath(); ctx.moveTo(zx, zy); ctx.lineTo(zx + 40, zy); ctx.stroke();
     ctx.strokeStyle = '#17914a'; ctx.beginPath(); ctx.moveTo(zx, zy); ctx.lineTo(zx, zy - 40); ctx.stroke();
     ctx.fillStyle = C.cob; ctx.beginPath(); ctx.arc(zx, zy, 5, 0, 7); ctx.fill();
     ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.fillStyle = '#e4572e'; ctx.fillText('X', zx + 44, zy + 4); ctx.fillStyle = '#17914a'; ctx.fillText('Y', zx - 4, zy - 46);
-    ctx.fillStyle = C.ink; ctx.fillText('X0 Y0 (front-left)', zx + 8, zy + 20);
+    ctx.fillStyle = C.ink; ctx.fillText('X0 Y0', zx + 8, zy + 20);
   }
-  const sim = showSim();
+  const sim = showSim(), SEL = S.step === 3 ? selIds() : new Set();
   const col = k => cssv(OPC[k]);
   for (const s of S.shapes) {
-    const op = S.ops[s.id] || { type: 'none' }, p = pathOf(s.pts, s.closed, o);
+    const op = S.ops[s.id] || { type: 'none' }, p = pathOf(s.pts, s.closed, ox, oy);
     if (S.step === 3 && op.type === 'pocket') { ctx.fillStyle = col('pocket'); ctx.globalAlpha = .18; ctx.fill(p, 'evenodd'); ctx.globalAlpha = 1; }
-    if (S.step === 3 && S.sel === s.id) { ctx.save(); ctx.strokeStyle = C.cob; ctx.globalAlpha = .22; ctx.lineWidth = 10; ctx.stroke(p); ctx.restore(); }
+    if (S.step === 3 && SEL.has(s.id)) { ctx.save(); ctx.strokeStyle = C.cob; ctx.globalAlpha = .22; ctx.lineWidth = 10; ctx.stroke(p); ctx.restore(); }
     ctx.setLineDash(S.step >= 3 && op.type === 'none' ? [5, 4] : []);
     ctx.strokeStyle = S.step === 3 ? col(op.type) : sim ? C.mute : C.ink;
-    ctx.lineWidth = S.step === 3 ? (S.sel === s.id ? 2.5 : 1.8) : sim ? 1 : 1.5;
+    ctx.lineWidth = S.step === 3 ? (SEL.has(s.id) ? 2.5 : 1.8) : sim ? 1 : 1.5;
     ctx.stroke(p);
   }
   ctx.setLineDash([]);
@@ -2292,7 +2354,7 @@ function draw() {
     ctx.font = '600 11px Inter, system-ui, sans-serif';
     for (const s of S.shapes) {
       const op = S.ops[s.id], t = toolById(op.tool);
-      const [lx, ly] = tx(s.bb[0] + o, s.bb[3] + o), lbl = String(s.id + 1) + (S.tools.length > 1 && t && op.type !== 'none' ? ' · ' + tLabel(t) : ''), w = ctx.measureText(lbl).width + 8;
+      const [lx, ly] = tx(s.bb[0] + ox, s.bb[3] + oy), lbl = String(s.id + 1) + (S.tools.length > 1 && t && op.type !== 'none' ? ' · ' + tLabel(t) : ''), w = ctx.measureText(lbl).width + 8;
       ctx.fillStyle = col(op.type); ctx.fillRect(lx, ly - 17, w, 15); ctx.fillStyle = '#fff'; ctx.fillText(lbl, lx + 4, ly - 6);
     }
   }
@@ -2345,14 +2407,14 @@ const cam = { yaw: -0.55, el: 0.75, k: 1, px: 0, py: 0, zx: 1 };
 function fit3() {
   if (!S.shapes.length) return;
   const W = cv.clientWidth, H = cv.clientHeight, b = bounds();
-  const size = Math.max(b[2], b[3], S.thickness * 3);
+  const size = Math.max(b[2] - b[0], b[3] - b[1], S.thickness * 3);
   cam.k = Math.min(W, H - 120) / size * 0.85; cam.px = 0; cam.py = 20;
 }
 function proj3() {
   const W = cv.clientWidth, H = cv.clientHeight, b = bounds();
-  const tx0 = b[2] / 2, ty0 = b[3] / 2, tz0 = -S.thickness / 2;
+  const tx0 = (b[0] + b[2]) / 2, ty0 = (b[1] + b[3]) / 2, tz0 = -S.thickness / 2;
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), ce = Math.cos(cam.el), se = Math.sin(cam.el);
-  const D = Math.max(b[2], b[3]) * 3;
+  const D = Math.max(b[2] - b[0], b[3] - b[1]) * 3;
   return (x, y, z) => {
     const X = x - tx0, Y = y - ty0, Z = (z - tz0) * cam.zx;
     const x1 = X * cy - Y * sy, y1 = X * sy + Y * cy;
@@ -2366,22 +2428,23 @@ function draw3() {
   ctx.clearRect(0, 0, W, H);
   if (S.stock && glOK()) return drawStock3();
   hideGL();
-  const P = proj3(), b = bounds(), T = -S.thickness, o = origin();
+  const P = proj3(), b = bounds(), T = -S.thickness, [ox, oy] = partOff();
   const C = { ink: cssv('--ink'), mute: cssv('--mute'), cob: cssv('--cobt'), grid: cssv('--grid2') };
   const m = MATERIALS.find(x => x.id === S.material);
   const poly = (pts, fill, stroke, alpha = 1) => { ctx.beginPath(); pts.forEach((q, i) => { const [a, c] = P(...q); i ? ctx.lineTo(a, c) : ctx.moveTo(a, c); }); ctx.closePath(); ctx.globalAlpha = alpha; if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } ctx.globalAlpha = 1; };
   // bed grid under the stock
   ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.beginPath();
-  for (let x = -20; x <= b[2] + 20; x += 10) { const [a1, b1] = P(x, -20, T), [a2, b2] = P(x, b[3] + 20, T); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); }
-  for (let y = -20; y <= b[3] + 20; y += 10) { const [a1, b1] = P(-20, y, T), [a2, b2] = P(b[2] + 20, y, T); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); }
+  const g0 = Math.floor((b[0] - 20) / 10) * 10, g1 = Math.floor((b[1] - 20) / 10) * 10;
+  for (let x = g0; x <= b[2] + 20; x += 10) { const [a1, b1] = P(x, g1, T), [a2, b2] = P(x, b[3] + 20, T); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); }
+  for (let y = g1; y <= b[3] + 20; y += 10) { const [a1, b1] = P(g0, y, T), [a2, b2] = P(b[2] + 20, y, T); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); }
   ctx.globalAlpha = .6; ctx.stroke(); ctx.globalAlpha = 1;
-  const corners = [[0, 0], [b[2], 0], [b[2], b[3]], [0, b[3]]];
+  const corners = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
   poly(corners.map(c => [c[0], c[1], T]), m.stock[0], C.mute, .35);
   // side faces
   for (let i = 0; i < 4; i++) { const a = corners[i], c = corners[(i + 1) % 4]; poly([[a[0], a[1], 0], [c[0], c[1], 0], [c[0], c[1], T], [a[0], a[1], T]], m.stock[0], null, .18); }
   // part outlines on top
   ctx.strokeStyle = C.mute; ctx.lineWidth = 1;
-  for (const s of S.shapes) { ctx.beginPath(); s.pts.forEach((q, i) => { const [a, c] = P(q[0] + o, q[1] + o, 0); i ? ctx.lineTo(a, c) : ctx.moveTo(a, c); }); if (s.closed) ctx.closePath(); ctx.stroke(); }
+  for (const s of S.shapes) { ctx.beginPath(); s.pts.forEach((q, i) => { const [a, c] = P(q[0] + ox, q[1] + oy, 0); i ? ctx.lineTo(a, c) : ctx.moveTo(a, c); }); if (s.closed) ctx.closePath(); ctx.stroke(); }
   // toolpath
   const mv = SIM.moves, n = simIndex(), NB = 8, done = Array.from({ length: NB }, () => new Path2D()), ahead = new Path2D(), rp = new Path2D();
   let px = 0, py = 0, pz = settings.safeZ;
@@ -2401,9 +2464,9 @@ function draw3() {
   // top outline of stock
   poly(corners.map(c => [c[0], c[1], 0]), null, C.mute, .9);
   // axes at work zero
-  const [ox, oy] = P(0, 0, 0);
+  const [zx0, zy0] = P(0, 0, 0);
   for (const [v, c, l] of [[[25, 0, 0], '#e4572e', 'X'], [[0, 25, 0], '#17914a', 'Y'], [[0, 0, 25 / cam.zx], '#1240e0', 'Z']]) {
-    const [a, c2] = P(...v); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(a, c2); ctx.stroke(); ctx.fillStyle = c; ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.fillText(l, a + 4, c2 + 4);
+    const [a, c2] = P(...v); ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(zx0, zy0); ctx.lineTo(a, c2); ctx.stroke(); ctx.fillStyle = c; ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.fillText(l, a + 4, c2 + 4);
   }
   // tool
   const k = Math.max(0, n - 1), q = mv[k];
@@ -2424,10 +2487,11 @@ function stockReset() { STK.H = null; STK.upTo = 0; }
 function stockEnsure() {
   if (!SIM) return false;
   const b = bounds();
-  if (!STK.H || STK.w !== b[2] || STK.h !== b[3] || STK.T !== S.thickness) {
-    const cell = Math.max(0.06, Math.max(b[2], b[3]) / 720);
-    STK.cell = cell; STK.w = b[2]; STK.h = b[3]; STK.T = S.thickness;
-    STK.nx = Math.ceil(b[2] / cell) + 1; STK.ny = Math.ceil(b[3] / cell) + 1;
+  const w = b[2] - b[0], h = b[3] - b[1];
+  if (!STK.H || STK.w !== w || STK.h !== h || STK.x0 !== b[0] || STK.y0 !== b[1] || STK.T !== S.thickness) {
+    const cell = Math.max(0.06, Math.max(w, h) / 720);
+    STK.cell = cell; STK.w = w; STK.h = h; STK.x0 = b[0]; STK.y0 = b[1]; STK.T = S.thickness;
+    STK.nx = Math.ceil(w / cell) + 1; STK.ny = Math.ceil(h / cell) + 1;
     STK.H = new Float32Array(STK.nx * STK.ny); STK.upTo = 0; STK.dirty = true; STK.geomDirty = true;
   }
   return true;
@@ -2469,7 +2533,7 @@ function stockAdvance(n) {
   for (let i = STK.upTo; i < n; i++) {
     const m = mv[i];
     let p = i > 0 && SIM.tool[i - 1] === SIM.tool[i] ? mv[i - 1] : { x: 0, y: 0, z: settings.safeZ };
-    if (!m.rapid || m.z < 0) carve(SIM.tool[i], p.x, p.y, p.z, m.x, m.y, m.z);
+    if (!m.rapid || m.z < 0) carve(SIM.tool[i], p.x - STK.x0, p.y - STK.y0, p.z, m.x - STK.x0, m.y - STK.y0, m.z);
   }
   if (n !== STK.upTo) STK.dirty = true;
   STK.upTo = n;
@@ -2529,7 +2593,7 @@ function stockUpload() {
   const B = blurHeights(H, nx, ny, 2);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, q = k * 3, z = H[k];
-    P[q] = Math.min(i * c, STK.w); P[q + 1] = Math.min(j * c, STK.h); P[q + 2] = z;
+    P[q] = STK.x0 + Math.min(i * c, STK.w); P[q + 1] = STK.y0 + Math.min(j * c, STK.h); P[q + 2] = z;
     const il = i > 0 ? 1 : 0, ir = i < nx - 1 ? 1 : 0, jd = j > 0 ? nx : 0, ju = j < ny - 1 ? nx : 0;
     const zl = B[k - il], zr = B[k + ir], zd = B[k - jd], zu = B[k + ju];
     const ny2 = (jd ? 1 : 0) + (ju ? 1 : 0) || 1;
@@ -2545,7 +2609,7 @@ function stockUpload() {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GLS.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); STK.nIdx = o;
     // sides of the block and the bed below it
     const T = -S.thickness, w = STK.w, h = STK.h, bz = T - settings.through - 0.8, pad = 25, X = [], NN = [];
-    const quad = (pts, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { X.push(...pts[k]); NN.push(...n); } };
+    const quad = (pts, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { X.push(pts[k][0] + STK.x0, pts[k][1] + STK.y0, pts[k][2]); NN.push(...n); } };
     quad([[-pad, -pad, bz], [w + pad, -pad, bz], [w + pad, h + pad, bz], [-pad, h + pad, bz]], [0, 0, 1]);
     STK.bedCount = 6;
     quad([[0, 0, 0], [w, 0, 0], [w, 0, T], [0, 0, T]], [0, -1, 0]);
@@ -2571,10 +2635,10 @@ function drawStock3() {
   gl.enable(gl.DEPTH_TEST);
   gl.useProgram(GLS.p);
   const b = bounds(), m = MATERIALS.find(x => x.id === S.material), top = hex(m.stock[0]).map(v => v / 255), deep = hex(m.stock[1]).map(v => v / 255);
-  gl.uniform3f(GLS.uC, b[2] / 2, b[3] / 2, -S.thickness / 2);
+  gl.uniform3f(GLS.uC, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, -S.thickness / 2);
   gl.uniform4f(GLS.uCam, cam.yaw, cam.el, cam.k, cam.zx);
   gl.uniform4f(GLS.uView, cam.px, cam.py, W, Hh);
-  gl.uniform1f(GLS.uD, Math.max(b[2], b[3]) * 3);
+  gl.uniform1f(GLS.uD, Math.max(b[2] - b[0], b[3] - b[1]) * 3);
   gl.uniform3f(GLS.uTop, ...top); gl.uniform3f(GLS.uDeep, ...deep); gl.uniform1f(GLS.uT, S.thickness);
   const attrib = (buf, loc) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); };
   // bed, then block sides, then machined top surface
@@ -2610,7 +2674,7 @@ function drawStock3() {
 }
 
 /* ================= interaction ================= */
-function worldAt(ev) { const rc = cv.getBoundingClientRect(), o = S.step >= 1 ? origin() : 0; return [(ev.clientX - rc.left - view.x) / view.s - o, -(ev.clientY - rc.top - view.y) / view.s - o]; }
+function worldAt(ev) { const rc = cv.getBoundingClientRect(), [ox, oy] = partOff(); return [(ev.clientX - rc.left - view.x) / view.s - ox, -(ev.clientY - rc.top - view.y) / view.s - oy]; }
 function hitShape(p) {
   let best = null, bd = 8 / view.s;
   for (const s of S.shapes) for (let i = 0; i < s.pts.length - (s.closed ? 0 : 1); i++) {
@@ -2638,7 +2702,7 @@ cv.addEventListener('pointermove', e => {
   } else { view.x = drag.vx + dx; view.y = drag.vy + dy; }
   draw();
 });
-cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (d && !d.moved && S.step === 3) { const s = hitShape(worldAt(e)); S.sel = s ? s.id : null; rerender(); } });
+cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (d && !d.moved && S.step === 3) { const s = hitShape(worldAt(e)); S.sel = s ? s.id : null; rerender(); const r = $('.crow.on'); if (r) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
 function wheelFactor(e) {
   let dy = e.deltaY; if (e.deltaMode === 1) dy *= 16; else if (e.deltaMode === 2) dy *= 100;
   return Math.max(0.6, Math.min(1.6, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015))));
@@ -2670,21 +2734,24 @@ function go(step) {
   if (step >= 4) compute(render);
   $('#panel').scrollTop = 0;
 }
-$('#next').onclick = () => { if (!canNext()) return; if (S.step === 5) saveAll(); else go(S.step + 1); };
+$('#next').onclick = () => { if (!canNext()) return; if (S.step === 4) { setMode('machine'); queueFromJob(); } else go(S.step + 1); };
 $('#back').onclick = () => go(Math.max(0, S.step - 1));
 $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.disabled) go(+b.dataset.go); });
-$('#adv').addEventListener('change', e => { settings.adv = e.target.checked; saveSettings(); invalidate(); render(); if (S.step >= 4) compute(render); });
 
 const panel = $('#panel');
 function rerender() { const y = panel.scrollTop; render(); panel.scrollTop = y; }
 function changed() { invalidate(); rerender(); if (S.step >= 4) compute(rerender); }
+panel.addEventListener('toggle', e => { if (e.target.id) S.open[e.target.id] = e.target.open; }, true);
 panel.addEventListener('click', e => {
-  const t = e.target.closest('button,tr[data-shape]'); if (!t) return;
+  const row = e.target.closest('.crow');
+  if (row && !e.target.closest('select,input,label,button')) { const g = cutGroups()[+row.dataset.grp]; S.sel = g.ids[0]; rerender(); return; }
+  const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset, tool = curTool();
   if (t.id === 'pick') $('#file').click();
   else if (t.id === 'sample') loadText(SAMPLE, 'bracket-sample.dxf');
   else if (d.unit) { S.unit = d.unit; rebuildShapes(); invalidate(); fitView(); rerender(); }
   else if (d.mat) { S.material = d.mat; changed(); }
+  else if (d.origin) { settings.originMode = d.origin; saveSettings(); invalidate(); fitView(); rerender(); }
   else if (d.tsel !== undefined) { S.cur = +d.tsel; rerender(); }
   else if (t.id === 'addTool') {
     const smallest = S.tools.filter(x => !isCone(x)).sort((a, b) => a.dia - b.dia)[0];
@@ -2709,22 +2776,24 @@ panel.addEventListener('click', e => {
   else if (t.id === 'docReset') { tool.doc = 0; changed(); }
   else if (d.ramp) { tool.ramp = d.ramp === '1'; changed(); }
   else if (t.id === 'resetFeeds') { tool.ov = {}; changed(); }
-  else if (d.shape !== undefined) { S.sel = +d.shape; rerender(); }
-  else if (d.op && S.sel !== null) { const o = S.ops[S.sel]; o.type = d.op; if (d.op === 'pocket' && o.depth >= S.thickness) o.depth = Math.round(S.thickness / 2 * 10) / 10; ensureOps(); changed(); }
-  else if (d.optool && S.sel !== null) { const o = S.ops[S.sel]; o.tool = d.optool; o.auto = false; changed(); }
-  else if (t.id === 'applyAll' && S.sel !== null) {
-    const src = S.shapes.find(s => s.id === S.sel), o = S.ops[S.sel]; let n = 0;
-    for (const s of S.shapes) if (s.id !== src.id && s.closed === src.closed && s.depth % 2 === src.depth % 2) { S.ops[s.id] = Object.assign({}, o); n++; }
-    ensureOps(); toast(n ? `Applied to ${n} more shape${n > 1 ? 's' : ''}.` : 'No similar shapes found.'); changed();
-  }
   else if (d.simsel) { S.simSel = d.simsel; buildSim(); S.sim = 1; $('#simr').value = 1000; rerender(); }
-  else if (t.id === 'toMachine') { setMode('machine'); queueFromJob(); }
-  else if (d.save !== undefined) saveOne(+d.save);
+  else if (t.id === 'saveFiles') saveFlow();
+  else if (d.save !== undefined) saveFlow(+d.save);
   else if (d.copy !== undefined) copyCode(+d.copy);
 });
 panel.addEventListener('change', e => {
   const t = e.target, v = parseFloat(t.value), tool = curTool();
-  if (t.dataset.check) { S.checks[t.dataset.check] = t.checked; rerender(); return; }
+  if (t.id === 'adv') { settings.adv = t.checked; saveSettings(); S.open.dFeeds = true; changed(); return; }
+  const gs = t.dataset.gop ?? t.dataset.gtool ?? t.dataset.gdepth ?? t.dataset.gwidth;
+  if (gs !== undefined) {
+    const g = cutGroups()[+gs]; S.sel = g.ids[0];
+    if (t.dataset.gop !== undefined) for (const id of g.ids) { const o = S.ops[id]; o.type = t.value; o.auto = true; if (t.value === 'pocket' && o.depth >= S.thickness) o.depth = Math.round(S.thickness / 2 * 10) / 10; }
+    else if (t.dataset.gtool !== undefined) { if (t.value) for (const id of g.ids) { S.ops[id].tool = t.value; S.ops[id].auto = false; } }
+    else if (!(v > 0)) { toast('Enter a number greater than zero.'); }
+    else if (t.dataset.gdepth !== undefined) for (const id of g.ids) S.ops[id].depth = Math.min(v, cutDepth());
+    else for (const id of g.ids) S.ops[id].width = v;
+    ensureOps(); changed(); return;
+  }
   if (t.id === 'fname') { S.outName = t.value.replace(/[\\/:*?"<>|]+/g, '').trim(); rerender(); return; }
   if (t.id === 'finOn') { S.finish.on = t.checked; if (t.checked) S.finish.leave = mat().leave; changed(); return; }
   if (t.id === 'tabsOn') { settings.tabsOn = t.checked; saveSettings(); changed(); return; }
@@ -2734,8 +2803,6 @@ panel.addEventListener('change', e => {
   else if (t.id === 'flutes') tool.flutes = Math.max(1, Math.min(4, Math.round(v)));
   else if (t.id === 'doc') { const a = autoFeeds(tool).stepdown; tool.doc = Math.abs(v - a) < 1e-9 ? 0 : v; }
   else if (t.id.startsWith('ov_')) { const k = t.id.slice(3), a = autoFeeds(tool)[k]; tool.ov[k] = Math.abs(v - a) < 1e-9 ? 0 : v; }
-  else if (t.id === 'opdepth' && S.sel !== null) { const o = S.ops[S.sel]; o.depth = Math.min(v, cutDepth()); if (o.type === 'pocket' && v >= S.thickness) toast('That reaches the full thickness. Use an inside profile to cut through.'); }
-  else if (t.id === 'opwidth' && S.sel !== null) S.ops[S.sel].width = v;
   else if (t.id === 'finLeave') S.finish.leave = Math.min(v, 2);
   fitView(); changed();
 });
@@ -2787,6 +2854,19 @@ async function saveFiles(files) {
   toast(`Saved ${files.length} file${files.length > 1 ? 's' : ''}.`);
 }
 const saveAll = () => saveFiles(fileList());
+async function saveFlow(one) {
+  if (!S.results.length) return;
+  const items = checkItems(), all = () => items.every(([k]) => S.checks[k]);
+  const go2 = () => one === undefined ? saveAll() : saveOne(one);
+  if (all()) return go2();
+  const n = one === undefined ? S.results.length : 1;
+  const p = modal('Before you save', `<p class="hint" style="margin:0 0 4px">Tick each item. Do these at the machine before you press Start in your sender.</p>${items.map(([k, t]) => `<label class="check"><input type="checkbox" data-check="${k}" ${S.checks[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}`, [['Cancel'], [n > 1 ? `Save ${n} files` : 'Save file', 'primary']]);
+  const box = [...document.querySelectorAll('.modal')].pop(), btn = box.querySelector('[data-i="1"]');
+  const upd = () => { btn.disabled = !all(); };
+  box.addEventListener('change', e => { const k = e.target.dataset.check; if (k) { S.checks[k] = e.target.checked; upd(); } });
+  upd();
+  if (await p === 1) go2();
+}
 const saveOne = i => saveFiles([fileList()[i]]);
 async function copyCode(i) {
   const g = S.results[i].out.gcode;
@@ -2814,10 +2894,10 @@ function stopPlay() { if (playing) cancelAnimationFrame(playing); playing = null
 const SETF = [
   ['Machine', [['machine', 'Machine name', 'text'], ['bedX', 'Travel X (mm)'], ['bedY', 'Travel Y (mm)'], ['bedZ', 'Travel Z (mm)'], ['maxFeed', 'Max feed (mm/min)'], ['maxPlunge', 'Max plunge (mm/min)'], ['rapid', 'Rapid rate, $110–$112 (mm/min)'], ['accel', 'Acceleration, $120–$122 (mm/s²)'], ['jd', 'Junction deviation, $11 (mm)']]],
   ['Spindle', [['spindleControl', 'Spindle controlled by G-code (M3/M5)', 'check'], ['minRpm', 'Minimum (rpm)'], ['maxRpm', 'Maximum (rpm)'], ['spinup', 'Spin-up dwell (s)']]],
-  ['Toolpaths', [['safeZ', 'Safe Z (mm)'], ['through', 'Break-through allowance (mm)'], ['margin', 'Part offset from stock corner (mm)'], ['conventional', 'Conventional milling (off = climb)', 'check'], ['joinTol', 'Join gaps below (mm)']]],
+  ['Toolpaths', [['safeZ', 'Safe Z (mm)'], ['through', 'Break-through allowance (mm)'], ['margin', 'Recommended border around the part (mm)'], ['conventional', 'Conventional milling (off = climb)', 'check'], ['joinTol', 'Join gaps below (mm)']]],
   ['Holding tabs', [['tabsOn', 'Add tabs to outside profiles', 'check'], ['tabCount', 'Tabs per part'], ['tabHeight', 'Height (mm)'], ['tabWidth', 'Width (mm)']]],
   ['Export', [['signoff', 'Require technician sign-off', 'check']]],
-  ['Guidance', [['guideOn', 'Show step-by-step guidance', 'check'], ['guideAsk', 'Ask about guidance when the app starts', 'check']]]
+  ['Guidance', [['adv', 'Allow editing feeds and speeds', 'check'], ['guideOn', 'Show step-by-step guidance', 'check'], ['guideAsk', 'Ask about guidance when the app starts', 'check']]]
 ];
 const MATCOLS = [['c3', 'Chip Ø3'], ['c6', 'Chip Ø6'], ['doc', 'Depth/pass mm'], ['depth', 'Max depth ×D'], ['so', 'Stepover ×D'], ['ramp', 'Ramp °'], ['maxF', 'Max feed'], ['maxP', 'Max plunge']];
 function renderSettings() {
@@ -2843,7 +2923,7 @@ window.__rrOpen = (text, name) => { stopPlay(); S.step = 0; loadText(String(text
 const MC = {
   ctl: new GRBL.Controller(), tab: 'program', queue: [], qi: -1, prog: null, progName: '', progText: '', logs: [], showStatus: false,
   hist: [], histI: -1, hm: null, hmUse: false, simSpeed: 5, port: 'sim', ports: [], step: 1, kbd: false, toolChange: null, editing: false,
-  settingsRead: {}, cam: { yaw: -0.55, el: 0.85, k: 2, px: 0, py: 0 }
+  settingsRead: {}, open: { move: true, zero: true }, cam: { yaw: -0.55, el: 0.85, k: 2, px: 0, py: 0 }
 };
 Object.assign(DEFAULT_SETTINGS, { plateT: 12.15, probeFeed: 100, probeTravel: 30, jogXY: 1000, jogZ: 400, hmNx: 4, hmNy: 3, hmClear: 3, hmDepth: 5, hmFeed: 100,
   userCmds: [['Raise Z 10', 'G91 G0 Z10\nG90'], ['Go to X0 Y0', 'G90 G0 Z5\nG0 X0 Y0'], ['Parser state', '$G'], ['Build info', '$I']] });
@@ -2943,9 +3023,9 @@ function loadProgram(text, name, meta = {}) {
 }
 function queueFromJob() {
   if (!S.results.length) return false;
-  MC.queue = S.results.map((r, i) => ({ name: fileName(r, i), text: r.out.gcode, tool: tLabel(r.tool) + ' ' + toolDesc(r.tool), rpm: r.job.rpm, minutes: r.out.minutes }));
+  MC.queue = S.results.map((r, i) => ({ name: fileName(r, i), text: r.out.gcode, tool: tLabel(r.tool) + ' ' + toolDesc(r.tool), rpm: r.job.rpm, minutes: r.out.minutes, origin: originPlain() }));
   MC.qi = 0; MC.toolChange = null;
-  const q = MC.queue[0]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes });
+  const q = MC.queue[0]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes, origin: q.origin });
   return true;
 }
 function progLines() {
@@ -2959,7 +3039,7 @@ async function startProgram(check) {
     const m = MC.progMeta || {};
     const ok = await modal('Start job?', `<p><b>${esc(MC.progName)}</b> · ${MC.prog.lines.length} lines · about ${fmtT(m.minutes || 0)}</p><ul class="mlist">
       ${m.tool ? `<li>Tool fitted: <b>${esc(m.tool)}</b></li>` : '<li>The right tool is fitted and tight</li>'}
-      <li>X/Y zero at the front-left corner of the stock, Z zero on the top surface</li>
+      <li>X/Y zero at the ${m.origin ? esc(m.origin) : 'origin of the drawing'}, Z zero on the top surface</li>
       ${settings.spindleControl ? '' : `<li>Router switched on${m.rpm ? ` at about <b>${m.rpm.toLocaleString('en-GB')} rpm</b>` : ''}</li>`}
       <li>Clamps clear of the toolpath, extraction on, guard closed</li>${MC.hm && MC.hmUse ? '<li>Height map compensation is <b>on</b></li>' : ''}</ul><p class="hint">Your hand should be near the emergency stop for the first moves.</p>`, [['Cancel'], ['Start', 'primary']]);
     if (ok !== 1) return;
@@ -3020,7 +3100,7 @@ async function probeHeightMap() {
 }
 
 /* ---------- GRBL settings ---------- */
-ctl.on('setting', (n, v) => { MC.settingsRead[n] = v; if (MC.tab === 'settings') clearTimeout(MC.setT), MC.setT = setTimeout(mrender, 120); });
+ctl.on('setting', (n, v) => { MC.settingsRead[n] = v; if (MC.tab === 'more') clearTimeout(MC.setT), MC.setT = setTimeout(mrender, 120); });
 async function readGrblSettings() { MC.settingsRead = {}; try { await send('$$'); } catch (e) {} mrender(); }
 function useGrblForEstimates() {
   const r = MC.settingsRead, upd = [];
@@ -3052,50 +3132,61 @@ function modal(title, html, buttons) {
 const mfmt = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(3);
 function mrender() {
   if (S.mode !== 'machine') { paintTopStatus(); return; }
-  const st = mst(), conn = ctl.connected, j = ctl.job, run = running();
-  const L = $('#mleft'), R = $('#mright');
-  const port = `<div class="mcard"><div class="mhead"><b>Connection</b><span class="state" id="mState" style="--c:${stColor(st)}">${esc(st)}</span></div>
-    ${conn ? `<div class="mrow"><span class="hint" style="margin:0;flex:1">${esc(MC.transport?.name || '')}${ctl.version ? ' · ' + esc(ctl.version.replace(/\s*\[.*$/, '')) : ''}</span><button type="button" class="btn ghost sm" id="mDisc">Disconnect</button></div>`
-      : `<div class="mrow"><select class="sel" id="mPort" aria-label="Port">${MC.ports.map(p => `<option value="${esc(p.id)}" ${p.id === MC.port ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="mRefresh" aria-label="Refresh ports">↻</button></div>
-      ${MC.port === 'sim' ? `<div class="mrow"><span class="hint" style="margin:0">Speed</span><div class="pills">${[1, 5, 20].map(v => `<button type="button" class="pill ${MC.simSpeed === v ? 'on' : ''}" data-simspeed="${v}">${v}×</button>`).join('')}</div></div>` : ''}
-      <button type="button" class="btn" id="mConn" style="width:100%">Connect</button>
-      ${!nativeBridge() && !('serial' in navigator) ? '<p class="hint" style="margin:8px 0 0">To control the real machine, use the Mac app, or open this page in Chrome or Edge. The simulator works everywhere.</p>' : ''}`}
-    ${ctl.status.alarm || /^Alarm/.test(st) ? `<div class="note error" style="margin:10px 0 0">${ICON.error}<div><b>Alarm${ctl.status.alarm ? ' ' + ctl.status.alarm : ''}</b>${ctl.status.alarm ? '<br>' + esc(GRBL.ALARMS[ctl.status.alarm] || '') : ' – the machine is locked.'}<div class="mrow" style="margin-top:8px"><button type="button" class="btn sm" data-cmd="$H">Home</button><button type="button" class="btn ghost sm" data-cmd="$X">Unlock</button></div></div></div>` : ''}</div>`;
-  const s = ctl.status;
-  const dro = `<div class="mcard"><div class="mhead"><b>Position</b><span class="hint" style="margin:0">work · <span title="machine coordinates">machine</span></span></div>
-    ${['X', 'Y', 'Z'].map((a, i) => `<div class="dro"><span class="ax">${a}</span><span class="wv" id="mW${a}">${mfmt(s.wpos[i] || 0)}</span><span class="mv" id="mM${a}">${mfmt(s.mpos[i] || 0)}</span><button type="button" class="btn ghost sm" data-zero="${a}" ${canMove() ? '' : 'disabled'}>Zero ${a}</button></div>`).join('')}
-    <div class="mgrid2"><button type="button" class="btn ghost sm" data-zero="XY" ${canMove() ? '' : 'disabled'}>Zero XY</button><button type="button" class="btn ghost sm" data-zero="XYZ" ${canMove() ? '' : 'disabled'}>Zero all</button>
-    <button type="button" class="btn ghost sm" data-block="G90 G0 Z5&#10;G0 X0 Y0" ${canMove() ? '' : 'disabled'}>Go to X0 Y0</button><button type="button" class="btn ghost sm" data-block="G90 G0 Z5" ${canMove() ? '' : 'disabled'}>Safe Z (5 mm)</button>
-    <button type="button" class="btn ghost sm" data-cmd="$H" ${canMove() || /^Alarm/.test(st) ? '' : 'disabled'}>Home</button><button type="button" class="btn ghost sm" data-cmd="$X" ${conn ? '' : 'disabled'}>Unlock</button></div>
-    <div class="live" id="mLive">F ${s.fs[0] || 0} mm/min · S ${s.fs[1] || 0}${s.pn ? ' · Pins ' + esc(s.pn) : ''}</div></div>`;
-  const dis = canMove() ? '' : 'disabled';
-  const jogc = `<div class="mcard"><div class="mhead"><b>Jog</b><label class="minichk"><input type="checkbox" id="mKbd" ${MC.kbd ? 'checked' : ''}> Keyboard</label></div>
-    <div class="jog"><div class="pad">${[[-1, 1], [0, 1], [1, 1], [-1, 0], null, [1, 0], [-1, -1], [0, -1], [1, -1]].map(d => d ? `<button type="button" data-jog="${d[0]},${d[1]},0" ${dis} aria-label="Jog ${d[0] ? (d[0] > 0 ? 'X+' : 'X−') : ''}${d[1] ? (d[1] > 0 ? 'Y+' : 'Y−') : ''}">${{ '-1,1': '↖', '0,1': 'Y+', '1,1': '↗', '-1,0': 'X−', '1,0': 'X+', '-1,-1': '↙', '0,-1': 'Y−', '1,-1': '↘' }[d.join(',')]}</button>` : `<button type="button" id="mJogStop" ${conn ? '' : 'disabled'} aria-label="Stop jog">■</button>`).join('')}</div>
-    <div class="zcol"><button type="button" data-jog="0,0,1" ${dis}>Z+</button><button type="button" data-jog="0,0,-1" ${dis}>Z−</button></div></div>
-    <div class="pills" style="margin-top:10px">${[0.01, 0.1, 1, 10, 50, 'cont'].map(v => `<button type="button" class="pill ${MC.step === v ? 'on' : ''}" data-step="${v}">${v === 'cont' ? 'Hold' : v}</button>`).join('')}</div>
-    <div class="mgrid2" style="margin-top:8px"><label class="mini">XY feed<div class="num"><input id="mJogXY" type="number" value="${settings.jogXY}"><span>mm/min</span></div></label><label class="mini">Z feed<div class="num"><input id="mJogZ" type="number" value="${settings.jogZ}"><span>mm/min</span></div></label></div>
-    ${MC.kbd ? '<p class="hint" style="margin:8px 0 0">Arrow keys move X/Y, Page Up/Down move Z.</p>' : ''}</div>`;
-  const probe = `<div class="mcard"><div class="mhead"><b>Z probe</b></div><div class="mgrid2"><label class="mini">Plate thickness<div class="num"><input id="mPlate" type="number" step="0.01" value="${settings.plateT}"><span>mm</span></div></label><label class="mini">Probe feed<div class="num"><input id="mPFeed" type="number" value="${settings.probeFeed}"><span>mm/min</span></div></label></div>
-    <button type="button" class="btn ghost" id="mProbe" style="width:100%;margin-top:8px" ${dis}>Probe Z with touch plate</button></div>`;
-  const spin = `<div class="mcard"><div class="mhead"><b>Spindle</b></div>${settings.spindleControl ? `<div class="mrow"><div class="num" style="flex:1"><input id="mRpm" type="number" value="${MC.rpm || settings.maxRpm}"><span>rpm</span></div><button type="button" class="btn sm" id="mSpinOn" ${dis}>On</button><button type="button" class="btn ghost sm" data-cmd="M5" ${conn ? '' : 'disabled'}>Off</button></div>` : `<p class="hint" style="margin:0">The ${esc(settings.machine)} uses a trim router: switch it on and set its speed by hand before each job.</p>`}</div>`;
-  const ov = s.ov || [100, 100, 100];
-  const ovr = `<div class="mcard"><div class="mhead"><b>Overrides</b></div>
-    <div class="ovr"><span>Feed</span><b id="mOvF">${ov[0]}%</b><div>${[['−10', 0x92], ['−1', 0x94], ['100', 0x90], ['+1', 0x93], ['+10', 0x91]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}" ${conn ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
-    <div class="ovr"><span>Rapid</span><b id="mOvR">${ov[1]}%</b><div>${[['25', 0x97], ['50', 0x96], ['100', 0x95]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}" ${conn ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
-    ${settings.spindleControl ? `<div class="ovr"><span>Spindle</span><b id="mOvS">${ov[2]}%</b><div>${[['−10', 0x9b], ['100', 0x99], ['+10', 0x9a]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}" ${conn ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>` : ''}</div>`;
-  const user = `<div class="mcard"><div class="mhead"><b>User commands</b><button type="button" class="link" id="mEditUser" style="min-height:0;padding:0">Edit</button></div><div class="mgrid2">${settings.userCmds.map((u, i) => `<button type="button" class="btn ghost sm" data-user="${i}" ${conn && !run ? '' : 'disabled'} title="${esc(u[1])}">${esc(u[0])}</button>`).join('')}</div></div>`;
-  L.innerHTML = port + dro + jogc + probe + spin + ovr + user;
+  const st = mst(), conn = ctl.connected, run = running(), alarm = !!ctl.status.alarm || /^Alarm/.test(st);
+  const L = $('#mleft'), R = $('#mright'), s = ctl.status;
+  // top bar: state, connection, position
+  $('#mbarL').innerHTML = `<span class="state big" id="mState" style="--c:${stColor(st)}">${esc(st)}</span>
+    ${conn ? `<span class="mconn">${esc(MC.transport?.name || '')}${ctl.version ? ' · ' + esc(ctl.version.replace(/\s*\[.*$/, '')) : ''}</span><button type="button" class="link" id="mDisc">Disconnect</button>` : ''}
+    <div class="mdro" aria-label="Position (work coordinates)">${['X', 'Y', 'Z'].map((a, i) => `<div class="dro"><span class="ax">${a}</span><span class="wv" id="mW${a}">${mfmt(s.wpos[i] || 0)}</span><span class="mv" id="mM${a}" title="Machine coordinate">${mfmt(s.mpos[i] || 0)}</span></div>`).join('')}</div>`;
   $('#mStop').disabled = !conn;
+  const dis = canMove() ? '' : 'disabled';
+  const sec = (k, title, sub, body) => `<details class="msec" data-sec="${k}" ${(run && (k === 'move' || k === 'zero') ? false : (MC.open[k] ?? (k === 'ovr' && run))) ? 'open' : ''}><summary><b>${title}</b>${sub ? `<span class="sv">${sub}</span>` : ''}</summary><div class="msecb">${body}</div></details>`;
+  let h = '';
+  if (!conn) {
+    h += `<div class="mcard mfirst"><div class="mhead"><b>Connect to the machine</b></div>
+      <p class="hint" style="margin:0 0 10px">Plug in the USB cable and switch the machine on. Close Candle, UGS or gSender first.</p>
+      <div class="mrow"><select class="sel" id="mPort" aria-label="Port">${MC.ports.map(p => `<option value="${esc(p.id)}" ${p.id === MC.port ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="mRefresh" aria-label="Refresh ports">↻</button></div>
+      ${MC.port === 'sim' ? `<div class="mrow"><span class="hint" style="margin:0">Simulator speed</span><div class="pills">${[1, 5, 20].map(v => `<button type="button" class="pill ${MC.simSpeed === v ? 'on' : ''}" data-simspeed="${v}">${v}×</button>`).join('')}</div></div>` : ''}
+      <button type="button" class="btn" id="mConn" style="width:100%">Connect</button>
+      ${!nativeBridge() && !('serial' in navigator) ? '<p class="hint" style="margin:8px 0 0">To control the real machine, use the Mac app, or open this page in Chrome or Edge. The simulator works everywhere.</p>' : ''}</div>`;
+    L.innerHTML = h;
+  } else {
+    if (alarm) h += `<div class="note error malarm">${ICON.error}<div><b>Machine locked${ctl.status.alarm ? ' (alarm ' + ctl.status.alarm + ')' : ''}</b><br>${ctl.status.alarm ? esc(GRBL.ALARMS[ctl.status.alarm] || '') : 'Home the machine to start. Unlock only if you know where the bit is.'}<div class="mrow" style="margin:8px 0 0"><button type="button" class="btn sm" data-cmd="$H">Home</button><button type="button" class="btn ghost sm" data-cmd="$X">Unlock</button></div></div></div>`;
+    const ov = s.ov || [100, 100, 100];
+    const move = `<div class="jog"><div class="pad">${[[-1, 1], [0, 1], [1, 1], [-1, 0], null, [1, 0], [-1, -1], [0, -1], [1, -1]].map(d => d ? `<button type="button" data-jog="${d[0]},${d[1]},0" ${dis} aria-label="Jog ${d[0] ? (d[0] > 0 ? 'X+' : 'X−') : ''}${d[1] ? (d[1] > 0 ? 'Y+' : 'Y−') : ''}">${{ '-1,1': '↖', '0,1': 'Y+', '1,1': '↗', '-1,0': 'X−', '1,0': 'X+', '-1,-1': '↙', '0,-1': 'Y−', '1,-1': '↘' }[d.join(',')]}</button>` : `<button type="button" id="mJogStop" aria-label="Stop jog">■</button>`).join('')}</div>
+        <div class="zcol"><button type="button" data-jog="0,0,1" ${dis}>Z+</button><button type="button" data-jog="0,0,-1" ${dis}>Z−</button></div></div>
+      <div class="mlab">Step size (mm)</div><div class="pills seg">${[0.01, 0.1, 1, 10, 50, 'cont'].map(v => `<button type="button" class="pill ${MC.step === v ? 'on' : ''}" data-step="${v}" ${v === 'cont' ? 'title="Moves while the button is held down"' : ''}>${v === 'cont' ? 'Hold' : v}</button>`).join('')}</div>
+      <div class="mgrid2"><button type="button" class="btn ghost sm" data-block="G90 G0 Z5&#10;G0 X0 Y0" ${dis}>Go to X0 Y0</button><button type="button" class="btn ghost sm" data-block="G90 G0 Z5" ${dis}>Raise to Z 5</button></div>
+      <details class="mmore" data-sec="jogm" ${MC.open.jogm ? 'open' : ''}><summary>Jog speed and keyboard</summary><div class="mgrid2"><label class="mini">XY speed<div class="num"><input id="mJogXY" type="number" value="${settings.jogXY}"><span>mm/min</span></div></label><label class="mini">Z speed<div class="num"><input id="mJogZ" type="number" value="${settings.jogZ}"><span>mm/min</span></div></label></div>
+      <label class="minichk" style="margin-top:8px"><input type="checkbox" id="mKbd" ${MC.kbd ? 'checked' : ''}> Jog with the keyboard (arrows, Page Up/Down)</label></details>`;
+    const zeroB = `<button type="button" class="btn" data-zero="XY" ${dis} style="width:100%">Zero X and Y here</button>
+      <button type="button" class="btn ghost" id="mProbe" style="width:100%;margin-top:6px" ${dis}>Probe Z with touch plate</button>
+      <div class="mgrid3">${['X', 'Y', 'Z'].map(a => `<button type="button" class="btn ghost sm" data-zero="${a}" ${dis}>Zero ${a}</button>`).join('')}</div>
+      <details class="mmore" data-sec="zerom" ${MC.open.zerom ? 'open' : ''}><summary>Probe settings and zero all</summary><div class="mgrid2"><label class="mini">Plate thickness<div class="num"><input id="mPlate" type="number" step="0.01" value="${settings.plateT}"><span>mm</span></div></label><label class="mini">Probe speed<div class="num"><input id="mPFeed" type="number" value="${settings.probeFeed}"><span>mm/min</span></div></label></div>
+      <button type="button" class="btn ghost sm" data-zero="XYZ" ${dis} style="width:100%;margin-top:8px">Zero X, Y and Z here</button></details>`;
+    const spin = settings.spindleControl ? `<div class="mrow"><div class="num" style="flex:1"><input id="mRpm" type="number" value="${MC.rpm || settings.maxRpm}"><span>rpm</span></div><button type="button" class="btn sm" id="mSpinOn" ${dis}>On</button><button type="button" class="btn ghost sm" data-cmd="M5">Off</button></div>` : `<p class="hint" style="margin:0 0 10px">The ${esc(settings.machine)} uses a trim router: switch it on and set its dial by hand.</p>`;
+    const ovr = `${spin}<div class="ovr"><span>Feed</span><b id="mOvF">${ov[0]}%</b><div>${[['−10', 0x92], ['−1', 0x94], ['100', 0x90], ['+1', 0x93], ['+10', 0x91]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}">${l}</button>`).join('')}</div></div>
+      <div class="ovr"><span>Rapid</span><b id="mOvR">${ov[1]}%</b><div>${[['25', 0x97], ['50', 0x96], ['100', 0x95]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}">${l}</button>`).join('')}</div></div>
+      ${settings.spindleControl ? `<div class="ovr"><span>Spindle</span><b id="mOvS">${ov[2]}%</b><div>${[['−10', 0x9b], ['100', 0x99], ['+10', 0x9a]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}">${l}</button>`).join('')}</div></div>` : ''}
+      <div class="live" id="mLive">F ${s.fs[0] || 0} mm/min · S ${s.fs[1] || 0}${s.pn ? ' · Pins ' + esc(s.pn) : ''}</div>`;
+    const user = `<div class="mgrid2">${settings.userCmds.map((u, i) => `<button type="button" class="btn ghost sm" data-user="${i}" ${!run ? '' : 'disabled'} title="${esc(u[1])}">${esc(u[0])}</button>`).join('')}</div><button type="button" class="link" id="mEditUser" style="min-height:0;padding:6px 0 0">Edit buttons</button>`;
+    const ovSub = (ov[0] !== 100 || ov[1] !== 100 || ov[2] !== 100) ? `feed ${ov[0]}% · rapid ${ov[1]}%` : '';
+    const parts = [sec('move', 'Move', run ? 'locked while running' : `step ${MC.step === 'cont' ? 'hold' : MC.step + ' mm'}`, move), sec('zero', 'Set zero', '', zeroB), sec('ovr', 'Router and speed', ovSub, ovr), sec('user', 'Quick commands', '', user)];
+    if (run) parts.unshift(parts.splice(2, 1)[0]);
+    h += parts.join('');
+    h += `<div class="mfoot"><button type="button" class="btn ghost sm" data-cmd="$H" ${canMove() || alarm ? '' : 'disabled'}>Home</button><button type="button" class="btn ghost sm" data-cmd="$X">Unlock</button></div>`;
+    L.innerHTML = h;
+  }
   // right side
-  const tabs = [['program', 'Program'], ['console', 'Console'], ['heightmap', 'Height map'], ['settings', 'GRBL settings']];
-  let h = `<div class="mtabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${MC.tab === k ? 'on' : ''}" data-tab="${k}" aria-selected="${MC.tab === k}">${l}</button>`).join('')}</div><div class="mtab">`;
-  if (MC.tab === 'program') h += programTab();
-  else if (MC.tab === 'console') h += `<div class="cons" id="mCons"></div><div class="mrow"><label class="minichk"><input type="checkbox" id="mShowSt" ${MC.showStatus ? 'checked' : ''}> Show status reports</label><button type="button" class="link" id="mClear" style="min-height:0;padding:0;margin-left:auto">Clear</button></div>
+  const tabs = [['program', 'Job'], ['console', 'Console'], ['more', 'More']];
+  let r = `<div class="mtabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="${MC.tab === k ? 'on' : ''}" data-tab="${k}" aria-selected="${MC.tab === k}">${l}</button>`).join('')}</div><div class="mtab">`;
+  if (MC.tab === 'program') r += programTab();
+  else if (MC.tab === 'console') r += `<div class="cons" id="mCons"></div><div class="mrow"><label class="minichk"><input type="checkbox" id="mShowSt" ${MC.showStatus ? 'checked' : ''}> Show status reports</label><button type="button" class="link" id="mClear" style="min-height:0;padding:0;margin-left:auto">Clear</button></div>
     <form class="mrow" id="mSend"><div class="num" style="flex:1"><input id="mCmd" type="text" placeholder="G-code or $ command" autocomplete="off" spellcheck="false" style="text-align:left;font-family:ui-monospace,Menlo,monospace" ${conn ? '' : 'disabled'}></div><button class="btn sm" type="submit" ${conn ? '' : 'disabled'}>Send</button></form>
     <div class="pills">${['$$', '$#', '$G', '$I', '$X', '$H', '$C'].map(c => `<button type="button" class="pill" data-cmd="${c}" ${conn ? '' : 'disabled'}>${c}</button>`).join('')}<button type="button" class="pill" id="mReset" ${conn ? '' : 'disabled'}>Reset (Ctrl-X)</button></div>`;
-  else if (MC.tab === 'heightmap') h += hmTab();
-  else h += settingsTab();
-  R.innerHTML = h + '</div>';
+  else r += `<details class="msec" data-sec="hm" ${MC.open.hm ? 'open' : ''}><summary><b>Height map</b><span class="sv">${MC.hm ? (MC.hmUse ? 'on' : 'probed') : 'for uneven stock'}</span></summary><div class="msecb">${hmTab()}</div></details>
+    <details class="msec" data-sec="gs" ${MC.open.gs ? 'open' : ''}><summary><b>GRBL settings</b><span class="sv">firmware $$</span></summary><div class="msecb">${settingsTab()}</div></details>`;
+  R.innerHTML = r + '</div>';
   if (MC.tab === 'console') paintConsole();
   paintProgress(); paintTopStatus(); drawM();
   if (typeof guideRefresh === 'function') guideRefresh();
@@ -3112,12 +3203,14 @@ function programTab() {
       <li><label class="minichk"><input type="checkbox" data-tc="z" ${st.z ? 'checked' : ''}> Z zero is set for the new tool${settings.spindleControl ? '' : ` and the router is on at ${n.rpm ? n.rpm.toLocaleString('en-GB') + ' rpm' : 'the right speed'}`}.</label></li></ol>
       <button type="button" class="btn" id="mNextFile" style="width:100%" ${st.tool && st.z && canMove() ? '' : 'disabled'}>Load file ${MC.toolChange.next + 1} and start</button></div>`;
   }
-  if (MC.queue.length) h += `<div class="mcard"><div class="mhead"><b>This job</b><span class="hint" style="margin:0">${MC.queue.length} file${MC.queue.length > 1 ? 's' : ''}</span></div><ol class="files">${MC.queue.map((q, i) => `<li class="${i === MC.qi ? 'cur' : ''}"><div><b>${esc(q.name)}</b><small>${esc(q.tool)} · ${fmtT(q.minutes)}</small></div><button type="button" class="btn ghost sm" data-load="${i}" ${run ? 'disabled' : ''}>${i === MC.qi ? 'Loaded' : 'Load'}</button></li>`).join('')}</ol></div>`;
+  if (MC.queue.length) h += `<div class="mcard"><div class="mhead"><b>This job</b><span class="hint" style="margin:0">${MC.queue.length} file${MC.queue.length > 1 ? 's' : ''}</span></div><ol class="files">${MC.queue.map((q, i) => `<li class="${i === MC.qi ? 'cur' : ''}"><div><b>${esc(q.tool)}</b><small>${fmtT(q.minutes)}${q.rpm && !settings.spindleControl ? ` · router ${q.rpm.toLocaleString('en-GB')} rpm` : ''}</small></div><button type="button" class="btn ghost sm" data-load="${i}" ${run ? 'disabled' : ''}>${i === MC.qi ? 'Loaded' : 'Load'}</button></li>`).join('')}</ol></div>`;
   else if (S.results.length) h += `<button type="button" class="btn ghost" id="mFromJob" style="width:100%;margin-bottom:12px">Load the ${S.results.length > 1 ? S.results.length + ' files' : 'file'} from Job setup</button>`;
-  h += `<div class="mrow" style="margin-bottom:12px"><button type="button" class="btn ghost sm" id="mOpen" ${run ? 'disabled' : ''}>Open G-code file…</button>${MC.prog ? `<button type="button" class="btn ghost sm" id="mSaveAs">Save as…</button><button type="button" class="btn ghost sm" id="mEdit" ${run ? 'disabled' : ''}>${MC.editing ? 'Close editor' : 'Edit'}</button>` : ''}</div>`;
-  if (!MC.prog) return h + `<div class="note info">${ICON.info}<div>Load the files from Job setup, or open any G-code file (.nc, .gcode, .ngc, .tap).</div></div>`;
+  const fileBtns = `<div class="mrow mfiles"><button type="button" class="link" id="mOpen" ${run ? 'disabled' : ''}>Open G-code file…</button>${MC.prog ? `<button type="button" class="link" id="mSaveAs">Save as…</button><button type="button" class="link" id="mEdit" ${run ? 'disabled' : ''}>${MC.editing ? 'Close editor' : 'Edit'}</button>` : ''}</div>`;
+  if (!MC.prog) return h + `<div class="note info">${ICON.info}<div>Set up a job and press <b>Run on machine</b>, or open any G-code file (.nc, .gcode, .ngc, .tap).</div></div>` + fileBtns;
   const m = MC.progMeta || {};
-  h += `<div class="mcard"><div class="mhead"><b style="overflow-wrap:anywhere">${esc(MC.progName)}</b></div><table class="kv" style="margin:0"><tr><td>Lines</td><td>${MC.prog.lines.length.toLocaleString('en-GB')}</td></tr><tr><td>Size</td><td>${fmt(MC.prog.bounds[3] - MC.prog.bounds[0])} × ${fmt(MC.prog.bounds[4] - MC.prog.bounds[1])} mm, Z ${fmt(MC.prog.bounds[2], 2)} to ${fmt(MC.prog.bounds[5], 2)}</td></tr><tr><td>Estimated time</td><td>${fmtT(m.minutes || 0)}</td></tr>${m.tool ? `<tr><td>Tool</td><td style="white-space:normal">${esc(m.tool)}</td></tr>` : ''}</table>
+  h += `<div class="mcard"><div class="mhead"><b style="overflow-wrap:anywhere">${MC.queue.length && m.tool ? esc(m.tool) : esc(MC.progName)}</b></div>
+    <div class="pmeta">${fmtT(m.minutes || 0)} · ${fmt(MC.prog.bounds[3] - MC.prog.bounds[0])} × ${fmt(MC.prog.bounds[4] - MC.prog.bounds[1])} mm · Z ${fmt(MC.prog.bounds[2], 2)} to ${fmt(MC.prog.bounds[5], 2)} · ${MC.prog.lines.length.toLocaleString('en-GB')} lines</div>
+    ${!MC.queue.length && m.tool ? `<div class="pmeta">Tool: ${esc(m.tool)}</div>` : ''}
     ${MC.prog.warnings.map(w => note('warn', esc(w))).join('')}
     ${MC.hm ? `<label class="minichk" style="margin-top:8px"><input type="checkbox" id="mHmUse" ${MC.hmUse ? 'checked' : ''}> Apply height map compensation</label>` : ''}</div>`;
   if (MC.editing) h += `<textarea id="mEditor" class="editor" spellcheck="false">${esc(MC.progText)}</textarea><div class="mrow"><button type="button" class="btn sm" id="mApplyEdit">Apply changes</button><button type="button" class="btn ghost sm" id="mEdit2">Cancel</button></div>`;
@@ -3127,7 +3220,7 @@ function programTab() {
     <button type="button" class="btn ghost" id="mCheck" ${conn && isIdle() && !run ? '' : 'disabled'} title="Run the file in GRBL check mode: nothing moves, errors are reported">Check</button></div>`;
   if (!conn) h += `<p class="hint">Connect to a machine or the simulator to run this file.</p>`;
   else if (/^Alarm/.test(mst())) h += `<p class="hint">Clear the alarm (Home or Unlock) before starting.</p>`;
-  return h;
+  return h + fileBtns;
 }
 function hmTab() {
   const a = MC.hmArea || hmArea(), p = MC.hmProbe;
@@ -3283,7 +3376,7 @@ async function clickM(e) {
   else if (t.id === 'mEditUser') editUser();
   else if (d.tab) { MC.tab = d.tab; mrender(); }
   else if (t.id === 'mFromJob') queueFromJob();
-  else if (d.load !== undefined) { MC.qi = +d.load; const q = MC.queue[MC.qi]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes }); }
+  else if (d.load !== undefined) { MC.qi = +d.load; const q = MC.queue[MC.qi]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes, origin: q.origin }); }
   else if (t.id === 'mOpen') $('#gfile').click();
   else if (t.id === 'mSaveAs') saveFiles([{ filename: MC.progName.replace(/\.(nc|gcode|ngc|tap|txt|cnc)$/i, '') + saveExtNow(), data: MC.progText }]);
   else if (t.id === 'mEdit' || t.id === 'mEdit2') { MC.editing = !MC.editing; mrender(); }
@@ -3291,7 +3384,7 @@ async function clickM(e) {
   else if (t.id === 'mStart') startProgram(false);
   else if (t.id === 'mCheck') startProgram(true);
   else if (t.id === 'mPause') { if (ctl.job.state === 'paused') ctl.resume(); else ctl.pause(); }
-  else if (t.id === 'mNextFile') { MC.qi = MC.toolChange.next; MC.toolChange = null; const q = MC.queue[MC.qi]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes }); startProgram(false); }
+  else if (t.id === 'mNextFile') { MC.qi = MC.toolChange.next; MC.toolChange = null; const q = MC.queue[MC.qi]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes, origin: q.origin }); startProgram(false); }
   else if (t.id === 'mClear') { MC.logs = []; paintConsole(); }
   else if (t.id === 'mReset') { ctl.softReset(); mlog('Soft reset sent.', 'info'); }
   else if (t.id === 'mHmProbe') probeHeightMap();
@@ -3301,7 +3394,8 @@ async function clickM(e) {
   else if (t.id === 'mReadSet') readGrblSettings();
   else if (t.id === 'mUseSet') useGrblForEstimates();
 }
-ML.addEventListener('click', clickM); MR.addEventListener('click', clickM);
+ML.addEventListener('click', clickM); MR.addEventListener('click', clickM); $('#mbarL').addEventListener('click', clickM);
+for (const el of [ML, MR]) el.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.sec; if (k) MC.open[k] = e.target.open; }, true);
 function changeM(e) {
   const t = e.target, v = parseFloat(t.value);
   if (t.id === 'mPort') { MC.port = t.value; MC.portChosen = true; mrender(); return; }
@@ -3381,34 +3475,32 @@ const curRpm = () => (MC.progMeta && MC.progMeta.rpm) || (S.results[0] && S.resu
 
 const GUIDES = {
   import: () => [
-    { t: '#drop', h: 'Import your drawing', b: 'Export your part from your CAD program as a <b>DXF</b> file, then drag it onto this box or press <b>Choose file</b>. No drawing yet? <b>Load a sample part</b> to practise.', done: () => S.shapes.length > 0 },
-    { t: '[data-unit]', h: 'Check the size', b: 'Make sure the overall size matches your drawing. If it is 25 times too small or too big, change the drawing units.', when: () => S.shapes.length > 0 },
-    { t: '#next', h: 'Next: material', b: 'Press <b>Next</b> when the drawing looks right in the viewport.', when: () => S.shapes.length > 0 }
+    { t: '#drop', h: 'Open your drawing', b: 'Export your part from your CAD program as a <b>DXF</b> file, then drag it onto this box or press <b>Choose file</b>. No drawing yet? <b>Load a sample part</b> to practise.', done: () => S.shapes.length > 0 },
+    { t: '[data-unit]', h: 'Check the size', b: 'Make sure the size matches your drawing. If it is 25 times too small or too big, pick the units it was drawn in.', when: () => S.shapes.length > 0 },
+    { t: '.origin', h: 'Choose the origin', b: 'X0 Y0 is the point you will zero the machine on. <b>Bottom-left</b> is easiest: it is the front-left corner of the part. <b>Centre</b> is handy when you want the part in the middle of a blank.', when: () => S.shapes.length > 0 },
+    { t: '#next', h: 'Next: material', b: 'Press <b>Next</b> when the drawing looks right.', when: () => S.shapes.length > 0 }
   ],
   material: () => [
     { t: '.cards', h: 'Choose the material', b: 'This sets safe starting speeds. Read the note under the cards: aluminium and acrylic each need extra care.' },
-    { t: '#thick', h: 'Measure the thickness', b: 'Measure your actual sheet with callipers and type the value. The app adds 0.5 mm so profiles cut cleanly through.' },
-    { t: 'table.kv', h: 'Minimum stock size', b: 'Your piece of material must be at least this big. The part sits 15 mm in from the front-left corner.' }
+    { t: '#thick', h: 'Measure the thickness', b: `Measure your actual sheet with callipers and type the value. The app adds ${fmt(settings.through, 1)} mm so parts cut cleanly through.` },
+    { t: 'table.kv', h: 'How much material you need', b: `Your piece of material must be at least this big. It leaves a ${fmt(border(), 0)} mm border round the part for clamping and for the bit.` }
   ],
   tools: () => [
-    { t: '.ttabs', h: 'Your tools', b: 'Each tool in the job gets its own G-code file. Use <b>+ Add tool</b> if the drawing has holes smaller than your main bit.' },
+    { t: '.ttabs', h: 'Your tools', b: 'Most jobs need one tool. Use <b>+ Add tool</b> only if the drawing has holes smaller than your main bit, or you want to engrave with a V-bit.' },
     { t: '.cards', h: 'Tool type', b: 'Pick the type of bit you will fit: flat end mill for most cuts, V-bit for engraving, chamfer bit for bevelled edges.' },
-    { t: '#dia', h: 'Enter the bit size', b: 'Read the diameter, flutes and cutting length from the bit or its packaging. The drawing above updates as you type.' },
+    { t: '#dia', h: 'Enter the bit size', b: 'Read the diameter, flutes and cutting length from the bit or its packaging. The drawing updates as you type.' },
     { t: '.doc', h: 'Depth per pass', b: 'How deep each pass cuts. The recommended value is cautious. Only go deeper if a technician agrees.' }
   ],
   operations: () => [
-    { t: '#cv', h: 'Pick a shape', b: 'Click a shape in the drawing (or a row in the table) to see how it will be cut. Colours show the operation.' },
-    { t: '.ops', h: 'Choose the operation', b: '<b>Profile – outside</b> cuts parts out, <b>Profile – inside</b> cuts holes, <b>Pocket</b> clears an area, <b>Engrave</b> follows the line.', when: () => S.sel !== null },
+    { t: '.clist', h: 'How each shape is cut', b: 'Each row is a shape, or a set of matching shapes. The colour matches the drawing. Click a row to highlight it.' },
+    { t: '[data-gop]', h: 'Choose the cut', b: '<b>Cut out (outside)</b> cuts parts free, <b>Cut hole (inside)</b> cuts holes, <b>Pocket</b> clears an area to a depth, <b>Engrave</b> follows the line.' },
     { t: '.opts', h: 'Finishing and tabs', b: 'Tick <b>Finishing pass</b> for cleaner, more accurate edges. Keep <b>Holding tabs</b> on so parts do not break free while cutting.' }
   ],
   simulate: () => [
-    { t: '#vmode', h: 'Look at it in 3D', b: 'Drag to orbit, scroll to zoom. Press <b>Material</b> to see the stock being cut away.' },
     { t: '#play', h: 'Play the simulation', b: 'Watch every pass. Check holes, pockets and cut-outs all happen where you expect.' },
-    { t: '.time', h: 'Running time', b: 'This is how long the machine will be cutting. Make sure you can stay with the machine for the whole time.' }
-  ],
-  export: () => [
-    { t: '[data-check]', h: 'Work through the checklist', b: 'Each item is something to do or check at the machine. Tick them as you go.' },
-    { t: '#toMachine', h: 'Run it from this app', b: 'Press <b>Send to machine control</b> to run the job from here, with step-by-step help. Or save the files for Candle, UGS or gSender.' }
+    { t: '#vmode', h: 'Look around', b: 'Drag to orbit, scroll to zoom. Press <b>Material</b> to see the stock being cut away.' },
+    { t: '.time', h: 'Running time', b: 'This is how long the machine will be cutting. Make sure you can stay with the machine for the whole time.' },
+    { t: '#next', h: 'Run it', b: 'Press <b>Run on machine</b> to cut it from this app, with step-by-step help. Or use <b>Save G-code</b> if you will run it from Candle, UGS or gSender.' }
   ],
   machine: () => {
     const multi = MC.queue.length > 1;
@@ -3417,12 +3509,12 @@ const GUIDES = {
       { t: null, h: 'Power on and plug in', b: 'Switch on the machine at its power switch (check the emergency stop is released: twist it clockwise). Plug the USB cable from the machine into this computer.<br><br>Leave the <b>router</b> (the motor that holds the bit) switched off for now.', confirm: 'The machine is on and plugged in' },
       { t: '#mPort', h: 'Connect', b: `Choose the port ending in <b>(USB)</b> and press <b>Connect</b>. Close Candle, UGS or gSender first: only one program can use the machine at a time.<br><br>No USB port? Use <b>Simulator</b> to practise.`, done: () => ctl.connected && !!ctl.version, alt: () => ctl.connected ? null : '#mConn' },
       { t: '.note.error [data-cmd="$H"]', h: 'Home the machine', b: 'The machine starts locked (<b>Alarm</b>) until it finds its home switches. Make sure nothing is in the way, then press <b>Home</b>. The bit will move up, then to the back corner.', done: () => !!MC.flags.homed, alt: () => '[data-cmd="$H"]' },
-      { t: null, h: 'Clamp your material', b: `Place your material on the bed with its front-left corner where you want the part.${S.shapes.length ? ` It must be at least <b>${fmt(S.size[0] + 2 * origin(), 0)} × ${fmt(S.size[1] + 2 * origin(), 0)} mm</b>.` : ''}<br><br>Clamp it firmly with the T-track clamps. Keep clamps <b>outside</b> the area that will be cut: check the drawing in the middle of the screen.`, confirm: 'The material is clamped' },
+      { t: null, h: 'Clamp your material', b: `Place your material on the bed.${S.shapes.length ? (() => { const r = stockRect(); return ` It must be at least <b>${fmt(r[2] - r[0], 0)} × ${fmt(r[3] - r[1], 0)} mm</b>.`; })() : ''}<br><br>Clamp it firmly with the T-track clamps. Keep clamps <b>outside</b> the area that will be cut: check the drawing in the middle of the screen.`, confirm: 'The material is clamped' },
       { t: null, h: 'Fit the bit', b: `With the router <b>switched off</b>, fit <b>${esc(curJobTool())}</b>.<ul class="gl"><li>Push the bit into the collet so at least three-quarters of the shank is inside.</li><li>Tighten the collet nut firmly with the two wrenches.</li><li>Never touch the bit while the router is running.</li></ul>`, confirm: 'The bit is fitted and tight' },
-      { t: '.jog', h: 'Move to the front-left corner', b: 'Use the jog buttons to move the bit over the <b>front-left corner</b> of your material, just above the surface. Start with <b>10</b> mm steps, then <b>1</b> and <b>0.1</b> as you get close. Raise Z first so the bit cannot hit the clamps.', confirm: 'The bit is above the corner' },
-      { t: '[data-zero="XY"]', h: 'Set X and Y zero', b: 'Press <b>Zero XY</b>. This tells the machine where the corner of your material is. Do not change X or Y zero again during this job.', done: () => !!MC.flags.zeroXY },
-      { t: '#mProbe', h: 'Set Z zero with the touch plate', b: `Put the touch plate (${fmt(settings.plateT, 2)} mm thick) flat on top of the material, under the bit. Clip the magnet or crocodile clip onto the bit. Press <b>Probe Z</b>: the bit moves down slowly until it touches the plate. Then remove the plate and clip.`, done: () => !!MC.flags.probed },
-      { t: '.files, #mFromJob, #mOpen', h: 'Load the program', b: multi ? `This job has <b>${MC.queue.length} files</b>, one per tool. File 1 is loaded first.` : 'Load the file from Job setup, or open a G-code file.', done: () => !!MC.prog },
+      { t: '.jog', open: 'move', h: originMode() === 'center' ? 'Move to the centre of the part' : 'Move to the part corner', b: `Use the arrow buttons to move the bit over ${originMode() === 'center' ? 'the <b>centre of where the part will be</b> (mark it on the material first)' : `the point <b>${fmt(border(), 0)} mm in from the front-left corner</b> of your material`}, just above the surface. Start with <b>10</b> mm steps, then <b>1</b> and <b>0.1</b> as you get close. Raise Z first so the bit cannot hit the clamps.`, confirm: 'The bit is in position' },
+      { t: '[data-zero="XY"]', open: 'zero', h: 'Set X and Y zero', b: `Press <b>Zero X and Y here</b>. This tells the machine where the ${originMode() === 'center' ? 'centre' : 'bottom-left corner'} of the part is. Do not change X or Y zero again during this job.`, done: () => !!MC.flags.zeroXY },
+      { t: '#mProbe', open: 'zero', h: 'Set Z zero with the touch plate', b: `Put the touch plate (${fmt(settings.plateT, 2)} mm thick) flat on top of the material, under the bit. Clip the magnet or crocodile clip onto the bit. Press <b>Probe Z</b>: the bit moves down slowly until it touches the plate. Then remove the plate and clip.`, done: () => !!MC.flags.probed },
+      { t: '.mright .files, #mFromJob, #mOpen', h: 'Load the program', b: multi ? `This job has <b>${MC.queue.length} files</b>, one per tool. File 1 is loaded first.` : 'Load the file from Job setup, or open a G-code file.', done: () => !!MC.prog },
       { t: '#mcv', h: 'Check the preview', b: 'The orange tool marker shows where the bit is. The blue lines show the cuts. They should sit on your material, starting near the front-left corner. Use <b>Check</b> to test the file without moving.', confirm: 'The preview looks right' },
       { t: null, h: 'Switch on the router', b: `Turn on dust extraction. Then switch on the router and set its speed to about <b>${curRpm() ? curRpm().toLocaleString('en-GB') + ' rpm' : 'the speed shown for this job'}</b>. Close the enclosure or fit the guards.`, confirm: 'Router running, extraction on' },
       { t: '#mStart', h: 'Start the job', b: 'Press <b>Start</b>, read the checklist, then confirm. Keep a hand near the emergency stop for the first moves.', done: () => !!(ctl.job && ctl.job.state !== 'stopped' && !ctl.job.check) },
@@ -3432,8 +3524,8 @@ const GUIDES = {
     ];
   }
 };
-const SECTION_OF_STEP = ['import', 'material', 'tools', 'operations', 'simulate', 'export'];
-const SECTION_NAME = { import: 'Import drawing', material: 'Material', tools: 'Tools', operations: 'Operations', simulate: 'Simulate', export: 'Export', machine: 'Running the machine' };
+const SECTION_OF_STEP = ['import', 'material', 'tools', 'operations', 'simulate'];
+const SECTION_NAME = { import: 'Drawing', material: 'Material', tools: 'Tools', operations: 'Cuts', simulate: 'Preview', machine: 'Running the machine' };
 const curSection = () => S.mode === 'machine' ? 'machine' : SECTION_OF_STEP[S.step];
 
 function guideEnter(force) {
@@ -3456,6 +3548,7 @@ function guidePaint() {
   if (!steps.length) { guideHide(); return; }
   GD.i = Math.max(0, Math.min(GD.i, steps.length - 1));
   const st = steps[GD.i], g = $('#guide');
+  if (st.open && S.mode === 'machine' && !MC.open[st.open]) { MC.open[st.open] = true; mrender(); return; }
   const auto = !!st.done, isDone = auto && st.done();
   g.hidden = false;
   g.innerHTML = `<div class="gtop"><span>${esc(SECTION_NAME[GD.section])} · ${GD.i + 1} of ${steps.length}</span><button type="button" class="gx" id="gClose" aria-label="Hide guide">×</button></div>
