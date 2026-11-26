@@ -8,6 +8,11 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.5.1] - 2026-11-26
+
+### Fixed
+- The machine page animation ran at 1 to 2 frames per second and jumped between moves. It now moves smoothly, like the setup simulator.
+
 ## [0.5.0] - 2026-11-25
 
 ### Changed

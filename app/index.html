@@ -1327,18 +1327,20 @@ const GRBL = (() => {
       await transport.open();
       this.status.state = 'Connecting';
       this.emit('status', this.status);
-      this.poll = setInterval(() => { if (this.t) this.rt(RT.status); }, 200);
+      // ask for a status report 10 times a second while moving, 4 times a second when still
+      const tick = () => { if (!this.t) return; this.rt(RT.status); this.poll = setTimeout(tick, /^(Idle|Alarm|Connecting|Sleep|Door)/.test(this.status.state) ? 250 : 100); };
+      tick();
       // Many boards reset when the port opens and print a welcome line; nudge the ones that don't
       this.wakeTimer = setTimeout(() => { if (this.t && !this.version) this.write('\r\n\r\n'); }, 2500);
     }
     async disconnect() {
       const t = this.t; this.t = null;
-      clearInterval(this.poll); clearTimeout(this.wakeTimer);
+      clearTimeout(this.poll); clearTimeout(this.wakeTimer);
       if (t) { try { await t.close(); } catch (e) {} }
       this.closed('user');
     }
     closed(reason) {
-      if (this.t) { this.t = null; clearInterval(this.poll); }
+      if (this.t) { this.t = null; clearTimeout(this.poll); }
       const wasRunning = this.job && this.job.state === 'running';
       for (const w of this.inflight) if (w.item.reject) w.item.reject(new Error('Disconnected'));
       for (const w of this.pending) if (w.reject) w.reject(new Error('Disconnected'));
@@ -2941,10 +2943,10 @@ function mlog(text, kind = 'rx') { MC.logs.push({ text, kind, t: Date.now() }); 
 /* ---------- events from the controller ---------- */
 ctl.on('console', (l, k) => mlog(l, k));
 ctl.on('sent', (l, src) => mlog('> ' + l, 'tx'));
-ctl.on('status', (st, prev) => { paintStatus(); if (prev !== st.state) mrender(); });
+ctl.on('status', (st, prev) => { statusSample(); paintStatus(); if (prev !== st.state) mrender(); });
 ctl.on('welcome', () => mrender());
 ctl.on('alarm', n => { mrender(); });
-ctl.on('progress', () => paintProgress());
+ctl.on('progress', () => { paintProgress(); kickM(); });
 ctl.on('disconnect', ({ reason, wasRunning }) => { MC.busy = false; mrender(); if (reason !== 'user') toast(wasRunning ? 'Connection lost during a job. Check the machine before doing anything else.' : 'Machine disconnected.'); });
 ctl.on('job', j => {
   if (j.state === 'done') {
@@ -3262,7 +3264,7 @@ function paintStatus() {
   ['X', 'Y', 'Z'].forEach((a, i) => { const w = $('#mW' + a), m = $('#mM' + a); if (w) w.textContent = mfmt(s.wpos[i] || 0); if (m) m.textContent = mfmt(s.mpos[i] || 0); });
   const lv = $('#mLive'); if (lv) lv.textContent = `F ${s.fs[0] || 0} mm/min · S ${s.fs[1] || 0}${s.pn ? ' · Pins ' + s.pn : ''}`;
   const o = s.ov || []; if ($('#mOvF')) $('#mOvF').textContent = o[0] + '%'; if ($('#mOvR')) $('#mOvR').textContent = o[1] + '%'; if ($('#mOvS')) $('#mOvS').textContent = o[2] + '%';
-  paintTopStatus(); paintProgress(); drawM();
+  paintTopStatus(); paintProgress(); kickM();
 }
 function paintTopStatus() {
   const b = $('#topState'); if (!b) return;
@@ -3294,45 +3296,78 @@ function projM() {
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), ce = Math.cos(c.el), se = Math.sin(c.el), D = Math.max(b[3] - b[0], b[4] - b[1], 50) * 3;
   return (x, y, z) => { const X = x - tx0, Y = y - ty0, Z = z - tz0, x1 = X * cy - Y * sy, y1 = X * sy + Y * cy, up = y1 * se + Z * ce, tw = Z * se - y1 * ce, p = D / Math.max(D * 0.2, D - tw); return [W / 2 + c.px + x1 * c.k * p, H / 2 + c.py - up * c.k * p]; };
 }
-function drawM() {
-  if (S.mode !== 'machine') return;
-  const W = mcv.clientWidth, H = mcv.clientHeight, g = mctx;
-  g.clearRect(0, 0, W, H);
-  const P = projM(), C = { mute: cssv('--mute'), cob: cssv('--cobt'), grid: cssv('--grid2'), ink: cssv('--ink') };
+// The view is drawn in layers so the tool can move smoothly at the screen's frame rate:
+// a cached layer (grid, toolpath, axes), a "cut so far" layer that only adds new segments,
+// and the tool itself, placed between the last two status reports.
+const MV = { base: null, done: null, key: '', doneLine: -1, doneIdx: 0, samples: [], raf: 0 };
+function drawM() { MV.key = ''; kickM(); }
+function kickM() { if (!MV.raf && S.mode === 'machine') MV.raf = requestAnimationFrame(frameM); }
+function layerCanvas() { const c = document.createElement('canvas'); c.width = mcv.width; c.height = mcv.height; const g = c.getContext('2d'); g.setTransform(mcv.width / Math.max(1, mcv.clientWidth), 0, 0, mcv.height / Math.max(1, mcv.clientHeight), 0, 0); return [c, g]; }
+function buildBase() {
+  const W = mcv.clientWidth, H = mcv.clientHeight, [cv, g] = layerCanvas();
+  const P = projM(), C = { mute: cssv('--mute'), cob: cssv('--cobt'), grid: cssv('--grid2') };
   const b = MC.prog ? MC.prog.bounds : [0, 0, 0, 100, 100, 0];
-  // grid at Z0 around the program
   g.strokeStyle = C.grid; g.lineWidth = 1; g.beginPath();
   const gx0 = Math.floor((b[0] - 20) / 10) * 10, gx1 = Math.ceil((b[3] + 20) / 10) * 10, gy0 = Math.floor((b[1] - 20) / 10) * 10, gy1 = Math.ceil((b[4] + 20) / 10) * 10;
   for (let x = gx0; x <= gx1; x += 10) { const [a, c] = P(x, gy0, 0), [d, e] = P(x, gy1, 0); g.moveTo(a, c); g.lineTo(d, e); }
   for (let y = gy0; y <= gy1; y += 10) { const [a, c] = P(gx0, y, 0), [d, e] = P(gx1, y, 0); g.moveTo(a, c); g.lineTo(d, e); }
   g.globalAlpha = .7; g.stroke(); g.globalAlpha = 1;
+  MV.pts = null;
   if (MC.prog) {
-    const mv = MC.prog.moves, done = ctl.job && ctl.job.name === MC.progName ? ctl.job.acked : -1;
-    const cut = new Path2D(), cutDone = new Path2D(), rap = new Path2D();
-    let px = 0, py = 0, pz = 5;
-    for (const m of mv) {
-      const [a, c] = P(px, py, pz), [d, e] = P(m.x, m.y, m.z);
-      const path = m.rapid ? rap : m.line < done ? cutDone : cut;
-      path.moveTo(a, c); path.lineTo(d, e);
-      px = m.x; py = m.y; pz = m.z;
-    }
+    const mv = MC.prog.moves, cut = new Path2D(), rap = new Path2D(), pts = new Float32Array(mv.length * 2 + 2);
+    let [px, py] = P(0, 0, 5); pts[0] = px; pts[1] = py;
+    mv.forEach((m, i) => { const [d, e] = P(m.x, m.y, m.z); (m.rapid ? rap : cut).moveTo(px, py); (m.rapid ? rap : cut).lineTo(d, e); pts[i * 2 + 2] = d; pts[i * 2 + 3] = e; px = d; py = e; });
+    MV.pts = pts;
     g.setLineDash([3, 4]); g.strokeStyle = C.mute; g.globalAlpha = .6; g.stroke(rap); g.setLineDash([]); g.globalAlpha = 1;
     g.strokeStyle = C.cob; g.lineWidth = 1.2; g.globalAlpha = .55; g.stroke(cut); g.globalAlpha = 1;
-    g.strokeStyle = '#e4572e'; g.lineWidth = 1.6; g.stroke(cutDone);
-  }
-  // height map points
-  const hp = MC.hm || (MC.hmProbe && MC.busy ? { ...MC.hmProbe.a, nx: MC.hmProbe.nx, ny: MC.hmProbe.ny, z: MC.hmProbe.z } : null);
-  if (hp) for (let j = 0; j < hp.ny; j++) for (let i = 0; i < hp.nx; i++) { const x = hp.x0 + (hp.x1 - hp.x0) * i / (hp.nx - 1), y = hp.y0 + (hp.y1 - hp.y0) * j / (hp.ny - 1), v = hp.z[j * hp.nx + i]; const [a, c] = P(x, y, v === null ? 0 : v * 20); g.fillStyle = v === null ? C.mute : '#0f9d8a'; g.beginPath(); g.arc(a, c, 3.5, 0, 7); g.fill(); }
-  // axes at work zero
+  } else { g.fillStyle = C.mute; g.font = '14px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('No program loaded', W / 2, 40); g.textAlign = 'start'; }
   const [ox, oy] = P(0, 0, 0);
   for (const [v, col, l] of [[[20, 0, 0], '#e4572e', 'X'], [[0, 20, 0], '#17914a', 'Y'], [[0, 0, 20], '#1240e0', 'Z']]) { const [a, c] = P(...v); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(ox, oy); g.lineTo(a, c); g.stroke(); g.fillStyle = col; g.font = '600 12px Inter, system-ui, sans-serif'; g.fillText(l, a + 4, c + 4); }
-  // tool
+  MV.base = cv; [MV.done, MV.dg] = layerCanvas(); MV.doneIdx = 0; MV.doneLine = -1;
+}
+function growDone() {
+  if (!MC.prog || !MV.pts) return;
+  const done = ctl.job && ctl.job.name === MC.progName ? ctl.job.acked : -1;
+  if (done < MV.doneLine) { [MV.done, MV.dg] = layerCanvas(); MV.doneIdx = 0; }
+  MV.doneLine = done;
+  const mv = MC.prog.moves, p = MV.pts, g = MV.dg;
+  if (MV.doneIdx >= mv.length || mv[MV.doneIdx].line >= done) return;
+  g.strokeStyle = '#e4572e'; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath();
+  while (MV.doneIdx < mv.length && mv[MV.doneIdx].line < done) { const i = MV.doneIdx++; if (mv[i].rapid) continue; g.moveTo(p[i * 2], p[i * 2 + 1]); g.lineTo(p[i * 2 + 2], p[i * 2 + 3]); }
+  g.stroke();
+}
+function toolPos() {
+  const s = MV.samples, now = performance.now();
+  if (!s.length) return ctl.status.wpos;
+  if (s.length < 2) return s[s.length - 1].p;
+  const [a, b] = s.slice(-2), span = Math.min(400, Math.max(30, b.t - a.t)), f = Math.min(1, (now - b.t) / span);
+  return a.p.map((v, i) => v + (b.p[i] - v) * f);
+}
+function frameM() {
+  MV.raf = 0;
+  if (S.mode !== 'machine' || !mcv.clientWidth || !mcv.width) return;
+  const W = mcv.clientWidth, H = mcv.clientHeight, g = mctx;
+  const key = [mcv.width, mcv.height, MC.cam.yaw, MC.cam.el, MC.cam.k, MC.cam.px, MC.cam.py, MC.progName, MC.prog && MC.prog.lines.length, document.documentElement.className, matchMedia('(prefers-color-scheme: dark)').matches].join('|');
+  if (key !== MV.key || !MV.base) { MV.key = key; buildBase(); }
+  growDone();
+  g.clearRect(0, 0, W, H);
+  g.drawImage(MV.base, 0, 0, W, H); g.drawImage(MV.done, 0, 0, W, H);
+  const P = projM();
+  const hp = MC.hm || (MC.hmProbe && MC.busy ? { ...MC.hmProbe.a, nx: MC.hmProbe.nx, ny: MC.hmProbe.ny, z: MC.hmProbe.z } : null);
+  if (hp) { const mute = cssv('--mute'); for (let j = 0; j < hp.ny; j++) for (let i = 0; i < hp.nx; i++) { const x = hp.x0 + (hp.x1 - hp.x0) * i / (hp.nx - 1), y = hp.y0 + (hp.y1 - hp.y0) * j / (hp.ny - 1), v = hp.z[j * hp.nx + i]; const [a, c] = P(x, y, v === null ? 0 : v * 20); g.fillStyle = v === null ? mute : '#0f9d8a'; g.beginPath(); g.arc(a, c, 3.5, 0, 7); g.fill(); } }
   if (ctl.connected) {
-    const w = ctl.status.wpos, [a, c] = P(w[0], w[1], w[2]), [d, e] = P(w[0], w[1], w[2] + 25);
+    const w = toolPos(), [a, c] = P(w[0], w[1], w[2]), [d, e] = P(w[0], w[1], w[2] + 25);
     g.strokeStyle = '#9aa3b5'; g.lineWidth = Math.max(4, 3.175 * MC.cam.k * 0.9); g.globalAlpha = .8; g.beginPath(); g.moveTo(a, c); g.lineTo(d, e); g.stroke(); g.globalAlpha = 1;
     g.fillStyle = stColor(mst()); g.beginPath(); g.arc(a, c, 5, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+    // keep animating while the tool is still catching up with the latest report
+    const s = MV.samples; if (s.length > 1 && performance.now() - s[s.length - 1].t < 450) kickM();
   }
-  if (!MC.prog) { g.fillStyle = C.mute; g.font = '14px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('No program loaded', W / 2, 40); g.textAlign = 'start'; }
+}
+function statusSample() {
+  const p = ctl.status.wpos.slice(), s = MV.samples, now = performance.now(), last = s[s.length - 1];
+  if (last && now - last.t < 15) last.p = p; else s.push({ t: now, p });
+  if (s.length > 3) s.shift();
+  kickM();
 }
 new ResizeObserver(() => { const d = window.devicePixelRatio || 1; mcv.width = Math.round(mcv.clientWidth * d); mcv.height = Math.round(mcv.clientHeight * d); mctx.setTransform(d, 0, 0, d, 0, 0); if (!MC.view) { fitM(); MC.view = 1; } drawM(); }).observe(mcv);
 {
