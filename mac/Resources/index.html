@@ -236,7 +236,7 @@ body.machine #topState{display:none}
 .pills.seg .pill{min-height:34px;padding:4px 10px;font-size:13px}
 .mgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 .mfoot{display:flex;gap:6px;padding-top:4px}.mfoot .btn{flex:1}
-.malarm{margin-bottom:10px}.pmeta{font-size:13.5px;color:var(--mute)}.mfiles{margin:14px 0 0;gap:16px}.mfiles .link{min-height:0;padding:0;font-size:13.5px}.mfiles .link:disabled{opacity:.4}.mfirst{border-color:var(--cob)}
+.malarm{margin-bottom:10px}.simsp{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px 3px 2px 10px;font-size:12.5px;color:var(--mute)}.simsp span{margin-right:4px}.simsp button{border:0;background:transparent;border-radius:999px;min-height:28px;padding:2px 8px;font-size:12.5px;font-weight:600;color:var(--ink)}.simsp button.on{background:var(--cob);color:#fff}.pmeta{font-size:13.5px;color:var(--mute)}.mfiles{margin:14px 0 0;gap:16px}.mfiles .link{min-height:0;padding:0;font-size:13.5px}.mfiles .link:disabled{opacity:.4}.mfirst{border-color:var(--cob)}
 .mleft{background:var(--vp);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#mleft{flex:1;overflow:auto;padding:12px}
 .mcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel)}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
@@ -1121,41 +1121,53 @@ const CNC = (() => {
   }
 
   // GRBL-style time estimate: junction deviation cornering + trapezoidal acceleration
+  // Time estimate that follows GRBL 1.1's planner: per-axis rate and acceleration limits, junction
+  // deviation cornering, and look-ahead limited to the 15-block planner buffer (the machine must always be
+  // able to stop by the end of what it has received, which slows long runs of very short moves).
   function estimateTime(moves, start, o) {
-    const a = o.accel, jd = o.jd || 0.01, n = moves.length;
-    const seg = [];
+    const ax = v => Array.isArray(v) ? v : [v, v, v];
+    const R = ax(o.rapid || 2000), A = ax(o.accel || 20), jd = o.jd || 0.01, W = o.buffer || 15;
+    const lim = (V, u) => { let v = Infinity; for (let i = 0; i < 3; i++) if (Math.abs(u[i]) > 1e-9) v = Math.min(v, V[i] / Math.abs(u[i])); return v; };
+    const seg = [], cum = [];
     let p = start;
     for (const m of moves) {
-      const dx = m.x - p[0], dy = m.y - p[1], dz = m.z - p[2], L = Math.hypot(dx, dy, dz);
-      const vmax = (m.rapid ? o.rapid : Math.min(m.feed, o.rapid * 2)) / 60;
-      const acc = a;
-      seg.push({ L, u: L > 0 ? [dx / L, dy / L, dz / L] : [0, 0, 0], vmax, acc, rapid: m.rapid });
+      const d = [m.x - p[0], m.y - p[1], m.z - p[2]], L = Math.hypot(...d), u = L > 0 ? d.map(v => v / L) : [0, 0, 0];
+      seg.push({ L, u, vmax: Math.min(m.rapid ? Infinity : m.feed, lim(R, u)) / 60, acc: lim(A, u), rapid: m.rapid });
       p = [m.x, m.y, m.z];
     }
-    const vj = new Array(n + 1).fill(0); // speed at junction before segment i
-    for (let i = 1; i < n; i++) {
-      const A = seg[i - 1], B = seg[i];
-      if (!A.L || !B.L) { vj[i] = 0; continue; }
-      const cos = -(A.u[0] * B.u[0] + A.u[1] * B.u[1] + A.u[2] * B.u[2]);
-      if (cos > 0.999999) { vj[i] = 0; continue; }
-      let v;
+    const blocks = seg.map((s, i) => i).filter(i => seg[i].L > 1e-9), n = blocks.length;
+    const B = blocks.map(i => seg[i]);
+    const vj = new Array(n + 1).fill(0); // highest speed allowed at the junction before block k
+    for (let k = 1; k < n; k++) {
+      const P = B[k - 1], C = B[k], cos = -(P.u[0] * C.u[0] + P.u[1] * C.u[1] + P.u[2] * C.u[2]);
+      let v = 0;
       if (cos < -0.999999) v = Infinity;
-      else { const sh = Math.sqrt(0.5 * (1 - cos)); v = Math.sqrt(Math.min(A.acc, B.acc) * jd * sh / (1 - sh)); }
-      vj[i] = Math.min(v, A.vmax, B.vmax);
-    }
-    for (let i = n - 1; i >= 0; i--) vj[i] = Math.min(vj[i], Math.sqrt(vj[i + 1] ** 2 + 2 * seg[i].acc * seg[i].L));
-    for (let i = 0; i < n; i++) vj[i + 1] = Math.min(vj[i + 1], Math.sqrt(vj[i] ** 2 + 2 * seg[i].acc * seg[i].L));
-    const cum = []; let t = 0, cut = 0, rap = 0, cutLen = 0;
-    for (let i = 0; i < n; i++) {
-      const { L, vmax, acc } = seg[i], v0 = vj[i], v1 = vj[i + 1];
-      let dt = 0;
-      if (L > 0) {
-        const vp = Math.sqrt((2 * acc * L + v0 * v0 + v1 * v1) / 2);
-        if (vp <= vmax) dt = Math.max(0, (vp - v0) / acc) + Math.max(0, (vp - v1) / acc);
-        else { const da = (vmax * vmax - v0 * v0) / (2 * acc), dd = (vmax * vmax - v1 * v1) / (2 * acc); dt = (vmax - v0) / acc + (vmax - v1) / acc + Math.max(0, L - da - dd) / vmax; }
+      else if (cos <= 0.999999) {
+        const ju = C.u.map((x, i) => x - P.u[i]), jl = Math.hypot(...ju), ja = jl > 0 ? lim(A, ju.map(x => x / jl)) : C.acc, sh = Math.sqrt(0.5 * (1 - cos));
+        v = Math.sqrt(ja * jd * sh / (1 - sh));
       }
-      dt /= 60; t += dt; cum.push(t);
-      if (seg[i].rapid) rap += dt; else { cut += dt; cutLen += L; }
+      vj[k] = Math.min(v, P.vmax, C.vmax);
+    }
+    const ent = new Array(n + 1).fill(0);
+    const dtOf = new Array(n).fill(0);
+    for (let k = 0; k < n; k++) {
+      // fastest exit that still lets the machine stop by the end of the blocks it has buffered
+      let v = 0;
+      for (let j = Math.min(n - 1, k + W - 1); j > k; j--) v = Math.min(vj[j], Math.sqrt(v * v + 2 * B[j].acc * B[j].L));
+      const { L, vmax, acc } = B[k], v0 = ent[k], v1 = Math.min(v, Math.sqrt(v0 * v0 + 2 * acc * L));
+      ent[k + 1] = v1;
+      const vp = Math.sqrt((2 * acc * L + v0 * v0 + v1 * v1) / 2);
+      let dt;
+      if (vp <= vmax) dt = Math.max(0, (vp - v0) / acc) + Math.max(0, (vp - v1) / acc);
+      else { const da = (vmax * vmax - v0 * v0) / (2 * acc), dd = (vmax * vmax - v1 * v1) / (2 * acc); dt = Math.max(0, vmax - v0) / acc + Math.max(0, vmax - v1) / acc + Math.max(0, L - da - dd) / vmax; }
+      dtOf[k] = dt / 60;
+    }
+    let t = 0, cut = 0, rap = 0, cutLen = 0, k = 0;
+    for (let i = 0; i < seg.length; i++) {
+      let dt = 0;
+      if (k < n && blocks[k] === i) dt = dtOf[k++];
+      t += dt; cum.push(t);
+      if (seg[i].rapid) rap += dt; else { cut += dt; cutLen += seg[i].L; }
     }
     return { total: t, cut, rapid: rap, cum, cutLen };
   }
@@ -1556,9 +1568,9 @@ const GRBL = (() => {
         const c = ch.charCodeAt(0);
         if (c === 0x3f) { this.report(); continue; }
         if (c === 0x18) { if (this.cur && !this.hold && this.state !== 'Idle') { this.state = 'Alarm'; this.lostPos = true; } const alarm = this.lostPos; this.lostPos = false; this.boot(false); if (alarm) { this.state = 'Alarm'; setTimeout(() => this.say('ALARM:3'), 60); } continue; }
-        if (c === 0x21) { if (this.cur || this.q.length) { this.hold = true; this.state = 'Hold:0'; } continue; }
+        if (c === 0x21) { if (this.cur || this.q.length) { this.hold = true; this.state = this.v > 0 ? 'Hold:1' : 'Hold:0'; } continue; }
         if (c === 0x7e) { if (this.hold) { this.hold = false; this.state = 'Run'; } continue; }
-        if (c === 0x85) { if (this.state === 'Jog') { this.q = this.q.filter(b => !b.jog); if (this.cur && this.cur.jog) this.cur = null; this.state = 'Idle'; } continue; }
+        if (c === 0x85) { if (this.state === 'Jog') { this.q = this.q.filter(b => !b.jog); if (this.cur && this.cur.jog) this.cur = null; this.v = 0; this.state = 'Idle'; } continue; }
         if (c >= 0x90 && c <= 0x9d) { this.override(c); continue; }
         if (c > 0x7f) continue;
         if (ch === '\n') { const line = this.rx.trim(); this.rx = ''; this.lineIn(line); continue; }
@@ -1575,9 +1587,9 @@ const GRBL = (() => {
       if (c === 0x99) o[2] = 100; if (c === 0x9a) o[2] = cl(o[2] + 10, 10, 200); if (c === 0x9b) o[2] = cl(o[2] - 10, 10, 200); if (c === 0x9c) o[2] = cl(o[2] + 1, 10, 200); if (c === 0x9d) o[2] = cl(o[2] - 1, 10, 200);
     }
     // lines wait in the RX buffer while the planner is full, exactly like GRBL
-    lineIn(line) { this.waiting = this.waiting || []; this.waiting.push(line); this.drain(); }
+    lineIn(line) { this.waiting = this.waiting || []; this.waiting.push(line); this.lastRx = typeof performance !== 'undefined' ? performance.now() : Date.now(); this.drain(); }
     drain() {
-      while (this.waiting && this.waiting.length && this.q.length < 15) {
+      while (this.waiting && this.waiting.length && this.q.length < 14) {
         const line = this.waiting.shift();
         this.rxCount -= line.length + 1;
         this.stats.lines++;
@@ -1605,7 +1617,7 @@ const GRBL = (() => {
         else if (L === 'L') l = v; else if (L === 'P') { if (dwell !== null) dwell = v; } else if ('IJKRN'.includes(L)) {} else if (L === 'T') {} else return 'error:20';
       }
       if (g10) { if (l === 20) { for (const [k, v] of Object.entries(tg)) { const i = 'XYZ'.indexOf(k); this.wco[i] = this.mpos[i] - v; } return 'ok'; } if (l === 2) { for (const [k, v] of Object.entries(tg)) this.wco['XYZ'.indexOf(k)] = v; return 'ok'; } return 'error:28'; }
-      if (dwell !== null) { if (!this.check) this.q.push({ dwell: dwell * 1000 / this.speed }); return 'ok'; }
+      if (dwell !== null) { if (!this.check) this.push({ dwell: dwell * 1000 }); return 'ok'; }
       if (!Object.keys(tg).length) return 'ok';
       const end = this.planEnd();
       const target = [0, 1, 2].map(i => { const k = 'XYZ'[i]; if (!(k in tg)) return end[i]; if (g53) return tg[k]; return this.abs ? tg[k] + this.wco[i] : end[i] + tg[k]; });
@@ -1615,9 +1627,9 @@ const GRBL = (() => {
         if (!this.feed) return 'error:22';
         const end2 = this.planEnd();
         if (end2[2] <= this.surface(end2[0] - this.wco[0], end2[1] - this.wco[1]) + 1e-6) { this.state = 'Alarm'; setTimeout(() => this.say('ALARM:4'), 0); return 'ok'; }
-        this.q.push({ to: target, f: this.feed, probe: true }); this.state = 'Run'; return null; /* answered when the probe finishes */
+        this.push({ to: target, f: this.feed, probe: true }); this.state = 'Run'; return null; /* answered when the probe finishes */
       }
-      this.q.push({ to: target, f: this.motion === 0 ? this.settings[110] : this.feed, rapid: this.motion === 0 });
+      this.push({ to: target, f: this.motion === 0 ? Infinity : this.feed, rapid: this.motion === 0 });
       if (this.state === 'Idle') this.state = 'Run';
       return 'ok';
     }
@@ -1628,7 +1640,7 @@ const GRBL = (() => {
       if (s === '$G') { this.say(`[GC:G${this.motion} G54 G17 G${this.mm === 1 ? 21 : 20} G${this.abs ? 90 : 91} G94 M${this.spindle ? 3 : 5} M9 T0 F${this.feed} S${this.sval || 0}]`); return 'ok'; }
       if (s === '$I') { this.say('[VER:1.1h.20190830:Router Ready simulator]'); this.say('[OPT:V,15,128]'); return 'ok'; }
       if (s === '$X') { if (this.state === 'Alarm') { this.state = 'Idle'; this.say('[MSG:Caution: Unlocked]'); } return 'ok'; }
-      if (s === '$H') { this.q = [{ to: [0, 0, 0], f: 1500, rapid: true, home: true }]; this.state = 'Home'; return null; }
+      if (s === '$H') { this.q = []; this.cur = null; this.v = 0; this.push({ to: [0, 0, 0], f: 1500, home: true }); this.state = 'Home'; return null; }
       if (s === '$C') { this.check = !this.check; this.state = this.check ? 'Check' : 'Idle'; this.say(this.check ? '[MSG:Enabled]' : '[MSG:Disabled]'); if (!this.check) { setTimeout(() => this.boot(false), 20); } return 'ok'; }
       const set = s.match(/^\$(\d+)=([-\d.]+)$/);
       if (set) { if (this.state !== 'Idle' && this.state !== 'Alarm') return 'error:8'; this.settings[set[1]] = +set[2]; return 'ok'; }
@@ -1641,44 +1653,97 @@ const GRBL = (() => {
         if (!f) return 'error:16';
         const end = this.planEnd();
         const to = [0, 1, 2].map(i => { const k = 'XYZ'[i]; if (!(k in tg)) return end[i]; return mc ? tg[k] : rel ? end[i] + tg[k] : tg[k] + this.wco[i]; });
-        this.q.push({ to, f, jog: true }); this.state = 'Jog';
+        this.push({ to, f, jog: true }); this.state = 'Jog';
         return 'ok';
       }
       if (/^\$(N|RST|SLP|E)/.test(s)) return 'ok';
       return 'error:3';
     }
+    // ---- motion, modelled on GRBL 1.1's planner ----
+    // Each block gets a nominal speed and acceleration limited per axis ($110-$112, $120-$122), a maximum
+    // junction speed from the junction deviation ($11), and is planned with look-ahead over the 15-block buffer.
+    axisLim(base, u) { let v = Infinity; for (let i = 0; i < 3; i++) if (Math.abs(u[i]) > 1e-9) v = Math.min(v, this.settings[base + i] / Math.abs(u[i])); return v; }
+    push(b) {
+      if (b.to) {
+        const from = this.planEnd(), d = [0, 1, 2].map(i => b.to[i] - from[i]), L = Math.hypot(...d);
+        b.L = L; b.left = L; b.u = L > 0 ? d.map(v => v / L) : [0, 0, 0];
+        b.nom = Math.min(b.f, this.axisLim(110, b.u)) / 60; // mm/s
+        b.acc = this.axisLim(120, b.u);
+        const prev = this.q.length ? this.q[this.q.length - 1] : this.cur;
+        b.vj = 0;
+        if (prev && prev.to && prev.L > 0 && L > 0 && !prev.probe && !b.probe && !prev.home && !b.home) {
+          const cos = -(prev.u[0] * b.u[0] + prev.u[1] * b.u[1] + prev.u[2] * b.u[2]);
+          if (cos < -0.999999) b.vj = Infinity;
+          else if (cos <= 0.999999) {
+            const ju = b.u.map((v, i) => v - prev.u[i]), jl = Math.hypot(...ju);
+            const ja = jl > 0 ? this.axisLim(120, ju.map(v => v / jl)) : b.acc, sh = Math.sqrt(0.5 * (1 - cos));
+            b.vj = Math.sqrt(ja * this.settings[11] * sh / (1 - sh));
+          }
+        }
+        if (L <= 0 && !b.home) return; // GRBL drops zero-length moves
+      }
+      this.q.push(b);
+    }
+    nomOf(b) { return b.jog || b.home || b.probe ? b.nom : b.nom * (b.rapid ? this.ov[1] : this.ov[0]) / 100; }
+    exitSpeed() { // highest speed the current block may leave with, so every later block can still stop in time
+      const B = [this.cur, ...this.q];
+      let v = 0;
+      for (let k = B.length - 1; k >= 1; k--) {
+        const b = B[k], p = B[k - 1];
+        if (!b.to || !p.to) { v = 0; continue; }
+        v = Math.min(b.vj, this.nomOf(b), this.nomOf(p), Math.sqrt(v * v + 2 * b.acc * b.L));
+      }
+      return v;
+    }
     tick() {
-      const dt = 0.02 * this.speed;
-      if (this.hold) return;
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const real = Math.min(1, Math.max(0, (now - (this.lastT || now)) / 1000)); this.lastT = now;
+      const dt = real * this.speed;
+      this.clock = (this.clock || 0) + dt;
+      this.v = this.v || 0;
       let budget = dt;
-      while (budget > 0) {
+      const t0 = budget;
+      const H = 0.002;
+      while (budget > 1e-9) {
+        // At high simulation speeds one tick covers more motion than the sender can refill in that time.
+        // A real machine never gets ahead of a steady stream, so wait for the next tick rather than
+        // run the planner dry (which would make the simulation slower and jerkier than the machine).
+        if (this.q.length < 4 && !(this.waiting && this.waiting.length) && now - (this.lastRx || 0) < 60 && this.cur && !this.cur.home) break;
         if (!this.cur) {
+          if (this.hold) break;
           this.cur = this.q.shift() || null;
           this.drain();
-          if (!this.cur) { if (/^(Run|Jog|Home)/.test(this.state)) this.state = 'Idle'; break; }
+          if (!this.cur) { this.v = 0; if (/^(Run|Jog|Home)/.test(this.state)) this.state = 'Idle'; break; }
         }
         const b = this.cur;
-        if (b.dwell !== undefined) { b.dwell -= budget * 1000; budget = 0; if (b.dwell <= 0) this.cur = null; continue; }
-        const d = [0, 1, 2].map(i => b.to[i] - this.mpos[i]), L = Math.hypot(...d);
-        const f = b.f * (b.rapid ? this.ov[1] / 100 : this.ov[0] / 100) / 60;
-        const step = f * budget;
+        if (b.dwell !== undefined) { if (this.hold) break; const u = Math.min(budget, b.dwell / 1000); b.dwell -= u * 1000; budget -= u; if (b.dwell <= 1e-6) this.cur = null; continue; }
+        const h = Math.min(H, budget), vExit = this.hold ? 0 : this.exitSpeed(), a = b.acc;
+        const target = this.hold ? 0 : Math.min(this.nomOf(b), Math.sqrt(vExit * vExit + 2 * a * b.left));
+        this.v = this.v > target ? Math.max(target, this.v - a * h) : Math.min(target, this.v + a * h);
+        if (this.hold && this.v <= 0) { this.v = 0; this.state = 'Hold:0'; break; }
+        let step = this.v * h;
+        if (step <= 0 && b.left > 1e-9) { budget -= h; continue; }
         if (b.probe) {
-          const s = this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]);
-          const nz = L <= step ? b.to[2] : this.mpos[2] + d[2] / L * step;
-          if (nz <= s && this.mpos[2] >= s) {
-            this.mpos[2] = s; this.cur = null; this.q = [];
+          const sfc = this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]);
+          const nz = this.mpos[2] + b.u[2] * Math.min(step, b.left);
+          if (nz <= sfc && this.mpos[2] >= sfc) {
+            this.mpos[2] = sfc; this.cur = null; this.q = []; this.v = 0;
             this.say(`[PRB:${this.mpos.map(v => v.toFixed(3)).join(',')}:1]`); this.say('ok'); this.state = 'Idle'; budget = 0; continue;
           }
         }
-        if (L <= step) {
-          this.mpos = b.to.slice(); budget -= L / f; this.cur = null;
-          if (b.home) { this.state = 'Idle'; this.say('ok'); }
-          if (b.probe) { this.q = []; this.state = 'Alarm'; this.say('ALARM:5'); this.say('ok'); }
-        } else { for (let i = 0; i < 3; i++) this.mpos[i] += d[i] / L * step; budget = 0; }
+        if (step >= b.left) {
+          const used = this.v > 0 ? b.left / this.v : h;
+          this.mpos = b.to.slice(); budget -= Math.min(h, used); this.cur = null; this.v = Math.min(this.v, vExit);
+          if (b.home) { this.v = 0; this.state = 'Idle'; this.say('ok'); }
+          if (b.probe) { this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:5'); this.say('ok'); }
+        } else { for (let i = 0; i < 3; i++) this.mpos[i] += b.u[i] * step; b.left -= step; budget -= h; }
       }
+      if (this.cur || this.q.length || this.v > 0) this.busy = (this.busy || 0) + (t0 - Math.max(0, budget));
     }
+    get moving() { return /^(Run|Jog|Home|Hold:1)/.test(this.state); }
+    setSpeed(x) { this.speed = Math.max(0.1, +x || 1); }
     report() {
-      const st = this.state, f = this.cur && this.cur.f && !this.cur.dwell ? Math.round(this.cur.f * this.ov[0] / 100) : 0;
+      const st = this.state, f = Math.round((this.v || 0) * 60);
       const r = `<${st}|MPos:${this.mpos.map(v => v.toFixed(3)).join(',')}|Bf:${15 - this.q.length},${128 - this.rxCount}|FS:${f},${this.spindle}|WCO:${this.wco.map(v => v.toFixed(3)).join(',')}|Ov:${this.ov.join(',')}>`;
       this.say(r);
     }
@@ -1728,7 +1793,7 @@ const OPORDER = ['outside', 'inside', 'pocket', 'chamfer', 'engrave', 'none'];
 const OPC = { outside: '--c-out', inside: '--c-in', pocket: '--c-pock', chamfer: '--c-cham', engrave: '--c-eng', none: '--c-none' };
 const DEFAULT_SETTINGS = {
   machine: 'Genmitsu 4040-PRO MAX', bedX: 400, bedY: 400, bedZ: 78, maxFeed: 2000, maxPlunge: 400, rapid: 2000, accel: 20, jd: 0.01,
-  spindleControl: false, minRpm: 10000, maxRpm: 24000, spinup: 4, safeZ: 5, through: 0.5, margin: 15, originMode: 'bl',
+  spindleControl: false, minRpm: 6500, maxRpm: 30000, dial: '6500, 10000, 14000, 18000, 26000, 30000', spinup: 4, safeZ: 5, through: 0.5, margin: 15, originMode: 'bl',
   conventional: true, tabsOn: true, tabCount: 4, tabHeight: 2, tabWidth: 6, joinTol: 0.1, signoff: true, adv: false,
   materials: MATERIALS.map(m => Object.fromEntries([['id', m.id], ...MATKEYS.map(k => [k, m[k]])]))
 };
@@ -1744,6 +1809,8 @@ function loadSettings() {
     const s = JSON.parse(raw || 'null');
     if (s && s.v === 5) {
       const o = Object.assign({}, DEFAULT_SETTINGS, s);
+      // older versions assumed a 10,000-24,000 rpm router; the 4040-PRO MAX's 710 W router runs 6,500-30,000 on a 1-6 dial
+      if (s.minRpm === 10000 && s.maxRpm === 24000) { o.minRpm = DEFAULT_SETTINGS.minRpm; o.maxRpm = DEFAULT_SETTINGS.maxRpm; }
       o.materials = DEFAULT_SETTINGS.materials.map(d => Object.assign({}, d, (s.materials || []).find(x => x.id === d.id) || {}));
       return o;
     }
@@ -1796,15 +1863,37 @@ function autoFeeds(t) {
   let chip = D <= 3 ? m.c3 * D / 3 : D >= 6 ? m.c6 * Math.min(D / 6, 1.3) : m.c3 + (m.c6 - m.c3) * (D - 3) / 3;
   chip = Math.max(chip, 0.004);
   const cap = Math.min(settings.maxFeed, m.maxF || settings.maxFeed);
-  let rpm = settings.maxRpm, feed = rpm * fl * chip;
-  if (feed > cap) { feed = cap; rpm = Math.max(settings.minRpm, Math.min(settings.maxRpm, feed / (fl * chip))); }
-  rpm = Math.round(rpm / 500) * 500;
-  feed = Math.max(60, Math.round(feed / 10) * 10);
+  let rpm, feed;
+  const dials = dialList();
+  if (!settings.spindleControl && dials.length) {
+    // A hand-set router only has a few dial positions. For each one the feed is the lower of the
+    // target chip load and the material's feed limit. Choose the fastest feed whose chip is at least
+    // 75% of the target (thinner chips rub and overheat); on a tie keep the slower dial.
+    const opts = dials.map(r => { const f = Math.min(cap, r * fl * chip); return { r, f, c: f / (r * fl) }; });
+    const ok = opts.filter(o => o.c >= chip * 0.75);
+    const best = ok.length ? ok.reduce((a, b) => b.f > a.f + 1e-6 ? b : a) : opts[0];
+    rpm = best.r; feed = Math.floor(best.f / 10) * 10;
+  } else {
+    rpm = settings.maxRpm; feed = rpm * fl * chip;
+    if (feed > cap) { feed = cap; rpm = Math.max(settings.minRpm, Math.min(settings.maxRpm, feed / (fl * chip))); }
+    rpm = Math.round(rpm / 500) * 500;
+    feed = Math.round(feed / 10) * 10;
+  }
+  feed = Math.max(60, feed);
   const plunge = Math.round(Math.max(30, Math.min(settings.maxPlunge, m.maxP || settings.maxPlunge, feed * 0.35)) / 10) * 10;
   let stepdown = isCone(t) ? Math.min(m.doc, 1) : Math.min(m.doc, t.dia * Math.max(0.05, m.depth), t.len * 0.9);
   stepdown = Math.max(0.05, Math.round(stepdown * 100) / 100);
   const stepover = Math.round(t.dia * m.so * 100) / 100;
   return { rpm, feed, plunge, stepdown, stepover, ramp: m.ramp, chip };
+}
+function dialList() { return String(settings.dial || '').split(/[,\s]+/).map(Number).filter(v => v > 0).filter(v => v >= settings.minRpm - 1 && v <= settings.maxRpm + 1).sort((a, b) => a - b); }
+// how to set a speed on the router: "dial 5 (about 26,000 rpm)"
+function rpmTxt(rpm, html = true) {
+  const n = Math.round(rpm).toLocaleString('en-GB'), d = dialList();
+  if (settings.spindleControl || !d.length) return html ? `<b>${n} rpm</b>` : `${n} rpm`;
+  const i = d.reduce((b, v, k) => Math.abs(v - rpm) < Math.abs(d[b] - rpm) ? k : b, 0), exact = Math.abs(d[i] - rpm) < 1;
+  const t = exact ? `dial ${i + 1} (about ${n} rpm)` : `about ${n} rpm (nearest dial setting ${i + 1})`;
+  return html ? `<b>${t}</b>` : t;
 }
 const FEEDKEYS = [['rpm', 'Spindle speed', 'rpm', 0], ['feed', 'Feed rate', 'mm/min', 0], ['plunge', 'Plunge rate', 'mm/min', 0], ['stepover', 'Pocket stepover', 'mm', 2], ['ramp', 'Ramp angle', '°', 1]];
 function feeds(t) {
@@ -1951,7 +2040,7 @@ function compute(cb) {
       ready.forEach((r, i) => {
         const j = r.job;
         const meta = [`File ${i + 1} of ${ready.length}: ${tLabel(r.tool)} ${toolDesc(r.tool)}`, `Part: ${S.fileName}`, `Material: ${m.name}, ${S.thickness} mm thick, cut-through depth ${fmt(cutDepth(), 2)} mm`,
-          `Spindle ${j.rpm} rpm, feed ${j.feed} mm/min, plunge ${j.plungeFeed} mm/min, depth per pass ${j.stepdown} mm`, `Entry: ${j.ramp ? 'ramp ' + j.rampAngle + ' deg' : 'plunge'}${j.finish.on ? ', finishing pass, ' + j.finish.leave + ' mm stock left by roughing' : ''}`,
+          `Spindle ${j.rpm} rpm${settings.spindleControl ? '' : ' = ' + rpmTxt(j.rpm, false).replace(/\(|\)/g, '')}, feed ${j.feed} mm/min, plunge ${j.plungeFeed} mm/min, depth per pass ${j.stepdown} mm`, `Entry: ${j.ramp ? 'ramp ' + j.rampAngle + ' deg' : 'plunge'}${j.finish.on ? ', finishing pass, ' + j.finish.leave + ' mm stock left by roughing' : ''}`,
           `Work zero: X0 Y0 = ${originPlain()}. Z0 = top of stock. Leave at least ${fmt(border(), 0)} mm of material around the part`];
         if (ready.length > 1) meta.push(i === 0 ? 'Keep the X/Y zero for all files of this job' : 'Fit this tool, re-zero Z on the top of the stock. Do NOT change X/Y zero');
         r.out = CNC.generate(r.plan, j, { safeZ: settings.safeZ, spindleControl: settings.spindleControl, spinupSec: settings.spinup, rapid: settings.rapid, accel: settings.accel, jd: settings.jd }, meta);
@@ -2116,7 +2205,7 @@ const PANELS = [
       <div class="stepper"><button type="button" data-docstep="-1" aria-label="Decrease depth per pass">−</button>${numIn('doc', f.stepdown, 'mm', 'min="0.05" step="0.05"')}<button type="button" data-docstep="1" aria-label="Increase depth per pass">+</button></div>
       ${t.doc > 0 ? '<button type="button" class="link" id="docReset">Use recommended</button>' : ''}
       <div class="docinfo">${CNC.passDepths(cutDepth(), f.stepdown).length} passes to cut through ${fmt(cutDepth(), 2)} mm</div></div>`;
-    if (!settings.spindleControl) h += note('info', `Set the router dial to about <b>${f.rpm.toLocaleString('en-GB')} rpm</b> for this tool.`);
+    if (!settings.spindleControl) h += note('info', `Set the router speed to ${rpmTxt(f.rpm)} for this tool.`);
     h += probNotes([t.id]);
     h += `<details class="more" id="dFeeds" ${S.open.dFeeds ? 'open' : ''}><summary>Feeds and speeds <span class="sv">${custom(t) ? 'Custom' : 'Automatic'} · ${f.feed} mm/min</span></summary>${feedsBlock(t, f, a)}</details>`;
     if (S.tools.length > 1) h += `<button type="button" class="link danger" id="delTool">Remove ${tLabel(t)} from this job</button>`;
@@ -2168,7 +2257,7 @@ const PANELS = [
     for (const t of S.skippedTools || []) h += note('warn', `${tLabel(t)} has nothing it can cut, so it has no file.`);
     if (!S.warnings.length) h += note('ok', 'Every cut can be made with the tools in this job.');
     if (multi) h += `<div class="sec"><span class="lab">Show</span><div class="pills"><button type="button" class="pill ${S.simSel === 'all' ? 'on' : ''}" data-simsel="all">All tools</button>${S.results.map(r => `<button type="button" class="pill ${S.simSel === r.tool.id ? 'on' : ''}" data-simsel="${r.tool.id}">${tLabel(r.tool)} · ${esc(toolShort(r.tool))}</button>`).join('')}</div></div>`;
-    h += `<div class="sec"><span class="lab">${multi ? `${S.results.length} files, one per tool, in this order` : 'G-code'}</span><ol class="files">${S.results.map((r, i) => `<li><div><b>${tLabel(r.tool)} ${esc(toolDesc(r.tool))}</b><small>${fmtT(r.out.minutes)}${settings.spindleControl ? '' : ` · router ${r.job.rpm.toLocaleString('en-GB')} rpm`}</small></div></li>`).join('')}</ol></div>`;
+    h += `<div class="sec"><span class="lab">${multi ? `${S.results.length} files, one per tool, in this order` : 'G-code'}</span><ol class="files">${S.results.map((r, i) => `<li><div><b>${tLabel(r.tool)} ${esc(toolDesc(r.tool))}</b><small>${fmtT(r.out.minutes)}${settings.spindleControl ? '' : ` · router ${rpmTxt(r.job.rpm, false)}`}</small></div></li>`).join('')}</ol></div>`;
     if (multi) h += note('info', 'Between files: change the tool and <b>re-zero Z only</b>. Never re-zero X or Y. The machine page walks you through it.');
     h += `<button type="button" class="btn ghost" id="saveFiles" style="width:100%">Save G-code file${multi ? 's' : ''} instead…</button><p class="hint" style="margin:6px 0 16px">For Candle, UGS or gSender${saveExtNow() === '.txt' ? '. Saves as .txt, which they open directly' : ''}.</p>`;
     h += `<details class="more" id="dDetails" ${S.open.dDetails ? 'open' : ''}><summary>Details</summary>
@@ -2194,7 +2283,7 @@ function feedsBlock(t, f, a) {
   let h = `<div class="sec" style="margin-top:8px">`;
   h += `<label class="minichk" style="margin:0 0 10px"><input type="checkbox" id="adv" ${settings.adv ? 'checked' : ''}> Let me change these values</label>`;
   if (!settings.adv) {
-    h += `<table class="kv">${keys.map(([k, l, u, d]) => `<tr><td>${l}</td><td>${k === 'rpm' ? f[k].toLocaleString('en-GB') : fmt(f[k], d)} ${u}</td></tr>`).join('')}<tr><td>Entry</td><td>${t.ramp ? 'Ramp' : 'Plunge'}</td></tr></table>`;
+    h += `<table class="kv">${keys.map(([k, l, u, d]) => `<tr><td>${l}</td><td>${k === 'rpm' ? rpmTxt(f[k], false) : fmt(f[k], d) + ' ' + u}</td></tr>`).join('')}<tr><td>Entry</td><td>${t.ramp ? 'Ramp' : 'Plunge'}</td></tr></table>`;
     h += `<div class="hint" style="margin-top:-8px">Conservative values for ${esc(mat().name.toLowerCase())} on the ${esc(settings.machine)}.</div>`;
   } else {
     h += `<div class="box">${keys.map(([k, l, u, d]) => field('ov_' + k, l, `Auto: ${k === 'rpm' ? a[k].toLocaleString('en-GB') : fmt(a[k], d)} ${u}`, t.ov[k] > 0 ? t.ov[k] : a[k], u, 'min="0"')).join('')}
@@ -2217,7 +2306,7 @@ function checkItems() {
     ['tool', first ? `${multi ? 'First tool' : 'Installed tool'}: <b>${tLabel(first.tool)} ${esc(toolDesc(first.tool))}</b>, collet tightened.` : 'Tool installed and tightened.'],
     ['xy', `X/Y zero set at ${originText()}, with at least ${fmt(border(), 0)} mm of material all round.`],
     ['z', 'Z zero set on the <b>top surface</b> of the stock.'],
-    ['spindle', settings.spindleControl ? 'Spindle starts automatically from the G-code.' : `Router speed set by hand before each file (${R.map(r => `${tLabel(r.tool)} ${r.job.rpm.toLocaleString('en-GB')} rpm`).join(', ') || 'see file'}) and switched on.`],
+    ['spindle', settings.spindleControl ? 'Spindle starts automatically from the G-code.' : `Router speed set by hand before each file (${R.map(r => `${tLabel(r.tool)} ${rpmTxt(r.job.rpm, false)}`).join(', ') || 'see file'}) and switched on.`],
     ['ppe', `Extraction on, enclosure closed, eye and hearing protection worn${S.material === 'alu' ? ', air blast or coolant ready' : ''}.`],
     ['estop', 'Emergency stop located and within reach.']
   ];
@@ -2895,7 +2984,7 @@ function stopPlay() { if (playing) cancelAnimationFrame(playing); playing = null
 /* machine settings */
 const SETF = [
   ['Machine', [['machine', 'Machine name', 'text'], ['bedX', 'Travel X (mm)'], ['bedY', 'Travel Y (mm)'], ['bedZ', 'Travel Z (mm)'], ['maxFeed', 'Max feed (mm/min)'], ['maxPlunge', 'Max plunge (mm/min)'], ['rapid', 'Rapid rate, $110–$112 (mm/min)'], ['accel', 'Acceleration, $120–$122 (mm/s²)'], ['jd', 'Junction deviation, $11 (mm)']]],
-  ['Spindle', [['spindleControl', 'Spindle controlled by G-code (M3/M5)', 'check'], ['minRpm', 'Minimum (rpm)'], ['maxRpm', 'Maximum (rpm)'], ['spinup', 'Spin-up dwell (s)']]],
+  ['Spindle', [['spindleControl', 'Spindle controlled by G-code (M3/M5)', 'check'], ['minRpm', 'Minimum (rpm)'], ['maxRpm', 'Maximum (rpm)'], ['dial', 'Router dial speeds, positions 1, 2, 3... (rpm)', 'text'], ['spinup', 'Spin-up dwell (s)']]],
   ['Toolpaths', [['safeZ', 'Safe Z (mm)'], ['through', 'Break-through allowance (mm)'], ['margin', 'Recommended border around the part (mm)'], ['conventional', 'Conventional milling (off = climb)', 'check'], ['joinTol', 'Join gaps below (mm)']]],
   ['Holding tabs', [['tabsOn', 'Add tabs to outside profiles', 'check'], ['tabCount', 'Tabs per part'], ['tabHeight', 'Height (mm)'], ['tabWidth', 'Width (mm)']]],
   ['Export', [['signoff', 'Require technician sign-off', 'check']]],
@@ -2924,7 +3013,7 @@ window.__rrOpen = (text, name) => { stopPlay(); S.step = 0; loadText(String(text
 /* ================= MACHINE CONTROL ================= */
 const MC = {
   ctl: new GRBL.Controller(), tab: 'program', queue: [], qi: -1, prog: null, progName: '', progText: '', logs: [], showStatus: false,
-  hist: [], histI: -1, hm: null, hmUse: false, simSpeed: 5, port: 'sim', ports: [], step: 1, kbd: false, toolChange: null, editing: false,
+  hist: [], histI: -1, hm: null, hmUse: false, simSpeed: 1, port: 'sim', ports: [], step: 1, kbd: false, toolChange: null, editing: false,
   settingsRead: {}, open: { move: true, zero: true }, cam: { yaw: -0.55, el: 0.85, k: 2, px: 0, py: 0 }
 };
 Object.assign(DEFAULT_SETTINGS, { plateT: 12.15, probeFeed: 100, probeTravel: 30, jogXY: 1000, jogZ: 400, hmNx: 4, hmNy: 3, hmClear: 3, hmDepth: 5, hmFeed: 100,
@@ -2950,10 +3039,12 @@ ctl.on('progress', () => { paintProgress(); kickM(); });
 ctl.on('disconnect', ({ reason, wasRunning }) => { MC.busy = false; mrender(); if (reason !== 'user') toast(wasRunning ? 'Connection lost during a job. Check the machine before doing anything else.' : 'Machine disconnected.'); });
 ctl.on('job', j => {
   if (j.state === 'done') {
-    mlog(`Job finished: ${j.name} in ${clock((j.ended - j.started - j.pausedMs) / 60000)}`, 'info');
+    const took = jobMinutes(j), est = (MC.progMeta && MC.progMeta.minutes) || 0;
+    mlog(`Job finished: ${j.name} in ${clock(took)}${est && !j.check ? ` (estimated ${clock(est)})` : ''}${simOn() ? ' of simulated machine time' : ''}`, 'info');
+    j.took = took;
     if (j.check) { toast(j.errors.length ? `Check found ${j.errors.length} error${j.errors.length > 1 ? 's' : ''}. See the console.` : 'Check passed: no G-code errors.'); ctl.cmd('$C').catch(() => {}); }
     else if (MC.qi >= 0 && MC.qi < MC.queue.length - 1) { MC.toolChange = { next: MC.qi + 1, steps: {} }; MC.tab = 'program'; toast('File finished. Change the tool for the next file.'); }
-    else toast('Job finished.');
+    else toast(`Job finished in ${clock(took)}${est ? ` (estimated ${clock(est)})` : ''}.`);
   }
   if (j.state === 'paused' && j.errorPause) errorDialog(j);
   mrender();
@@ -3017,8 +3108,9 @@ async function probeZ() {
 /* ---------- programs ---------- */
 function loadProgram(text, name, meta = {}) {
   const p = GRBL.parseProgram(text);
-  let est = meta.minutes;
-  if (est === undefined) { try { est = CNC.estimateTime(p.moves, [0, 0, 5], { rapid: settings.rapid, accel: settings.accel, jd: settings.jd }).total; } catch (e) { est = 0; } }
+  let est = meta.minutes, cum = null;
+  try { const e = CNC.estimateTime(p.moves, [0, 0, 5], { rapid: settings.rapid, accel: settings.accel, jd: settings.jd }); cum = { t: e.cum, total: e.total }; if (est === undefined) est = e.total; } catch (e) { if (est === undefined) est = 0; }
+  p.cum = cum;
   MC.prog = p; MC.progName = name; MC.progText = text; MC.progMeta = Object.assign({ minutes: est }, meta); MC.editing = false;
   MC.view = null; fitM();
   mrender();
@@ -3042,7 +3134,7 @@ async function startProgram(check) {
     const ok = await modal('Start job?', `<p><b>${esc(MC.progName)}</b> · ${MC.prog.lines.length} lines · about ${fmtT(m.minutes || 0)}</p><ul class="mlist">
       ${m.tool ? `<li>Tool fitted: <b>${esc(m.tool)}</b></li>` : '<li>The right tool is fitted and tight</li>'}
       <li>X/Y zero at the ${m.origin ? esc(m.origin) : 'origin of the drawing'}, Z zero on the top surface</li>
-      ${settings.spindleControl ? '' : `<li>Router switched on${m.rpm ? ` at about <b>${m.rpm.toLocaleString('en-GB')} rpm</b>` : ''}</li>`}
+      ${settings.spindleControl ? '' : `<li>Router switched on${m.rpm ? ` at ${rpmTxt(m.rpm)}` : ''}</li>`}
       <li>Clamps clear of the toolpath, extraction on, guard closed</li>${MC.hm && MC.hmUse ? '<li>Height map compensation is <b>on</b></li>' : ''}</ul><p class="hint">Your hand should be near the emergency stop for the first moves.</p>`, [['Cancel'], ['Start', 'primary']]);
     if (ok !== 1) return;
   }
@@ -3050,6 +3142,7 @@ async function startProgram(check) {
     const lines = progLines();
     if (check) { await send('$C'); }
     ctl.startJob(lines, { name: MC.progName, check: !!check, total: lines.length });
+    if (ctl.job) { ctl.job.busy0 = simOn() ? MC.transport.busy || 0 : null; ctl.job.mapped = lines.length === MC.prog.lines.length; }
     mlog(`${check ? 'Checking' : 'Running'} ${MC.progName} (${lines.length} lines)`, 'info');
   } catch (e) { toast(e.message); }
   mrender();
@@ -3139,6 +3232,7 @@ function mrender() {
   // top bar: state, connection, position
   $('#mbarL').innerHTML = `<span class="state big" id="mState" style="--c:${stColor(st)}">${esc(st)}</span>
     ${conn ? `<span class="mconn">${esc(MC.transport?.name || '')}${ctl.version ? ' · ' + esc(ctl.version.replace(/\s*\[.*$/, '')) : ''}</span><button type="button" class="link" id="mDisc">Disconnect</button>` : ''}
+    ${conn && simOn() ? `<div class="simsp" role="group" aria-label="Simulator speed"><span>Speed</span>${[1, 2, 5, 10, 20].map(v => `<button type="button" class="${MC.simSpeed === v ? 'on' : ''}" data-simspeed="${v}" aria-pressed="${MC.simSpeed === v}" title="${v === 1 ? 'Real time' : v + ' times faster than the real machine'}">${v}×</button>`).join('')}</div>` : ''}
     <div class="mdro" aria-label="Position (work coordinates)">${['X', 'Y', 'Z'].map((a, i) => `<div class="dro"><span class="ax">${a}</span><span class="wv" id="mW${a}">${mfmt(s.wpos[i] || 0)}</span><span class="mv" id="mM${a}" title="Machine coordinate">${mfmt(s.mpos[i] || 0)}</span></div>`).join('')}</div>`;
   $('#mStop').disabled = !conn;
   const dis = canMove() ? '' : 'disabled';
@@ -3148,7 +3242,7 @@ function mrender() {
     h += `<div class="mcard mfirst"><div class="mhead"><b>Connect to the machine</b></div>
       <p class="hint" style="margin:0 0 10px">Plug in the USB cable and switch the machine on. Close Candle, UGS or gSender first.</p>
       <div class="mrow"><select class="sel" id="mPort" aria-label="Port">${MC.ports.map(p => `<option value="${esc(p.id)}" ${p.id === MC.port ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select><button type="button" class="btn ghost sm" id="mRefresh" aria-label="Refresh ports">↻</button></div>
-      ${MC.port === 'sim' ? `<div class="mrow"><span class="hint" style="margin:0">Simulator speed</span><div class="pills">${[1, 5, 20].map(v => `<button type="button" class="pill ${MC.simSpeed === v ? 'on' : ''}" data-simspeed="${v}">${v}×</button>`).join('')}</div></div>` : ''}
+      ${MC.port === 'sim' ? `<p class="hint" style="margin:0 0 10px">The simulator behaves like the real machine and runs in real time. You can speed it up once connected.</p>` : ''}
       <button type="button" class="btn" id="mConn" style="width:100%">Connect</button>
       ${!nativeBridge() && !('serial' in navigator) ? '<p class="hint" style="margin:8px 0 0">To control the real machine, use the Mac app, or open this page in Chrome or Edge. The simulator works everywhere.</p>' : ''}</div>`;
     L.innerHTML = h;
@@ -3202,10 +3296,10 @@ function programTab() {
       <li><button type="button" class="btn ghost sm" data-block="G90 G0 Z30&#10;G0 X0 Y0" ${canMove() ? '' : 'disabled'}>Raise Z and move to X0 Y0</button></li>
       <li><label class="minichk"><input type="checkbox" data-tc="tool" ${st.tool ? 'checked' : ''}> Router off. Fit <b>${esc(n.tool)}</b> and tighten the collet.</label></li>
       <li>Set Z zero on the stock top: <button type="button" class="btn ghost sm" id="mProbe2" ${canMove() ? '' : 'disabled'}>Probe Z</button> or jog down and <button type="button" class="btn ghost sm" data-zero="Z" ${canMove() ? '' : 'disabled'}>Zero Z</button>. <b>Do not zero X or Y.</b></li>
-      <li><label class="minichk"><input type="checkbox" data-tc="z" ${st.z ? 'checked' : ''}> Z zero is set for the new tool${settings.spindleControl ? '' : ` and the router is on at ${n.rpm ? n.rpm.toLocaleString('en-GB') + ' rpm' : 'the right speed'}`}.</label></li></ol>
+      <li><label class="minichk"><input type="checkbox" data-tc="z" ${st.z ? 'checked' : ''}> Z zero is set for the new tool${settings.spindleControl ? '' : ` and the router is on at ${n.rpm ? rpmTxt(n.rpm, false) : 'the right speed'}`}.</label></li></ol>
       <button type="button" class="btn" id="mNextFile" style="width:100%" ${st.tool && st.z && canMove() ? '' : 'disabled'}>Load file ${MC.toolChange.next + 1} and start</button></div>`;
   }
-  if (MC.queue.length) h += `<div class="mcard"><div class="mhead"><b>This job</b><span class="hint" style="margin:0">${MC.queue.length} file${MC.queue.length > 1 ? 's' : ''}</span></div><ol class="files">${MC.queue.map((q, i) => `<li class="${i === MC.qi ? 'cur' : ''}"><div><b>${esc(q.tool)}</b><small>${fmtT(q.minutes)}${q.rpm && !settings.spindleControl ? ` · router ${q.rpm.toLocaleString('en-GB')} rpm` : ''}</small></div><button type="button" class="btn ghost sm" data-load="${i}" ${run ? 'disabled' : ''}>${i === MC.qi ? 'Loaded' : 'Load'}</button></li>`).join('')}</ol></div>`;
+  if (MC.queue.length) h += `<div class="mcard"><div class="mhead"><b>This job</b><span class="hint" style="margin:0">${MC.queue.length} file${MC.queue.length > 1 ? 's' : ''}</span></div><ol class="files">${MC.queue.map((q, i) => `<li class="${i === MC.qi ? 'cur' : ''}"><div><b>${esc(q.tool)}</b><small>${fmtT(q.minutes)}${q.rpm && !settings.spindleControl ? ` · router ${rpmTxt(q.rpm, false)}` : ''}</small></div><button type="button" class="btn ghost sm" data-load="${i}" ${run ? 'disabled' : ''}>${i === MC.qi ? 'Loaded' : 'Load'}</button></li>`).join('')}</ol></div>`;
   else if (S.results.length) h += `<button type="button" class="btn ghost" id="mFromJob" style="width:100%;margin-bottom:12px">Load the ${S.results.length > 1 ? S.results.length + ' files' : 'file'} from Job setup</button>`;
   const fileBtns = `<div class="mrow mfiles"><button type="button" class="link" id="mOpen" ${run ? 'disabled' : ''}>Open G-code file…</button>${MC.prog ? `<button type="button" class="link" id="mSaveAs">Save as…</button><button type="button" class="link" id="mEdit" ${run ? 'disabled' : ''}>${MC.editing ? 'Close editor' : 'Edit'}</button>` : ''}</div>`;
   if (!MC.prog) return h + `<div class="note info">${ICON.info}<div>Set up a job and press <b>Run on machine</b>, or open any G-code file (.nc, .gcode, .ngc, .tap).</div></div>` + fileBtns;
@@ -3272,15 +3366,31 @@ function paintTopStatus() {
   b.textContent = mst() + (running() ? ` · ${Math.floor(ctl.job.acked / ctl.job.lines.length * 100)}%` : '');
   b.style.setProperty('--c', stColor(mst()));
 }
+const simOn = () => !!(MC.transport && MC.transport.setSpeed);
+// time the job has been cutting: simulated machine time in the simulator, otherwise the clock minus pauses
+function jobMinutes(j) {
+  if (j.busy0 != null && MC.transport && MC.transport.busy != null) return (MC.transport.busy - j.busy0) / 60;
+  return ((j.ended || Date.now()) - j.started - j.pausedMs - (j.state === 'paused' ? Date.now() - j.pauseAt : 0)) / 60000;
+}
+// fraction of the estimated time already done, from the estimate of each move
+function doneFrac(j) {
+  const p = MC.prog, c = p && p.cum;
+  if (!j.lines.length) return 0;
+  if (!c || !j.mapped || !c.total) return j.acked / j.lines.length;
+  let lo = 0, hi = p.moves.length - 1, k = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (p.moves[m].line < j.acked) { k = m; lo = m + 1; } else hi = m - 1; }
+  return k < 0 ? 0 : c.t[k] / c.total;
+}
 function paintProgress() {
   const bar = $('#mBar'), inf = $('#mPInfo'), j = ctl.job;
   if (!bar || !inf) return;
   if (!j || !MC.prog) { bar.style.width = '0%'; inf.textContent = ''; return; }
-  const pct = j.lines.length ? j.acked / j.lines.length : 0;
+  const pct = j.state === 'done' ? 1 : doneFrac(j);
   bar.style.width = (pct * 100).toFixed(1) + '%';
-  const el = ((j.ended || Date.now()) - j.started - j.pausedMs - (j.state === 'paused' ? Date.now() - j.pauseAt : 0)) / 60000;
+  const el = j.took != null ? j.took : jobMinutes(j);
   const est = (MC.progMeta && MC.progMeta.minutes) || 0;
-  inf.textContent = `${j.check ? 'Check' : j.state === 'done' ? 'Finished' : j.state[0].toUpperCase() + j.state.slice(1)} · line ${j.acked.toLocaleString('en-GB')} / ${j.lines.length.toLocaleString('en-GB')} · ${clock(el)} elapsed${est && j.state === 'running' && !j.check ? ` · about ${fmtT(Math.max(0, est * (1 - pct)))} left` : ''}${j.errors.length ? ` · ${j.errors.length} error${j.errors.length > 1 ? 's' : ''}` : ''}`;
+  const tail = j.state === 'done' && !j.check && est ? ` · estimate was ${clock(est)}` : est && j.state === 'running' && !j.check ? ` · about ${fmtT(Math.max(0, est * (1 - pct)))} left` : '';
+  inf.textContent = `${j.check ? 'Check' : j.state === 'done' ? 'Finished' : j.state[0].toUpperCase() + j.state.slice(1)} · line ${j.acked.toLocaleString('en-GB')} / ${j.lines.length.toLocaleString('en-GB')} · ${clock(el)} ${j.state === 'done' ? 'taken' : 'elapsed'}${tail}${simOn() && MC.simSpeed !== 1 ? ` · simulator at ${MC.simSpeed}×` : ''}${j.errors.length ? ` · ${j.errors.length} error${j.errors.length > 1 ? 's' : ''}` : ''}`;
 }
 
 /* ---------- machine viewport ---------- */
@@ -3398,7 +3508,7 @@ async function clickM(e) {
   if (t.id === 'mConn') connect();
   else if (t.id === 'mDisc') disconnect();
   else if (t.id === 'mRefresh') listPorts();
-  else if (d.simspeed) { MC.simSpeed = +d.simspeed; mrender(); }
+  else if (d.simspeed) { MC.simSpeed = +d.simspeed; if (simOn()) MC.transport.setSpeed(MC.simSpeed); mrender(); }
   else if (d.cmd) send(d.cmd).catch(() => {});
   else if (d.block) sendBlock(d.block.replace(/&#10;/g, '\n')).catch(() => {});
   else if (d.zero) zero(d.zero.split(''));
@@ -3551,7 +3661,7 @@ const GUIDES = {
       { t: '#mProbe', open: 'zero', h: 'Set Z zero with the touch plate', b: `Put the touch plate (${fmt(settings.plateT, 2)} mm thick) flat on top of the material, under the bit. Clip the magnet or crocodile clip onto the bit. Press <b>Probe Z</b>: the bit moves down slowly until it touches the plate. Then remove the plate and clip.`, done: () => !!MC.flags.probed },
       { t: '.mright .files, #mFromJob, #mOpen', h: 'Load the program', b: multi ? `This job has <b>${MC.queue.length} files</b>, one per tool. File 1 is loaded first.` : 'Load the file from Job setup, or open a G-code file.', done: () => !!MC.prog },
       { t: '#mcv', h: 'Check the preview', b: 'The orange tool marker shows where the bit is. The blue lines show the cuts. They should sit on your material, starting near the front-left corner. Use <b>Check</b> to test the file without moving.', confirm: 'The preview looks right' },
-      { t: null, h: 'Switch on the router', b: `Turn on dust extraction. Then switch on the router and set its speed to about <b>${curRpm() ? curRpm().toLocaleString('en-GB') + ' rpm' : 'the speed shown for this job'}</b>. Close the enclosure or fit the guards.`, confirm: 'Router running, extraction on' },
+      { t: null, h: 'Switch on the router', b: `Turn on dust extraction. Then switch on the router and set its speed to ${curRpm() ? rpmTxt(curRpm()) : '<b>the speed shown for this job</b>'}. Close the enclosure or fit the guards.`, confirm: 'Router running, extraction on' },
       { t: '#mStart', h: 'Start the job', b: 'Press <b>Start</b>, read the checklist, then confirm. Keep a hand near the emergency stop for the first moves.', done: () => !!(ctl.job && ctl.job.state !== 'stopped' && !ctl.job.check) },
       { t: '.runbar', h: 'While it runs', b: '<ul class="gl"><li>Stay with the machine the whole time.</li><li><b>Pause</b> stops the movement; the router keeps turning.</li><li>If anything looks or sounds wrong, press the <b>emergency stop</b> on the machine, or <b>STOP</b> on screen.</li><li>Clear chips with the vacuum only when the machine is paused.</li></ul>', done: () => !!(ctl.job && ctl.job.state === 'done') || !!MC.toolChange },
       { t: '.tc', h: 'Tool change', b: 'Follow the four steps in the blue box: raise the bit, switch the router off, fit the next tool, then set <b>Z zero only</b> again with the touch plate.', when: () => multi, done: () => !MC.toolChange && ctl.job && ctl.job.state === 'done' && MC.qi === MC.queue.length - 1 },

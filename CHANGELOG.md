@@ -8,6 +8,13 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.6.0] - 2026-11-26
+
+### Changed
+- Speeds and feeds reviewed. The Genmitsu router's speed dial (6,500 to 30,000 rpm) is mapped, and the dial setting for each job is shown.
+- Job time estimate reworked.
+- The built-in GRBL simulator runs in real time by default, with a control to speed it up.
+
 ## [0.5.1] - 2026-11-26
 
 ### Fixed
