@@ -1,8 +1,8 @@
-# Router Ready 0.6.0
+# Router Ready 0.7.0
 
 Router Ready turns a DXF drawing into G-code for the workshop CNC machines.
 
-This commit is the saved build of version 0.6.0, made on 2026-11-26. See `CHANGELOG.md` for what it added. Installers and manuals for this version are attached to its GitHub release.
+This commit is the saved build of version 0.7.0, made on 2026-11-27. See `CHANGELOG.md` for what it added. Installers and manuals for this version are attached to its GitHub release.
 
 | Path | Contents |
 |---|---|

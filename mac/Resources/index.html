@@ -236,7 +236,7 @@ body.machine #topState{display:none}
 .pills.seg .pill{min-height:34px;padding:4px 10px;font-size:13px}
 .mgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 .mfoot{display:flex;gap:6px;padding-top:4px}.mfoot .btn{flex:1}
-.malarm{margin-bottom:10px}.simsp{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px 3px 2px 10px;font-size:12.5px;color:var(--mute)}.simsp span{margin-right:4px}.simsp button{border:0;background:transparent;border-radius:999px;min-height:28px;padding:2px 8px;font-size:12.5px;font-weight:600;color:var(--ink)}.simsp button.on{background:var(--cob);color:#fff}.pmeta{font-size:13.5px;color:var(--mute)}.mfiles{margin:14px 0 0;gap:16px}.mfiles .link{min-height:0;padding:0;font-size:13.5px}.mfiles .link:disabled{opacity:.4}.mfirst{border-color:var(--cob)}
+.malarm{margin-bottom:10px}.mvshow{right:auto;left:12px}.mvbar.mvshow button[aria-pressed=true]{background:var(--cob);color:#fff}.clampnote{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.45}.hold .pills{flex-wrap:wrap}.simsp{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px 3px 2px 10px;font-size:12.5px;color:var(--mute)}.simsp span{margin-right:4px}.simsp button{border:0;background:transparent;border-radius:999px;min-height:28px;padding:2px 8px;font-size:12.5px;font-weight:600;color:var(--ink)}.simsp button.on{background:var(--cob);color:#fff}.pmeta{font-size:13.5px;color:var(--mute)}.mfiles{margin:14px 0 0;gap:16px}.mfiles .link{min-height:0;padding:0;font-size:13.5px}.mfiles .link:disabled{opacity:.4}.mfirst{border-color:var(--cob)}
 .mleft{background:var(--vp);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}#mleft{flex:1;overflow:auto;padding:12px}
 .mcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel)}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
@@ -334,7 +334,7 @@ body.machine .guide{left:346px}
 <div class="machine-ui" id="machine">
   <div class="mbar"><div class="mbarl" id="mbarL"></div><button type="button" class="estop" id="mStop" disabled title="Feed hold, then reset. Not a substitute for the machine's emergency stop button.">STOP</button></div>
   <aside class="mleft" aria-label="Machine controls"><div id="mleft"></div></aside>
-  <section class="mview" aria-label="Toolpath and live tool position"><canvas id="mcv"></canvas><div class="mvbar"><button type="button" id="mTop">Top</button><button type="button" id="mFit">Fit</button></div></section>
+  <section class="mview" aria-label="Toolpath and live tool position"><canvas id="mgl" style="visibility:hidden;pointer-events:none"></canvas><canvas id="mcv"></canvas><div class="mvbar mvshow" role="group" aria-label="Show"><button type="button" data-mshow="paths" aria-pressed="true">Toolpath</button><button type="button" data-mshow="material" aria-pressed="false">Material</button></div><div class="mvbar"><button type="button" id="mReset" hidden title="Put back an uncut block">Reset material</button><button type="button" id="mTop">Top</button><button type="button" id="mFit">Fit</button></div></section>
   <aside class="mright" id="mright" aria-label="Program, console and settings"></aside>
 </div>
 <input type="file" id="gfile" accept=".nc,.gcode,.ngc,.tap,.txt,.cnc,.gc" hidden>
@@ -1697,7 +1697,9 @@ const GRBL = (() => {
     }
     tick() {
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-      const real = Math.min(1, Math.max(0, (now - (this.lastT || now)) / 1000)); this.lastT = now;
+      // a stalled page (busy drawing, or in a background tab) slows the simulation down rather than letting it
+      // jump ahead of the stream and run the planner dry
+      const real = Math.min(0.1, Math.max(0, (now - (this.lastT || now)) / 1000)); this.lastT = now;
       const dt = real * this.speed;
       this.clock = (this.clock || 0) + dt;
       this.v = this.v || 0;
@@ -1793,7 +1795,7 @@ const OPORDER = ['outside', 'inside', 'pocket', 'chamfer', 'engrave', 'none'];
 const OPC = { outside: '--c-out', inside: '--c-in', pocket: '--c-pock', chamfer: '--c-cham', engrave: '--c-eng', none: '--c-none' };
 const DEFAULT_SETTINGS = {
   machine: 'Genmitsu 4040-PRO MAX', bedX: 400, bedY: 400, bedZ: 78, maxFeed: 2000, maxPlunge: 400, rapid: 2000, accel: 20, jd: 0.01,
-  spindleControl: false, minRpm: 6500, maxRpm: 30000, dial: '6500, 10000, 14000, 18000, 26000, 30000', spinup: 4, safeZ: 5, through: 0.5, margin: 15, originMode: 'bl',
+  spindleControl: false, minRpm: 6500, maxRpm: 30000, dial: '6500, 10000, 14000, 18000, 26000, 30000', spinup: 4, safeZ: 5, through: 0.5, margin: 15, originMode: 'bl', clampMode: 'auto', clampClear: 15, clampPad: 10,
   conventional: true, tabsOn: true, tabCount: 4, tabHeight: 2, tabWidth: 6, joinTol: 0.1, signoff: true, adv: false,
   materials: MATERIALS.map(m => Object.fromEntries([['id', m.id], ...MATKEYS.map(k => [k, m[k]])]))
 };
@@ -1846,7 +1848,25 @@ const usedTools = () => S.tools.filter(t => Object.values(S.ops).some(o => o.typ
 const originMode = () => settings.originMode === 'center' ? 'center' : 'bl';
 const partOff = () => originMode() === 'center' ? [-S.size[0] / 2, -S.size[1] / 2] : [0, 0];
 const border = () => Math.max(settings.margin, Math.max(0, ...S.tools.map(Rt)) + 2);
-function stockRect() { const [ox, oy] = partOff(), B = border(); return [ox - B, oy - B, ox + S.size[0] + B, oy + S.size[1] + B]; }
+// How the material is held. Clamps need room: the clamp's own grip (clampPad) plus a clear gap to the
+// cutter (clampClear), because the router's collet nut passes close beside the bit.
+const CLAMP_MODES = { auto: 'Best fit', lr: 'Left and right', fb: 'Front and back', all: 'All four sides', none: 'Tape or screws' };
+function clampPlan() {
+  const base = border(), need = Math.max(base, Math.max(0, ...S.tools.map(Rt)) + settings.clampClear + settings.clampPad);
+  const [W, H] = S.size;
+  let mode = CLAMP_MODES[settings.clampMode] ? settings.clampMode : 'auto';
+  if (mode === 'auto') mode = (W + 2 * need) * (H + 2 * base) <= (W + 2 * base) * (H + 2 * need) ? 'lr' : 'fb';
+  const bx = mode === 'lr' || mode === 'all' ? need : base, by = mode === 'fb' || mode === 'all' ? need : base;
+  const [ox, oy] = partOff(), r = [ox - bx, oy - by, ox + W + bx, oy + H + by];
+  // clamp pads: 20 mm wide, clampPad deep, spread along each clamping side
+  const pads = [], wPad = 20, d = settings.clampPad;
+  const along = (a0, a1) => { const L = a1 - a0; return (L >= 140 ? [0.2, 0.8] : L >= 70 ? [0.25, 0.75] : [0.5]).map(f => a0 + L * f); };
+  if (mode === 'lr' || mode === 'all') for (const y of along(r[1], r[3])) { pads.push({ rect: [r[0], y - wPad / 2, r[0] + d, y + wPad / 2], side: 'left' }); pads.push({ rect: [r[2] - d, y - wPad / 2, r[2], y + wPad / 2], side: 'right' }); }
+  if (mode === 'fb' || mode === 'all') for (const x of along(r[0], r[2])) { pads.push({ rect: [x - wPad / 2, r[1], x + wPad / 2, r[1] + d], side: 'front' }); pads.push({ rect: [x - wPad / 2, r[3] - d, x + wPad / 2, r[3]], side: 'back' }); }
+  return { mode, bx, by, rect: r, pads, auto: settings.clampMode === 'auto' || !CLAMP_MODES[settings.clampMode] };
+}
+const clampText = c => c.mode === 'none' ? 'double-sided tape or screws in the waste area' : `${c.pads.length} clamps, ${({ lr: 'on the left and right ends', fb: 'on the front and back edges', all: 'on all four sides' })[c.mode]}`;
+function stockRect() { return clampPlan().rect; }
 const originText = () => originMode() === 'center' ? 'the <b>centre</b> of the part' : 'the <b>bottom-left (front-left) corner</b> of the part';
 const originPlain = () => originMode() === 'center' ? 'centre of the part' : 'bottom-left corner of the part';
 function toolDesc(t) {
@@ -2041,7 +2061,8 @@ function compute(cb) {
         const j = r.job;
         const meta = [`File ${i + 1} of ${ready.length}: ${tLabel(r.tool)} ${toolDesc(r.tool)}`, `Part: ${S.fileName}`, `Material: ${m.name}, ${S.thickness} mm thick, cut-through depth ${fmt(cutDepth(), 2)} mm`,
           `Spindle ${j.rpm} rpm${settings.spindleControl ? '' : ' = ' + rpmTxt(j.rpm, false).replace(/\(|\)/g, '')}, feed ${j.feed} mm/min, plunge ${j.plungeFeed} mm/min, depth per pass ${j.stepdown} mm`, `Entry: ${j.ramp ? 'ramp ' + j.rampAngle + ' deg' : 'plunge'}${j.finish.on ? ', finishing pass, ' + j.finish.leave + ' mm stock left by roughing' : ''}`,
-          `Work zero: X0 Y0 = ${originPlain()}. Z0 = top of stock. Leave at least ${fmt(border(), 0)} mm of material around the part`];
+          `Work zero: X0 Y0 = ${originPlain()}. Z0 = top of stock. Material at least ${fmt(stockRect()[2] - stockRect()[0], 0)} x ${fmt(stockRect()[3] - stockRect()[1], 0)} mm`,
+          `Hold-down: ${clampText(clampPlan())}${clampPlan().mode === 'none' ? '' : `, at least ${settings.clampClear} mm from any cut`}`];
         if (ready.length > 1) meta.push(i === 0 ? 'Keep the X/Y zero for all files of this job' : 'Fit this tool, re-zero Z on the top of the stock. Do NOT change X/Y zero');
         r.out = CNC.generate(r.plan, j, { safeZ: settings.safeZ, spindleControl: settings.spindleControl, spinupSec: settings.spinup, rapid: settings.rapid, accel: settings.accel, jd: settings.jd }, meta);
       });
@@ -2182,8 +2203,10 @@ const PANELS = [
     h += `<div class="sec"><div class="cards">${MATERIALS.map(m => `<button type="button" class="cardb ${S.material === m.id ? 'on' : ''}" data-mat="${m.id}"><i class="mat" style="background:${m.sw}"></i><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}</div></div>`;
     h += note(S.material === 'alu' ? 'warn' : 'info', esc(mat().note));
     h += `<div class="sec"><label class="lab" for="thick">Thickness</label><div class="hint">Measure the actual sheet with callipers.</div>${numIn('thick', S.thickness, 'mm', 'min="0.1"').replace('class="num"', 'class="num big"')}</div>`;
-    const r = stockRect();
-    h += `<table class="kv"><tr><td>Cut-through depth<small class="kvs">Thickness + ${fmt(settings.through, 2)} mm so parts come free</small></td><td>${fmt(cutDepth(), 2)} mm</td></tr><tr><td>Material needed<small class="kvs">Part plus a ${fmt(border(), 0)} mm border</small></td><td>${fmt(r[2] - r[0], 0)} × ${fmt(r[3] - r[1], 0)} mm</td></tr></table>`;
+    const c = clampPlan(), r = c.rect;
+    h += `<div class="sec hold"><span class="lab">Holding it down</span><div class="pills">${Object.entries(CLAMP_MODES).map(([k, l]) => `<button type="button" class="pill ${(settings.clampMode || 'auto') === k ? 'on' : ''}" data-clamp="${k}">${l}</button>`).join('')}</div>
+      <div class="clampnote">${c.mode === 'none' ? `Use strong double-sided tape over the whole underside, or screw through the waste area at least ${settings.clampClear} mm from any cut. Best for thin or small parts.` : `<b>${c.pads.length} clamps</b>, ${({ lr: 'on the left and right ends', fb: 'on the front and back edges', all: 'on all four sides' })[c.mode]}${c.auto ? ' (the layout that needs the least material)' : ''}. They are shown in orange on the drawing. Keep each clamp at least <b>${settings.clampClear} mm</b> from any cut: the router's collet nut passes close beside the bit.`}</div></div>`;
+    h += `<table class="kv"><tr><td>Cut-through depth<small class="kvs">Thickness + ${fmt(settings.through, 2)} mm so parts come free</small></td><td>${fmt(cutDepth(), 2)} mm</td></tr><tr><td>Material needed<small class="kvs">${c.bx === c.by ? `Part plus ${fmt(c.bx, 0)} mm all round` : `Part plus ${fmt(c.bx, 0)} mm left and right, ${fmt(c.by, 0)} mm front and back`}</small></td><td>${fmt(r[2] - r[0], 0)} × ${fmt(r[3] - r[1], 0)} mm</td></tr></table>`;
     h += probNotes(['thick', 'bed', 'z']);
     return h;
   },
@@ -2302,9 +2325,9 @@ function checkItems() {
   const first = R[0];
   const multi = R.length > 1;
   const items = [
-    ['hold', 'Stock is clamped or screwed down, with all fixings clear of the toolpaths.'],
+    ['hold', clampPlan().mode === 'none' ? 'Stock is taped or screwed down, with all screws clear of the toolpaths.' : `Stock is clamped with ${clampText(clampPlan())} (orange on the drawing), each at least ${settings.clampClear} mm from any cut.`],
     ['tool', first ? `${multi ? 'First tool' : 'Installed tool'}: <b>${tLabel(first.tool)} ${esc(toolDesc(first.tool))}</b>, collet tightened.` : 'Tool installed and tightened.'],
-    ['xy', `X/Y zero set at ${originText()}, with at least ${fmt(border(), 0)} mm of material all round.`],
+    ['xy', `X/Y zero set at ${originText()}.`],
     ['z', 'Z zero set on the <b>top surface</b> of the stock.'],
     ['spindle', settings.spindleControl ? 'Spindle starts automatically from the G-code.' : `Router speed set by hand before each file (${R.map(r => `${tLabel(r.tool)} ${rpmTxt(r.job.rpm, false)}`).join(', ') || 'see file'}) and switched on.`],
     ['ppe', `Extraction on, enclosure closed, eye and hearing protection worn${S.material === 'alu' ? ', air blast or coolant ready' : ''}.`],
@@ -2419,6 +2442,12 @@ function draw() {
     ctx.setLineDash([6, 4]); ctx.strokeStyle = C.mute; ctx.strokeRect(a1 + .5, b1 + .5, c1 - a1, d1 - b1); ctx.setLineDash([]);
     ctx.fillStyle = C.mute; ctx.font = '12px Inter, system-ui, sans-serif';
     ctx.fillText(`Material needed: at least ${fmt(b[2] - b[0], 0)} × ${fmt(b[3] - b[1], 0)} mm`, a1, b1 - 8);
+    for (const c of clampBoxes()) {
+      const [p1, q1] = tx(c.rect[0], c.rect[3]), [p2, q2] = tx(c.rect[2], c.rect[1]);
+      ctx.fillStyle = 'rgba(245,158,11,.85)'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p1, q1, p2 - p1, q2 - q1, 3) : ctx.rect(p1, q1, p2 - p1, q2 - q1); ctx.fill(); ctx.stroke();
+      const mx = (p1 + p2) / 2, my = (q1 + q2) / 2; ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.arc(mx, my, Math.max(2, Math.min(p2 - p1, q2 - q1) * 0.18), 0, 7); ctx.fill();
+    }
   }
   {
     const [zx, zy] = tx(0, 0);
@@ -2552,8 +2581,12 @@ function draw3() {
   ctx.strokeStyle = C.cob; ctx.globalAlpha = .22; ctx.lineWidth = 1; ctx.stroke(ahead); ctx.globalAlpha = 1;
   ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
   for (let i = 0; i < NB; i++) { const t = i / (NB - 1); ctx.strokeStyle = `rgb(${Math.round(245 + (18 - 245) * t)},${Math.round(158 + (64 - 158) * t)},${Math.round(11 + (224 - 11) * t)})`; ctx.stroke(done[i]); }
-  // top outline of stock
+  // top outline of stock and the clamps standing on it
   poly(corners.map(c => [c[0], c[1], 0]), null, C.mute, .9);
+  for (const c of clampBoxes()) {
+    const [x0, y0, x1, y1] = c.rect, h = c.h / cam.zx * cam.zx;
+    for (const f of [[[x0, y0, 0], [x1, y0, 0], [x1, y0, h], [x0, y0, h]], [[x1, y0, 0], [x1, y1, 0], [x1, y1, h], [x1, y0, h]], [[x0, y1, 0], [x1, y1, 0], [x1, y1, h], [x0, y1, h]], [[x0, y0, 0], [x0, y1, 0], [x0, y1, h], [x0, y0, h]], [[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]]]) poly(f, '#f59e0b', '#b45309', .85);
+  }
   // axes at work zero
   const [zx0, zy0] = P(0, 0, 0);
   for (const [v, c, l] of [[[25, 0, 0], '#e4572e', 'X'], [[0, 25, 0], '#17914a', 'Y'], [[0, 0, 25 / cam.zx], '#1240e0', 'Z']]) {
@@ -2572,173 +2605,224 @@ function draw3() {
   simLabel(q, k);
 }
 
-/* ================= material removal (height map + WebGL) ================= */
-const STK = { H: null };
-function stockReset() { STK.H = null; STK.upTo = 0; }
-function stockEnsure() {
-  if (!SIM) return false;
-  const b = bounds();
-  const w = b[2] - b[0], h = b[3] - b[1];
-  if (!STK.H || STK.w !== w || STK.h !== h || STK.x0 !== b[0] || STK.y0 !== b[1] || STK.T !== S.thickness) {
-    const cell = Math.max(0.06, Math.max(w, h) / 720);
-    STK.cell = cell; STK.w = w; STK.h = h; STK.x0 = b[0]; STK.y0 = b[1]; STK.T = S.thickness;
-    STK.nx = Math.ceil(w / cell) + 1; STK.ny = Math.ceil(h / cell) + 1;
-    STK.H = new Float32Array(STK.nx * STK.ny); STK.upTo = 0; STK.dirty = true; STK.geomDirty = true;
-  }
-  return true;
-}
+/* ================= material removal (height map + WebGL) =================
+   makeStockSim(canvas) gives an independent simulated block of material drawn with WebGL into `canvas`.
+   It is used by the Preview step and, with live tool positions, by the machine screen. */
 function stockProfile(t, d, r) {
   if (t.type === 'bull') { const rr = Math.min(t.cr, r); return d <= r - rr ? 0 : rr - Math.sqrt(Math.max(0, rr * rr - (d - (r - rr)) ** 2)); }
   if (isCone(t)) { const tipR = t.type === 'chamfer' ? t.tipD / 2 : 0; return d <= tipR ? 0 : (d - tipR) / Math.tan(t.angle * Math.PI / 360); }
   return 0;
 }
-function carve(t, ax, ay, az, bx, by, bz) {
-  if (az >= 0 && bz >= 0) return;
-  const r = t.dia / 2, c = STK.cell, nx = STK.nx, ny = STK.ny, H = STK.H, floor = -(S.thickness + 2);
-  const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r) / c)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + r) / c));
-  const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r) / c)), j1 = Math.min(ny - 1, Math.ceil((Math.max(ay, by) + r) / c));
-  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, rr = r + c * 0.5, r2 = rr * rr, rin = r - c * 0.5;
-  for (let j = j0; j <= j1; j++) {
-    const y = j * c;
-    for (let i = i0; i <= i1; i++) {
-      const x = i * c;
-      let u = L2 > 1e-12 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0;
-      u = u < 0 ? 0 : u > 1 ? 1 : u;
-      const px = ax + dx * u - x, py = ay + dy * u - y, d2 = px * px + py * py;
-      if (d2 > r2) continue;
-      // lowest point of the tool over this cell along the segment
-      const d = Math.sqrt(d2);
-      let z = (L2 <= 1e-12 ? Math.min(az, bz) : az + (bz - az) * u) + stockProfile(t, Math.min(d, r), r);
-      if (z < floor) z = floor;
-      const k = j * nx + i;
-      // partial coverage at the rim gives smooth walls instead of a staircase
-      if (d > rin) { const f = (d - rin) / c; z = z + (H[k] - z) * f; }
-      if (z < H[k]) H[k] = z;
-    }
-  }
-}
-function stockAdvance(n) {
-  if (!stockEnsure()) return;
-  if (n < STK.upTo) { STK.H.fill(0); STK.upTo = 0; }
-  const mv = SIM.moves;
-  for (let i = STK.upTo; i < n; i++) {
-    const m = mv[i];
-    let p = i > 0 && SIM.tool[i - 1] === SIM.tool[i] ? mv[i - 1] : { x: 0, y: 0, z: settings.safeZ };
-    if (!m.rapid || m.z < 0) carve(SIM.tool[i], p.x - STK.x0, p.y - STK.y0, p.z, m.x - STK.x0, m.y - STK.y0, m.z);
-  }
-  if (n !== STK.upTo) STK.dirty = true;
-  STK.upTo = n;
-}
-const GLS = {};
-function glOK() {
-  if (GLS.gl !== undefined) return !!GLS.gl;
-  const c = $('#gl');
-  let gl = null;
-  try { gl = c.getContext('webgl2', { antialias: true }) || c.getContext('webgl', { antialias: true }); } catch (e) {}
-  GLS.gl = gl;
-  if (!gl) return false;
-  GLS.u32 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? true : !!gl.getExtension('OES_element_index_uint');
-  const vs = `attribute vec3 aPos; attribute vec3 aN;
-    uniform vec3 uC; uniform vec4 uCam; uniform vec4 uView; uniform float uD;
-    varying vec3 vN; varying float vZ; varying vec2 vXY;
-    void main(){ vec3 p = vec3(aPos.xy - uC.xy, (aPos.z - uC.z) * uCam.w);
-      float cy = cos(uCam.x), sy = sin(uCam.x), ce = cos(uCam.y), se = sin(uCam.y);
-      float x1 = p.x * cy - p.y * sy, y1 = p.x * sy + p.y * cy;
-      float up = y1 * se + p.z * ce, tw = p.z * se - y1 * ce;
-      float w = max(uD * 0.2, uD - tw) / uD;
-      gl_Position = vec4((uView.x * w + x1 * uCam.z) / (uView.z * 0.5), (-uView.y * w + up * uCam.z) / (uView.w * 0.5), (-tw / (4.0 * uD)) * w, w);
-      vN = aN; vZ = aPos.z; vXY = aPos.xy; }`;
-  const fs = `precision mediump float;
-    uniform vec3 uTop; uniform vec3 uDeep; uniform float uT; uniform float uMode;
-    varying vec3 vN; varying float vZ; varying vec2 vXY;
-    void main(){
-      vec3 n = normalize(vN);
-      float l = 0.42 + 0.5 * max(dot(n, normalize(vec3(-0.35, -0.55, 0.8))), 0.0) + 0.18 * max(dot(n, normalize(vec3(0.6, 0.4, 0.5))), 0.0);
-      if (uMode > 1.5) { vec2 g = abs(fract(vXY / 10.0 - 0.5) - 0.5) * 10.0; float line = 1.0 - smoothstep(0.0, 0.25, min(g.x, g.y)); gl_FragColor = vec4(mix(vec3(0.80, 0.83, 0.88), vec3(0.62, 0.66, 0.74), line), 1.0); return; }
-      if (uMode < 0.5 && vZ < -uT + 0.002) discard;
-      float d = clamp(-vZ / uT, 0.0, 1.0);
-      vec3 base = mix(uTop, uDeep, uMode > 0.5 ? 0.35 : d * 0.55);
-      gl_FragColor = vec4(base * l, 1.0); }`;
-  const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-  try {
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    GLS.p = p; GLS.aPos = gl.getAttribLocation(p, 'aPos'); GLS.aN = gl.getAttribLocation(p, 'aN');
-    for (const u of ['uC', 'uCam', 'uView', 'uD', 'uTop', 'uDeep', 'uT', 'uMode']) GLS[u] = gl.getUniformLocation(p, u);
-    GLS.pos = gl.createBuffer(); GLS.nrm = gl.createBuffer(); GLS.idx = gl.createBuffer(); GLS.xpos = gl.createBuffer(); GLS.xnrm = gl.createBuffer();
-  } catch (e) { console.error(e); GLS.gl = null; return false; }
-  return true;
-}
-function hideGL() { const c = document.getElementById('gl'); if (c) c.style.visibility = 'hidden'; }
 function blurHeights(H, nx, ny, r) {
   const T = new Float32Array(H.length), O = new Float32Array(H.length), w = 2 * r + 1;
   for (let j = 0; j < ny; j++) { const row = j * nx; for (let i = 0; i < nx; i++) { let sum = 0; for (let k = -r; k <= r; k++) sum += H[row + Math.min(nx - 1, Math.max(0, i + k))]; T[row + i] = sum / w; } }
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let sum = 0; for (let k = -r; k <= r; k++) sum += T[Math.min(ny - 1, Math.max(0, j + k)) * nx + i]; O[j * nx + i] = sum / w; }
   return O;
 }
-function stockUpload() {
-  const gl = GLS.gl, nx = STK.nx, ny = STK.ny, c = STK.cell, H = STK.H, zx = cam.zx;
-  if (!STK.posArr || STK.posArr.length !== nx * ny * 3) { STK.posArr = new Float32Array(nx * ny * 3); STK.nArr = new Float32Array(nx * ny * 3); STK.geomDirty = true; }
-  const P = STK.posArr, N = STK.nArr;
-  // normals come from a lightly blurred copy so curved walls shade smoothly
-  const B = blurHeights(H, nx, ny, 2);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i, q = k * 3, z = H[k];
-    P[q] = STK.x0 + Math.min(i * c, STK.w); P[q + 1] = STK.y0 + Math.min(j * c, STK.h); P[q + 2] = z;
-    const il = i > 0 ? 1 : 0, ir = i < nx - 1 ? 1 : 0, jd = j > 0 ? nx : 0, ju = j < ny - 1 ? nx : 0;
-    const zl = B[k - il], zr = B[k + ir], zd = B[k - jd], zu = B[k + ju];
-    const ny2 = (jd ? 1 : 0) + (ju ? 1 : 0) || 1;
-    let ax = -(zr - zl) * zx / ((il + ir || 1) * c), ay = -(zu - zd) * zx / (ny2 * c);
-    const len = Math.hypot(ax, ay, 1); N[q] = ax / len; N[q + 1] = ay / len; N[q + 2] = 1 / len;
+function makeStockSim(canvas, maxCells = 720) {
+  const K = { H: null }, G = {};
+  // (re)size the block: rect [x0, y0, x1, y1] in work coordinates, thickness T, bed below at T + through
+  function ensure(rect, T, through) {
+    const w = rect[2] - rect[0], h = rect[3] - rect[1];
+    if (K.H && K.w === w && K.h === h && K.x0 === rect[0] && K.y0 === rect[1] && K.T === T && K.through === through) return false;
+    const cell = Math.max(0.06, Math.max(w, h) / maxCells);
+    Object.assign(K, { cell, w, h, x0: rect[0], y0: rect[1], T, through, nx: Math.ceil(w / cell) + 1, ny: Math.ceil(h / cell) + 1 });
+    K.H = new Float32Array(K.nx * K.ny); K.dirty = true; K.geomDirty = true; K.sent = false; K.d0 = 0; K.d1 = K.ny - 1;
+    return true;
   }
-  gl.bindBuffer(gl.ARRAY_BUFFER, GLS.pos); gl.bufferData(gl.ARRAY_BUFFER, P, gl.DYNAMIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, GLS.nrm); gl.bufferData(gl.ARRAY_BUFFER, N, gl.DYNAMIC_DRAW);
-  if (STK.geomDirty) {
-    const cells = (nx - 1) * (ny - 1), I = GLS.u32 ? new Uint32Array(cells * 6) : new Uint16Array(cells * 6);
-    let o = 0;
-    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; if ((i + j) & 1) { I[o++] = a; I[o++] = b; I[o++] = e; I[o++] = a; I[o++] = e; I[o++] = d; } else { I[o++] = a; I[o++] = b; I[o++] = d; I[o++] = b; I[o++] = e; I[o++] = d; } }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GLS.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); STK.nIdx = o;
-    // sides of the block and the bed below it
-    const T = -S.thickness, w = STK.w, h = STK.h, bz = T - settings.through - 0.8, pad = 25, X = [], NN = [];
-    const quad = (pts, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { X.push(pts[k][0] + STK.x0, pts[k][1] + STK.y0, pts[k][2]); NN.push(...n); } };
-    quad([[-pad, -pad, bz], [w + pad, -pad, bz], [w + pad, h + pad, bz], [-pad, h + pad, bz]], [0, 0, 1]);
-    STK.bedCount = 6;
-    quad([[0, 0, 0], [w, 0, 0], [w, 0, T], [0, 0, T]], [0, -1, 0]);
-    quad([[w, 0, 0], [w, h, 0], [w, h, T], [w, 0, T]], [1, 0, 0]);
-    quad([[w, h, 0], [0, h, 0], [0, h, T], [w, h, T]], [0, 1, 0]);
-    quad([[0, h, 0], [0, 0, 0], [0, 0, T], [0, h, T]], [-1, 0, 0]);
-    STK.xCount = X.length / 3;
-    gl.bindBuffer(gl.ARRAY_BUFFER, GLS.xpos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(X), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, GLS.xnrm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NN), gl.STATIC_DRAW);
-    STK.geomDirty = false;
+  function reset() { if (K.H) { K.H.fill(0); K.dirty = true; K.d0 = 0; K.d1 = K.ny - 1; } }
+  // remove material along a straight move of tool t, in work coordinates
+  function carve(t, ax, ay, az, bx, by, bz) {
+    if (!K.H || (az >= 0 && bz >= 0)) return;
+    ax -= K.x0; bx -= K.x0; ay -= K.y0; by -= K.y0;
+    const r = t.dia / 2, c = K.cell, nx = K.nx, ny = K.ny, H = K.H, floor = -(K.T + 2);
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r) / c)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + r) / c));
+    const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r) / c)), j1 = Math.min(ny - 1, Math.ceil((Math.max(ay, by) + r) / c));
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, rr = r + c * 0.5, r2 = rr * rr, rin = r - c * 0.5;
+    for (let j = j0; j <= j1; j++) {
+      const y = j * c;
+      for (let i = i0; i <= i1; i++) {
+        const x = i * c;
+        let u = L2 > 1e-12 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        const px = ax + dx * u - x, py = ay + dy * u - y, d2 = px * px + py * py;
+        if (d2 > r2) continue;
+        const d = Math.sqrt(d2);
+        let z = (L2 <= 1e-12 ? Math.min(az, bz) : az + (bz - az) * u) + stockProfile(t, Math.min(d, r), r);
+        if (z < floor) z = floor;
+        const k = j * nx + i;
+        // partial coverage at the rim gives smooth walls instead of a staircase
+        if (d > rin) { const f = (d - rin) / c; z = z + (H[k] - z) * f; }
+        if (z < H[k]) { H[k] = z; K.dirty = true; if (j < K.d0) K.d0 = j; if (j > K.d1) K.d1 = j; }
+      }
+    }
   }
-  STK.dirty = false; STK.zxUp = zx;
+  function glOK() {
+    if (G.gl !== undefined) return !!G.gl;
+    let gl = null;
+    try { gl = canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true }); } catch (e) {}
+    G.gl = gl;
+    if (!gl) return false;
+    G.u32 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? true : !!gl.getExtension('OES_element_index_uint');
+    const vs = `attribute vec3 aPos; attribute vec3 aN;
+      uniform vec3 uC; uniform vec4 uCam; uniform vec4 uView; uniform float uD;
+      varying vec3 vN; varying float vZ; varying vec2 vXY;
+      void main(){ vec3 p = vec3(aPos.xy - uC.xy, (aPos.z - uC.z) * uCam.w);
+        float cy = cos(uCam.x), sy = sin(uCam.x), ce = cos(uCam.y), se = sin(uCam.y);
+        float x1 = p.x * cy - p.y * sy, y1 = p.x * sy + p.y * cy;
+        float up = y1 * se + p.z * ce, tw = p.z * se - y1 * ce;
+        float w = max(uD * 0.2, uD - tw) / uD;
+        gl_Position = vec4((uView.x * w + x1 * uCam.z) / (uView.z * 0.5), (-uView.y * w + up * uCam.z) / (uView.w * 0.5), (-tw / (4.0 * uD)) * w, w);
+        vN = aN; vZ = aPos.z; vXY = aPos.xy; }`;
+    const fs = `precision mediump float;
+      uniform vec3 uTop; uniform vec3 uDeep; uniform float uT; uniform float uMode;
+      varying vec3 vN; varying float vZ; varying vec2 vXY;
+      void main(){
+        vec3 n = normalize(vN);
+        float l = 0.42 + 0.5 * max(dot(n, normalize(vec3(-0.35, -0.55, 0.8))), 0.0) + 0.18 * max(dot(n, normalize(vec3(0.6, 0.4, 0.5))), 0.0);
+        if (uMode > 2.5) { gl_FragColor = vec4(vec3(0.96, 0.62, 0.04) * l, 1.0); return; }
+        if (uMode > 1.5) { vec2 g = abs(fract(vXY / 10.0 - 0.5) - 0.5) * 10.0; float line = 1.0 - smoothstep(0.0, 0.25, min(g.x, g.y)); gl_FragColor = vec4(mix(vec3(0.80, 0.83, 0.88), vec3(0.62, 0.66, 0.74), line), 1.0); return; }
+        if (uMode < 0.5 && vZ < -uT + 0.002) discard;
+        float d = clamp(-vZ / uT, 0.0, 1.0);
+        vec3 base = mix(uTop, uDeep, uMode > 0.5 ? 0.35 : d * 0.55);
+        gl_FragColor = vec4(base * l, 1.0); }`;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    try {
+      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      G.p = p; G.aPos = gl.getAttribLocation(p, 'aPos'); G.aN = gl.getAttribLocation(p, 'aN');
+      for (const u of ['uC', 'uCam', 'uView', 'uD', 'uTop', 'uDeep', 'uT', 'uMode']) G[u] = gl.getUniformLocation(p, u);
+      G.pos = gl.createBuffer(); G.nrm = gl.createBuffer(); G.idx = gl.createBuffer(); G.xpos = gl.createBuffer(); G.xnrm = gl.createBuffer(); G.cpos = gl.createBuffer(); G.cnrm = gl.createBuffer();
+    } catch (e) { console.error(e); G.gl = null; return false; }
+    return true;
+  }
+  // Rebuild vertex positions and normals. After the first time only the rows that were cut since the last
+  // upload (plus a margin for the smoothing) are recomputed and sent to the GPU.
+  function upload(zx) {
+    const gl = G.gl, nx = K.nx, ny = K.ny, c = K.cell, H = K.H;
+    if (!K.posArr || K.posArr.length !== nx * ny * 3) { K.posArr = new Float32Array(nx * ny * 3); K.nArr = new Float32Array(nx * ny * 3); K.geomDirty = true; }
+    const full = K.geomDirty || K.zxUp !== zx || !K.sent;
+    const r0 = full ? 0 : Math.max(0, K.d0 - 3), r1 = full ? ny - 1 : Math.min(ny - 1, K.d1 + 3);
+    K.d0 = Infinity; K.d1 = -Infinity;
+    if (r1 < r0) { K.dirty = false; return; }
+    const P = K.posArr, N = K.nArr;
+    // normals come from a lightly blurred copy so curved walls shade smoothly
+    const b0 = Math.max(0, r0 - 3), b1 = Math.min(ny - 1, r1 + 3), sub = H.subarray(b0 * nx, (b1 + 1) * nx);
+    const B = blurHeights(sub, nx, b1 - b0 + 1, 2);
+    for (let j = r0; j <= r1; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i, q = k * 3, z = H[k], kb = k - b0 * nx;
+      P[q] = K.x0 + Math.min(i * c, K.w); P[q + 1] = K.y0 + Math.min(j * c, K.h); P[q + 2] = z;
+      const il = i > 0 ? 1 : 0, ir = i < nx - 1 ? 1 : 0, jd = j > 0 ? nx : 0, ju = j < ny - 1 ? nx : 0;
+      const zl = B[kb - il], zr = B[kb + ir], zd = B[kb - jd], zu = B[kb + ju];
+      const ny2 = (jd ? 1 : 0) + (ju ? 1 : 0) || 1;
+      const ax = -(zr - zl) * zx / ((il + ir || 1) * c), ay = -(zu - zd) * zx / (ny2 * c);
+      const len = Math.hypot(ax, ay, 1); N[q] = ax / len; N[q + 1] = ay / len; N[q + 2] = 1 / len;
+    }
+    if (full) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.pos); gl.bufferData(gl.ARRAY_BUFFER, P, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.nrm); gl.bufferData(gl.ARRAY_BUFFER, N, gl.DYNAMIC_DRAW);
+      K.sent = true;
+    } else {
+      const o = r0 * nx * 3, e = (r1 + 1) * nx * 3;
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.pos); gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, P.subarray(o, e));
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.nrm); gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, N.subarray(o, e));
+    }
+    if (K.geomDirty) {
+      const cells = (nx - 1) * (ny - 1), I = G.u32 ? new Uint32Array(cells * 6) : new Uint16Array(cells * 6);
+      let o = 0;
+      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; if ((i + j) & 1) { I[o++] = a; I[o++] = b; I[o++] = e; I[o++] = a; I[o++] = e; I[o++] = d; } else { I[o++] = a; I[o++] = b; I[o++] = d; I[o++] = b; I[o++] = e; I[o++] = d; } }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); K.nIdx = o;
+      // sides of the block and the bed below it
+      const T = -K.T, w = K.w, h = K.h, bz = T - K.through - 0.8, pad = 25, X = [], NN = [];
+      const quad = (pts, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { X.push(pts[k][0] + K.x0, pts[k][1] + K.y0, pts[k][2]); NN.push(...n); } };
+      quad([[-pad, -pad, bz], [w + pad, -pad, bz], [w + pad, h + pad, bz], [-pad, h + pad, bz]], [0, 0, 1]);
+      K.bedCount = 6;
+      quad([[0, 0, 0], [w, 0, 0], [w, 0, T], [0, 0, T]], [0, -1, 0]);
+      quad([[w, 0, 0], [w, h, 0], [w, h, T], [w, 0, T]], [1, 0, 0]);
+      quad([[w, h, 0], [0, h, 0], [0, h, T], [w, h, T]], [0, 1, 0]);
+      quad([[0, h, 0], [0, 0, 0], [0, 0, T], [0, h, T]], [-1, 0, 0]);
+      K.xCount = X.length / 3;
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.xpos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(X), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.xnrm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NN), gl.STATIC_DRAW);
+      K.geomDirty = false;
+    }
+    K.dirty = false; K.zxUp = zx;
+  }
+  // clamps: boxes standing on the block, drawn in amber
+  function setClamps(list) {
+    const gl = G.gl, X = [], NN = [];
+    for (const c of list || []) {
+      const [x0, y0, x1, y1] = c.rect, z0 = 0, z1 = c.h || 8;
+      const q = (pts, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { X.push(...pts[k]); NN.push(...n); } };
+      q([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1]);
+      q([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0]);
+      q([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], [1, 0, 0]);
+      q([[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]], [0, 1, 0]);
+      q([[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], [-1, 0, 0]);
+    }
+    G.cCount = X.length / 3;
+    if (!G.cCount) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.cpos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(X), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.cnrm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NN), gl.STATIC_DRAW);
+  }
+  // v: { yaw, el, k, zx, px, py, W, H, center: [x, y, z], D, top: [r, g, b], deep: [r, g, b], clamps }
+  function draw(v) {
+    const gl = G.gl, dpr = window.devicePixelRatio || 1;
+    canvas.style.visibility = 'visible';
+    if (canvas.width !== Math.round(v.W * dpr) || canvas.height !== Math.round(v.H * dpr)) { canvas.width = Math.round(v.W * dpr); canvas.height = Math.round(v.H * dpr); }
+    const now = performance.now();
+    let changed = false;
+    if (K.geomDirty || K.zxUp !== v.zx || (K.dirty && !(v.throttle && now - (K.upAt || 0) < v.throttle))) { upload(v.zx); K.upAt = now; changed = true; }
+    const ck = JSON.stringify(v.clamps || []); if (ck !== G.ck) { G.ck = ck; setClamps(v.clamps); changed = true; }
+    // the picture only needs redrawing when the block or the view changed (the canvas keeps its last frame)
+    const vk = [v.yaw, v.el, v.k, v.zx, v.px, v.py, v.W, v.H, canvas.width, canvas.height, ...v.center, v.D, ...v.top].join(',');
+    if (!changed && vk === G.vk) return;
+    G.vk = vk;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(G.p);
+    gl.uniform3f(G.uC, ...v.center);
+    gl.uniform4f(G.uCam, v.yaw, v.el, v.k, v.zx);
+    gl.uniform4f(G.uView, v.px, v.py, v.W, v.H);
+    gl.uniform1f(G.uD, v.D);
+    gl.uniform3f(G.uTop, ...v.top); gl.uniform3f(G.uDeep, ...v.deep); gl.uniform1f(G.uT, K.T);
+    const attrib = (buf, loc) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); };
+    // bed, then block sides, then clamps, then the machined top surface
+    attrib(G.xpos, G.aPos); attrib(G.xnrm, G.aN);
+    gl.uniform1f(G.uMode, 2); gl.drawArrays(gl.TRIANGLES, 0, K.bedCount);
+    gl.uniform1f(G.uMode, 1); gl.drawArrays(gl.TRIANGLES, K.bedCount, K.xCount - K.bedCount);
+    if (G.cCount) { attrib(G.cpos, G.aPos); attrib(G.cnrm, G.aN); gl.uniform1f(G.uMode, 3); gl.drawArrays(gl.TRIANGLES, 0, G.cCount); }
+    attrib(G.pos, G.aPos); attrib(G.nrm, G.aN);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.idx);
+    gl.uniform1f(G.uMode, 0); gl.drawElements(gl.TRIANGLES, K.nIdx, G.u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+  }
+  const hide = () => { canvas.style.visibility = 'hidden'; };
+  return { K, ensure, reset, carve, glOK, draw, hide };
 }
+const SS = makeStockSim(document.getElementById('gl'));
+const STK = { upTo: 0 };
+function stockReset() { STK.upTo = 0; SS.reset(); }
+function stockEnsure() { if (!SIM) return false; if (SS.ensure(bounds(), S.thickness, settings.through)) STK.upTo = 0; return true; }
+function stockAdvance(n) {
+  if (!stockEnsure()) return;
+  if (n < STK.upTo) { SS.reset(); STK.upTo = 0; }
+  const mv = SIM.moves;
+  for (let i = STK.upTo; i < n; i++) {
+    const m = mv[i], p = i > 0 && SIM.tool[i - 1] === SIM.tool[i] ? mv[i - 1] : { x: 0, y: 0, z: settings.safeZ };
+    if (!m.rapid || m.z < 0) SS.carve(SIM.tool[i], p.x, p.y, p.z, m.x, m.y, m.z);
+  }
+  STK.upTo = n;
+}
+const glOK = () => SS.glOK();
+const hideGL = () => SS.hide();
+const matCols = id => { const m = MATERIALS.find(x => x.id === id) || MATERIALS[0]; return [hex(m.stock[0]).map(v => v / 255), hex(m.stock[1]).map(v => v / 255)]; };
+const clampBoxes = () => S.shapes.length ? clampPlan().pads.map(p => ({ rect: p.rect, h: 8 })) : [];
 function drawStock3() {
-  const gl = GLS.gl, c = $('#gl'), W = cv.clientWidth, Hh = cv.clientHeight, dpr = window.devicePixelRatio || 1;
-  c.style.visibility = 'visible';
-  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(Hh * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(Hh * dpr); }
-  const n = simIndex();
+  const W = cv.clientWidth, Hh = cv.clientHeight, n = simIndex();
   stockAdvance(n);
-  if (STK.dirty || STK.geomDirty || STK.zxUp !== cam.zx) stockUpload();
-  gl.viewport(0, 0, c.width, c.height);
-  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);
-  gl.useProgram(GLS.p);
-  const b = bounds(), m = MATERIALS.find(x => x.id === S.material), top = hex(m.stock[0]).map(v => v / 255), deep = hex(m.stock[1]).map(v => v / 255);
-  gl.uniform3f(GLS.uC, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, -S.thickness / 2);
-  gl.uniform4f(GLS.uCam, cam.yaw, cam.el, cam.k, cam.zx);
-  gl.uniform4f(GLS.uView, cam.px, cam.py, W, Hh);
-  gl.uniform1f(GLS.uD, Math.max(b[2] - b[0], b[3] - b[1]) * 3);
-  gl.uniform3f(GLS.uTop, ...top); gl.uniform3f(GLS.uDeep, ...deep); gl.uniform1f(GLS.uT, S.thickness);
-  const attrib = (buf, loc) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); };
-  // bed, then block sides, then machined top surface
-  attrib(GLS.xpos, GLS.aPos); attrib(GLS.xnrm, GLS.aN);
-  gl.uniform1f(GLS.uMode, 2); gl.drawArrays(gl.TRIANGLES, 0, STK.bedCount);
-  gl.uniform1f(GLS.uMode, 1); gl.drawArrays(gl.TRIANGLES, STK.bedCount, STK.xCount - STK.bedCount);
-  attrib(GLS.pos, GLS.aPos); attrib(GLS.nrm, GLS.aN);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GLS.idx);
-  gl.uniform1f(GLS.uMode, 0); gl.drawElements(gl.TRIANGLES, STK.nIdx, GLS.u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+  const b = bounds(), [top, deep] = matCols(S.material);
+  SS.draw({ yaw: cam.yaw, el: cam.el, k: cam.k, zx: cam.zx, px: cam.px, py: cam.py, W, H: Hh, center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, -S.thickness / 2], D: Math.max(b[2] - b[0], b[3] - b[1]) * 3, top, deep, clamps: clampBoxes() });
   // overlay: remaining path, axes and tool on the 2D canvas
   const P = proj3(), mv = SIM.moves, C = { mute: cssv('--mute'), cob: cssv('--cobt') };
   const ahead = new Path2D();
@@ -2842,6 +2926,7 @@ panel.addEventListener('click', e => {
   else if (t.id === 'sample') loadText(SAMPLE, 'bracket-sample.dxf');
   else if (d.unit) { S.unit = d.unit; rebuildShapes(); invalidate(); fitView(); rerender(); }
   else if (d.mat) { S.material = d.mat; changed(); }
+  else if (d.clamp) { settings.clampMode = d.clamp; saveSettings(); invalidate(); fitView(); rerender(); }
   else if (d.origin) { settings.originMode = d.origin; saveSettings(); invalidate(); fitView(); rerender(); }
   else if (d.tsel !== undefined) { S.cur = +d.tsel; rerender(); }
   else if (t.id === 'addTool') {
@@ -2985,7 +3070,7 @@ function stopPlay() { if (playing) cancelAnimationFrame(playing); playing = null
 const SETF = [
   ['Machine', [['machine', 'Machine name', 'text'], ['bedX', 'Travel X (mm)'], ['bedY', 'Travel Y (mm)'], ['bedZ', 'Travel Z (mm)'], ['maxFeed', 'Max feed (mm/min)'], ['maxPlunge', 'Max plunge (mm/min)'], ['rapid', 'Rapid rate, $110–$112 (mm/min)'], ['accel', 'Acceleration, $120–$122 (mm/s²)'], ['jd', 'Junction deviation, $11 (mm)']]],
   ['Spindle', [['spindleControl', 'Spindle controlled by G-code (M3/M5)', 'check'], ['minRpm', 'Minimum (rpm)'], ['maxRpm', 'Maximum (rpm)'], ['dial', 'Router dial speeds, positions 1, 2, 3... (rpm)', 'text'], ['spinup', 'Spin-up dwell (s)']]],
-  ['Toolpaths', [['safeZ', 'Safe Z (mm)'], ['through', 'Break-through allowance (mm)'], ['margin', 'Recommended border around the part (mm)'], ['conventional', 'Conventional milling (off = climb)', 'check'], ['joinTol', 'Join gaps below (mm)']]],
+  ['Toolpaths', [['safeZ', 'Safe Z (mm)'], ['through', 'Break-through allowance (mm)'], ['margin', 'Recommended border around the part (mm)'], ['clampClear', 'Clamp clearance from the cutter (mm)'], ['clampPad', 'Clamp grip on the material (mm)'], ['conventional', 'Conventional milling (off = climb)', 'check'], ['joinTol', 'Join gaps below (mm)']]],
   ['Holding tabs', [['tabsOn', 'Add tabs to outside profiles', 'check'], ['tabCount', 'Tabs per part'], ['tabHeight', 'Height (mm)'], ['tabWidth', 'Width (mm)']]],
   ['Export', [['signoff', 'Require technician sign-off', 'check']]],
   ['Guidance', [['adv', 'Allow editing feeds and speeds', 'check'], ['guideOn', 'Show step-by-step guidance', 'check'], ['guideAsk', 'Ask about guidance when the app starts', 'check']]]
@@ -3014,7 +3099,7 @@ window.__rrOpen = (text, name) => { stopPlay(); S.step = 0; loadText(String(text
 const MC = {
   ctl: new GRBL.Controller(), tab: 'program', queue: [], qi: -1, prog: null, progName: '', progText: '', logs: [], showStatus: false,
   hist: [], histI: -1, hm: null, hmUse: false, simSpeed: 1, port: 'sim', ports: [], step: 1, kbd: false, toolChange: null, editing: false,
-  settingsRead: {}, open: { move: true, zero: true }, cam: { yaw: -0.55, el: 0.85, k: 2, px: 0, py: 0 }
+  settingsRead: {}, show: 'paths', open: { move: true, zero: true }, cam: { yaw: -0.55, el: 0.85, k: 2, px: 0, py: 0 }
 };
 Object.assign(DEFAULT_SETTINGS, { plateT: 12.15, probeFeed: 100, probeTravel: 30, jogXY: 1000, jogZ: 400, hmNx: 4, hmNy: 3, hmClear: 3, hmDepth: 5, hmFeed: 100,
   userCmds: [['Raise Z 10', 'G91 G0 Z10\nG90'], ['Go to X0 Y0', 'G90 G0 Z5\nG0 X0 Y0'], ['Parser state', '$G'], ['Build info', '$I']] });
@@ -3115,11 +3200,14 @@ function loadProgram(text, name, meta = {}) {
   MC.view = null; fitM();
   mrender();
 }
+const loadQ = q => loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes, origin: q.origin, stock: q.stock, toolObj: q.toolObj });
 function queueFromJob() {
   if (!S.results.length) return false;
-  MC.queue = S.results.map((r, i) => ({ name: fileName(r, i), text: r.out.gcode, tool: tLabel(r.tool) + ' ' + toolDesc(r.tool), rpm: r.job.rpm, minutes: r.out.minutes, origin: originPlain() }));
+  const stock = { rect: stockRect(), T: S.thickness, through: settings.through, clamps: clampBoxes(), material: S.material };
+  MC.queue = S.results.map((r, i) => ({ name: fileName(r, i), text: r.out.gcode, tool: tLabel(r.tool) + ' ' + toolDesc(r.tool), rpm: r.job.rpm, minutes: r.out.minutes, origin: originPlain(), stock, toolObj: JSON.parse(JSON.stringify(r.tool)) }));
   MC.qi = 0; MC.toolChange = null;
-  const q = MC.queue[0]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes, origin: q.origin });
+  liveReset();
+  loadQ(MC.queue[0]);
   return true;
 }
 function progLines() {
@@ -3142,6 +3230,7 @@ async function startProgram(check) {
     const lines = progLines();
     if (check) { await send('$C'); }
     ctl.startJob(lines, { name: MC.progName, check: !!check, total: lines.length });
+    LV.ci = 0;
     if (ctl.job) { ctl.job.busy0 = simOn() ? MC.transport.busy || 0 : null; ctl.job.mapped = lines.length === MC.prog.lines.length; }
     mlog(`${check ? 'Checking' : 'Running'} ${MC.progName} (${lines.length} lines)`, 'info');
   } catch (e) { toast(e.message); }
@@ -3395,15 +3484,21 @@ function paintProgress() {
 
 /* ---------- machine viewport ---------- */
 const mcv = $('#mcv'), mctx = mcv.getContext('2d');
+// area shown: the material block when the job's stock is known, otherwise the program's extent
+function viewBox() {
+  const st = MC.progMeta && MC.progMeta.stock, b = MC.prog ? MC.prog.bounds : [0, 0, -5, 100, 100, 5];
+  return st ? [st.rect[0], st.rect[1], Math.min(b[2], -st.T), st.rect[2], st.rect[3], Math.max(b[5], 5)] : b;
+}
 function fitM() {
-  const W = mcv.clientWidth, H = mcv.clientHeight, b = MC.prog ? MC.prog.bounds : [0, 0, 0, 100, 100, 0];
+  const W = mcv.clientWidth, H = mcv.clientHeight, b = viewBox();
   const size = Math.max(b[3] - b[0], b[4] - b[1], 20);
   MC.cam.k = Math.min(W, H - 80) / size * 0.75; MC.cam.px = 0; MC.cam.py = 10;
 }
 function projM() {
-  const W = mcv.clientWidth, H = mcv.clientHeight, b = MC.prog ? MC.prog.bounds : [0, 0, -5, 100, 100, 5], c = MC.cam;
+  const W = mcv.clientWidth, H = mcv.clientHeight, b = viewBox(), c = MC.cam;
   const tx0 = (b[0] + b[3]) / 2, ty0 = (b[1] + b[4]) / 2, tz0 = (b[2] + Math.min(b[5], 5)) / 2;
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), ce = Math.cos(c.el), se = Math.sin(c.el), D = Math.max(b[3] - b[0], b[4] - b[1], 50) * 3;
+  MV.cam = { center: [tx0, ty0, tz0], D };
   return (x, y, z) => { const X = x - tx0, Y = y - ty0, Z = z - tz0, x1 = X * cy - Y * sy, y1 = X * sy + Y * cy, up = y1 * se + Z * ce, tw = Z * se - y1 * ce, p = D / Math.max(D * 0.2, D - tw); return [W / 2 + c.px + x1 * c.k * p, H / 2 + c.py - up * c.k * p]; };
 }
 // The view is drawn in layers so the tool can move smoothly at the screen's frame rate:
@@ -3416,13 +3511,21 @@ function layerCanvas() { const c = document.createElement('canvas'); c.width = m
 function buildBase() {
   const W = mcv.clientWidth, H = mcv.clientHeight, [cv, g] = layerCanvas();
   const P = projM(), C = { mute: cssv('--mute'), cob: cssv('--cobt'), grid: cssv('--grid2') };
-  const b = MC.prog ? MC.prog.bounds : [0, 0, 0, 100, 100, 0];
+  const b = viewBox(), mat = MC.show === 'material' && liveOK(), st = MC.progMeta && MC.progMeta.stock;
+  MV.pts = null;
+  if (mat) { // the material block itself is drawn with WebGL underneath; only the axes go on this layer
+    axesM(g, P); MV.base = cv; [MV.done, MV.dg] = layerCanvas(); MV.doneIdx = 0; MV.doneLine = -1; return;
+  }
   g.strokeStyle = C.grid; g.lineWidth = 1; g.beginPath();
   const gx0 = Math.floor((b[0] - 20) / 10) * 10, gx1 = Math.ceil((b[3] + 20) / 10) * 10, gy0 = Math.floor((b[1] - 20) / 10) * 10, gy1 = Math.ceil((b[4] + 20) / 10) * 10;
   for (let x = gx0; x <= gx1; x += 10) { const [a, c] = P(x, gy0, 0), [d, e] = P(x, gy1, 0); g.moveTo(a, c); g.lineTo(d, e); }
   for (let y = gy0; y <= gy1; y += 10) { const [a, c] = P(gx0, y, 0), [d, e] = P(gx1, y, 0); g.moveTo(a, c); g.lineTo(d, e); }
   g.globalAlpha = .7; g.stroke(); g.globalAlpha = 1;
-  MV.pts = null;
+  if (st) { // outline of the material and the suggested clamps
+    const r = st.rect, poly = (pts, fill, stroke) => { g.beginPath(); pts.forEach((q, i) => { const [a, c] = P(...q); i ? g.lineTo(a, c) : g.moveTo(a, c); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } };
+    g.setLineDash([6, 4]); poly([[r[0], r[1], 0], [r[2], r[1], 0], [r[2], r[3], 0], [r[0], r[3], 0]], null, C.mute); g.setLineDash([]);
+    for (const c of st.clamps || []) { const [x0, y0, x1, y1] = c.rect, h = c.h; g.globalAlpha = .85; for (const f of [[[x0, y0, 0], [x1, y0, 0], [x1, y0, h], [x0, y0, h]], [[x1, y0, 0], [x1, y1, 0], [x1, y1, h], [x1, y0, h]], [[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]]]) poly(f, '#f59e0b', '#b45309'); g.globalAlpha = 1; }
+  }
   if (MC.prog) {
     const mv = MC.prog.moves, cut = new Path2D(), rap = new Path2D(), pts = new Float32Array(mv.length * 2 + 2);
     let [px, py] = P(0, 0, 5); pts[0] = px; pts[1] = py;
@@ -3431,9 +3534,55 @@ function buildBase() {
     g.setLineDash([3, 4]); g.strokeStyle = C.mute; g.globalAlpha = .6; g.stroke(rap); g.setLineDash([]); g.globalAlpha = 1;
     g.strokeStyle = C.cob; g.lineWidth = 1.2; g.globalAlpha = .55; g.stroke(cut); g.globalAlpha = 1;
   } else { g.fillStyle = C.mute; g.font = '14px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('No program loaded', W / 2, 40); g.textAlign = 'start'; }
+  axesM(g, P);
+  MV.base = cv; [MV.done, MV.dg] = layerCanvas(); MV.doneIdx = 0; MV.doneLine = -1;
+}
+function axesM(g, P) {
   const [ox, oy] = P(0, 0, 0);
   for (const [v, col, l] of [[[20, 0, 0], '#e4572e', 'X'], [[0, 20, 0], '#17914a', 'Y'], [[0, 0, 20], '#1240e0', 'Z']]) { const [a, c] = P(...v); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(ox, oy); g.lineTo(a, c); g.stroke(); g.fillStyle = col; g.font = '600 12px Inter, system-ui, sans-serif'; g.fillText(l, a + 4, c + 4); }
-  MV.base = cv; [MV.done, MV.dg] = layerCanvas(); MV.doneIdx = 0; MV.doneLine = -1;
+}
+/* ---- live material removal: the simulated block is cut by the tool's reported position ---- */
+const MS = makeStockSim($('#mgl'), 480);
+const LV = { last: null, ci: 0, key: '' };
+// the block, the tool and the clamps: from the job when it came from Set up job, otherwise guessed from the file
+function liveStock() {
+  const m = MC.progMeta || {};
+  if (m.stock) return { ...m.stock, tool: m.toolObj || { type: 'flat', dia: 3.175 }, known: true };
+  if (!MC.prog) return null;
+  const b = MC.prog.bounds, T = b[2] < 0 ? Math.max(0.5, -b[2] - settings.through) : 3;
+  return { rect: [b[0] - 10, b[1] - 10, b[3] + 10, b[4] + 10], T, through: settings.through, clamps: [], material: 'wood', tool: { type: 'flat', dia: 3.175 }, known: false };
+}
+function liveOK() { return !!liveStock() && MS.glOK(); }
+function liveReset() { MS.reset(); LV.last = null; LV.ci = 0; kickM(); }
+function liveCarve(w) {
+  const st = liveStock(); if (!st || !MS.glOK()) return;
+  const key = st.rect.join(',') + '|' + st.T;
+  if (MS.ensure(st.rect, st.T, st.through) || key !== LV.key) { LV.key = key; LV.last = null; LV.ci = 0; }
+  // a new work zero moves every coordinate at once: that is not a cut
+  const off = MV.samples.length ? MV.samples[MV.samples.length - 1].o : '';
+  // only cutting and jogging remove material (homing and probing are not cuts)
+  if (!/^(Run|Jog|Hold|Idle)/.test(mst()) || MC.busy) { LV.last = null; return; }
+  const last = LV.off === off ? LV.last : null; LV.last = w.slice(); LV.off = off;
+  if (!last || (last[2] >= 0 && w[2] >= 0)) return;
+  const t = st.tool, mv = MC.prog && MC.prog.moves, j = ctl.job;
+  // Follow the program's own path between the two positions, so curves stay curves even though
+  // positions are only reported ten times a second. Fall back to a straight line (jogging, other files).
+  if (mv && j && j.name === MC.progName && j.mapped && j.state !== 'done') {
+    const start = i => i > 0 ? [mv[i - 1].x, mv[i - 1].y, mv[i - 1].z] : [0, 0, 5];
+    const dist = i => { const a = start(i), b = [mv[i].x, mv[i].y, mv[i].z], d = b.map((v, k) => v - a[k]), L2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2]; let u = L2 > 1e-12 ? ((w[0] - a[0]) * d[0] + (w[1] - a[1]) * d[1] + (w[2] - a[2]) * d[2]) / L2 : 0; u = Math.max(0, Math.min(1, u)); return Math.hypot(a[0] + d[0] * u - w[0], a[1] + d[1] * u - w[1], a[2] + d[2] * u - w[2]); };
+    let best = -1, bd = 0.05;
+    for (let i = LV.ci, n = Math.min(mv.length, LV.ci + 3000); i < n; i++) { const d = dist(i); if (d < bd) { bd = d; best = i; if (d < 0.02) break; } }
+    if (best >= 0) {
+      if (best === LV.ci) MS.carve(t, ...last, ...w);
+      else {
+        const e = [mv[LV.ci].x, mv[LV.ci].y, mv[LV.ci].z]; MS.carve(t, ...last, ...e);
+        for (let i = LV.ci + 1; i < best; i++) MS.carve(t, ...start(i), mv[i].x, mv[i].y, mv[i].z);
+        MS.carve(t, ...start(best), ...w);
+      }
+      LV.ci = best; return;
+    }
+  }
+  MS.carve(t, ...last, ...w);
 }
 function growDone() {
   if (!MC.prog || !MV.pts) return;
@@ -3450,19 +3599,28 @@ function toolPos() {
   const s = MV.samples, now = performance.now();
   if (!s.length) return ctl.status.wpos;
   if (s.length < 2) return s[s.length - 1].p;
-  const [a, b] = s.slice(-2), span = Math.min(400, Math.max(30, b.t - a.t)), f = Math.min(1, (now - b.t) / span);
+  const [a, b] = s.slice(-2);
+  if (a.o !== b.o) return b.p; // the work zero changed: jump, don't glide
+  const span = Math.min(400, Math.max(30, b.t - a.t)), f = Math.min(1, (now - b.t) / span);
   return a.p.map((v, i) => v + (b.p[i] - v) * f);
 }
 function frameM() {
   MV.raf = 0;
   if (S.mode !== 'machine' || !mcv.clientWidth || !mcv.width) return;
   const W = mcv.clientWidth, H = mcv.clientHeight, g = mctx;
-  const key = [mcv.width, mcv.height, MC.cam.yaw, MC.cam.el, MC.cam.k, MC.cam.px, MC.cam.py, MC.progName, MC.prog && MC.prog.lines.length, document.documentElement.className, matchMedia('(prefers-color-scheme: dark)').matches].join('|');
+  const key = [mcv.width, mcv.height, MC.cam.yaw, MC.cam.el, MC.cam.k, MC.cam.px, MC.cam.py, MC.progName, MC.prog && MC.prog.lines.length, MC.show, document.documentElement.className, matchMedia('(prefers-color-scheme: dark)').matches].join('|');
   if (key !== MV.key || !MV.base) { MV.key = key; buildBase(); }
   growDone();
+  // cut using the positions the machine actually reported (on the true path), not the smoothed ones
+  if (ctl.connected && MV.samples.length) { const p = MV.samples[MV.samples.length - 1].p; if (!LV.last || p.some((v, i) => v !== LV.last[i])) liveCarve(p); }
   g.clearRect(0, 0, W, H);
-  g.drawImage(MV.base, 0, 0, W, H); g.drawImage(MV.done, 0, 0, W, H);
   const P = projM();
+  if (MC.show === 'material' && liveOK()) {
+    const st = liveStock(), [top, deep] = matCols(st.material), c = MC.cam;
+    MS.draw({ yaw: c.yaw, el: c.el, k: c.k, zx: 1, px: c.px, py: c.py, W, H, center: MV.cam.center, D: MV.cam.D, top, deep, clamps: st.clamps, throttle: 80 });
+    if (MS.K.dirty) kickM();
+  } else MS.hide();
+  g.drawImage(MV.base, 0, 0, W, H); if (MC.show !== 'material') g.drawImage(MV.done, 0, 0, W, H);
   const hp = MC.hm || (MC.hmProbe && MC.busy ? { ...MC.hmProbe.a, nx: MC.hmProbe.nx, ny: MC.hmProbe.ny, z: MC.hmProbe.z } : null);
   if (hp) { const mute = cssv('--mute'); for (let j = 0; j < hp.ny; j++) for (let i = 0; i < hp.nx; i++) { const x = hp.x0 + (hp.x1 - hp.x0) * i / (hp.nx - 1), y = hp.y0 + (hp.y1 - hp.y0) * j / (hp.ny - 1), v = hp.z[j * hp.nx + i]; const [a, c] = P(x, y, v === null ? 0 : v * 20); g.fillStyle = v === null ? mute : '#0f9d8a'; g.beginPath(); g.arc(a, c, 3.5, 0, 7); g.fill(); } }
   if (ctl.connected) {
@@ -3474,8 +3632,8 @@ function frameM() {
   }
 }
 function statusSample() {
-  const p = ctl.status.wpos.slice(), s = MV.samples, now = performance.now(), last = s[s.length - 1];
-  if (last && now - last.t < 15) last.p = p; else s.push({ t: now, p });
+  const p = ctl.status.wpos.slice(), o = ctl.status.mpos.map((v, i) => Math.round((v - p[i]) * 1000)).join(','), s = MV.samples, now = performance.now(), last = s[s.length - 1];
+  if (last && now - last.t < 15) { last.p = p; last.o = o; } else s.push({ t: now, p, o });
   if (s.length > 3) s.shift();
   kickM();
 }
@@ -3488,6 +3646,13 @@ new ResizeObserver(() => { const d = window.devicePixelRatio || 1; mcv.width = M
   mcv.addEventListener('pointerup', () => dr = null);
   mcv.addEventListener('wheel', e => { e.preventDefault(); MC.cam.k *= wheelFactor(e); drawM(); }, { passive: false });
 }
+for (const b of document.querySelectorAll('[data-mshow]')) b.onclick = () => {
+  if (b.dataset.mshow === 'material' && !MS.glOK()) { toast('The material view needs WebGL, which is not available here.'); return; }
+  MC.show = b.dataset.mshow; paintShow(); drawM();
+};
+$('#mReset').onclick = () => { liveReset(); toast('Material reset.'); };
+function paintShow() { for (const b of document.querySelectorAll('[data-mshow]')) b.setAttribute('aria-pressed', String(MC.show === b.dataset.mshow)); $('#mReset').hidden = MC.show !== 'material'; }
+paintShow();
 $('#mFit').onclick = () => { MC.cam.yaw = -0.55; MC.cam.el = 0.85; fitM(); drawM(); };
 $('#mTop').onclick = () => { MC.cam.yaw = 0; MC.cam.el = Math.PI / 2; fitM(); drawM(); };
 
@@ -3521,7 +3686,7 @@ async function clickM(e) {
   else if (t.id === 'mEditUser') editUser();
   else if (d.tab) { MC.tab = d.tab; mrender(); }
   else if (t.id === 'mFromJob') queueFromJob();
-  else if (d.load !== undefined) { MC.qi = +d.load; const q = MC.queue[MC.qi]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes, origin: q.origin }); }
+  else if (d.load !== undefined) { MC.qi = +d.load; loadQ(MC.queue[MC.qi]); }
   else if (t.id === 'mOpen') $('#gfile').click();
   else if (t.id === 'mSaveAs') saveFiles([{ filename: MC.progName.replace(/\.(nc|gcode|ngc|tap|txt|cnc)$/i, '') + saveExtNow(), data: MC.progText }]);
   else if (t.id === 'mEdit' || t.id === 'mEdit2') { MC.editing = !MC.editing; mrender(); }
@@ -3529,7 +3694,7 @@ async function clickM(e) {
   else if (t.id === 'mStart') startProgram(false);
   else if (t.id === 'mCheck') startProgram(true);
   else if (t.id === 'mPause') { if (ctl.job.state === 'paused') ctl.resume(); else ctl.pause(); }
-  else if (t.id === 'mNextFile') { MC.qi = MC.toolChange.next; MC.toolChange = null; const q = MC.queue[MC.qi]; loadProgram(q.text, q.name, { tool: q.tool, rpm: q.rpm, minutes: q.minutes, origin: q.origin }); startProgram(false); }
+  else if (t.id === 'mNextFile') { MC.qi = MC.toolChange.next; MC.toolChange = null; loadQ(MC.queue[MC.qi]); startProgram(false); }
   else if (t.id === 'mClear') { MC.logs = []; paintConsole(); }
   else if (t.id === 'mReset') { ctl.softReset(); mlog('Soft reset sent.', 'info'); }
   else if (t.id === 'mHmProbe') probeHeightMap();
@@ -3579,7 +3744,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keyup', e => { if (KEYJOG[e.key] && jogHold) { jogHold = false; ctl.jogCancel(); } });
 $('#gfile').addEventListener('change', e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const rd = new FileReader(); rd.onload = () => { MC.queue = []; MC.qi = -1; MC.toolChange = null; loadProgram(String(rd.result), f.name); }; rd.readAsText(f);
+  const rd = new FileReader(); rd.onload = () => { MC.queue = []; MC.qi = -1; MC.toolChange = null; liveReset(); loadProgram(String(rd.result), f.name); }; rd.readAsText(f);
 });
 async function editUser() {
   const backup = JSON.parse(JSON.stringify(settings.userCmds));
@@ -3628,6 +3793,7 @@ const GUIDES = {
   material: () => [
     { t: '.cards', h: 'Choose the material', b: 'This sets safe starting speeds. Read the note under the cards: aluminium and acrylic each need extra care.' },
     { t: '#thick', h: 'Measure the thickness', b: `Measure your actual sheet with callipers and type the value. The app adds ${fmt(settings.through, 1)} mm so parts cut cleanly through.` },
+    { t: '.hold', h: 'Holding it down', b: 'The orange blocks show where to put the clamps. <b>Best fit</b> chooses the sides that need the least material. Choose <b>Tape or screws</b> for small or thin parts.' },
     { t: 'table.kv', h: 'How much material you need', b: `Your piece of material must be at least this big. It leaves a ${fmt(border(), 0)} mm border round the part for clamping and for the bit.` }
   ],
   tools: () => [
@@ -3654,7 +3820,7 @@ const GUIDES = {
       { t: null, h: 'Power on and plug in', b: 'Switch on the machine at its power switch (check the emergency stop is released: twist it clockwise). Plug the USB cable from the machine into this computer.<br><br>Leave the <b>router</b> (the motor that holds the bit) switched off for now.', confirm: 'The machine is on and plugged in' },
       { t: '#mPort', h: 'Connect', b: `Choose the port ending in <b>(USB)</b> and press <b>Connect</b>. Close Candle, UGS or gSender first: only one program can use the machine at a time.<br><br>No USB port? Use <b>Simulator</b> to practise.`, done: () => ctl.connected && !!ctl.version, alt: () => ctl.connected ? null : '#mConn' },
       { t: '.note.error [data-cmd="$H"]', h: 'Home the machine', b: 'The machine starts locked (<b>Alarm</b>) until it finds its home switches. Make sure nothing is in the way, then press <b>Home</b>. The bit will move up, then to the back corner.', done: () => !!MC.flags.homed, alt: () => '[data-cmd="$H"]' },
-      { t: null, h: 'Clamp your material', b: `Place your material on the bed.${S.shapes.length ? (() => { const r = stockRect(); return ` It must be at least <b>${fmt(r[2] - r[0], 0)} × ${fmt(r[3] - r[1], 0)} mm</b>.`; })() : ''}<br><br>Clamp it firmly with the T-track clamps. Keep clamps <b>outside</b> the area that will be cut: check the drawing in the middle of the screen.`, confirm: 'The material is clamped' },
+      { t: null, h: 'Clamp your material', b: `Place your material on the bed.${S.shapes.length ? (() => { const r = stockRect(); return ` It must be at least <b>${fmt(r[2] - r[0], 0)} × ${fmt(r[3] - r[1], 0)} mm</b>.`; })() : ''}<br><br>${S.shapes.length && clampPlan().mode === 'none' ? 'Fix it down with double-sided tape, or screws well away from the cuts.' : `Clamp it firmly with the T-track clamps where the <b>orange blocks</b> are in the drawing${S.shapes.length ? ` (${clampText(clampPlan())})` : ''}. Every clamp must be at least ${settings.clampClear} mm from any cut, so the router's collet nut cannot hit it.`}`, confirm: 'The material is clamped' },
       { t: null, h: 'Fit the bit', b: `With the router <b>switched off</b>, fit <b>${esc(curJobTool())}</b>.<ul class="gl"><li>Push the bit into the collet so at least three-quarters of the shank is inside.</li><li>Tighten the collet nut firmly with the two wrenches.</li><li>Never touch the bit while the router is running.</li></ul>`, confirm: 'The bit is fitted and tight' },
       { t: '.jog', open: 'move', h: originMode() === 'center' ? 'Move to the centre of the part' : 'Move to the part corner', b: `Use the arrow buttons to move the bit over ${originMode() === 'center' ? 'the <b>centre of where the part will be</b> (mark it on the material first)' : `the point <b>${fmt(border(), 0)} mm in from the front-left corner</b> of your material`}, just above the surface. Start with <b>10</b> mm steps, then <b>1</b> and <b>0.1</b> as you get close. Raise Z first so the bit cannot hit the clamps.`, confirm: 'The bit is in position' },
       { t: '[data-zero="XY"]', open: 'zero', h: 'Set X and Y zero', b: `Press <b>Zero X and Y here</b>. This tells the machine where the ${originMode() === 'center' ? 'centre' : 'bottom-left corner'} of the part is. Do not change X or Y zero again during this job.`, done: () => !!MC.flags.zeroXY },

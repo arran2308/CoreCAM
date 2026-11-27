@@ -8,6 +8,13 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.7.0] - 2026-11-27
+
+### Added
+- Suggested clamp positions on the material. The app chooses the sides (left and right ends, or front and back edges) that need the least extra material.
+- A choice of hold-down: clamps, or tape/screws in the waste area. The material size is worked out to match.
+- The machine page can show the material being cut away in real time, as well as the wireframe toolpath, with a switch between them and a Reset material button.
+
 ## [0.6.0] - 2026-11-26
 
 ### Changed
