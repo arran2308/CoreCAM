@@ -755,28 +755,41 @@ const CNC = (() => {
       }
       return w;
     }
-    // intersections via x-sweep
-    const order = segs.map((s, i) => i).sort((i, j) => Math.min(segs[i].a[0], segs[i].b[0]) - Math.min(segs[j].a[0], segs[j].b[0]));
-    for (let oi = 0; oi < order.length; oi++) {
-      const s = segs[order[oi]];
-      const sx1 = Math.max(s.a[0], s.b[0]), sy0 = Math.min(s.a[1], s.b[1]), sy1 = Math.max(s.a[1], s.b[1]);
-      for (let oj = oi + 1; oj < order.length; oj++) {
-        const t = segs[order[oj]];
-        if (Math.min(t.a[0], t.b[0]) > sx1) break;
-        if (Math.max(t.a[1], t.b[1]) < sy0 || Math.min(t.a[1], t.b[1]) > sy1) continue;
-        const rx = s.b[0] - s.a[0], ry = s.b[1] - s.a[1], qx = t.b[0] - t.a[0], qy = t.b[1] - t.a[1];
-        const den = rx * qy - ry * qx;
-        if (Math.abs(den) < 1e-14) continue;
-        const wx = t.a[0] - s.a[0], wy = t.a[1] - s.a[1];
-        const u = (wx * qy - wy * qx) / den, v = (wx * ry - wy * rx) / den;
-        const E = 1e-10;
-        if (u < -E || u > 1 + E || v < -E || v > 1 + E) continue;
-        const uEnd = u < E || u > 1 - E, vEnd = v < E || v > 1 - E;
-        if (uEnd && vEnd) continue; // shared/touching endpoints
-        let P;
-        if (uEnd) P = u < 0.5 ? s.a : s.b; else if (vEnd) P = v < 0.5 ? t.a : t.b; else P = [s.a[0] + rx * u, s.a[1] + ry * u];
-        if (!uEnd) s.cuts.push([u, P]);
-        if (!vEnd) t.cuts.push([v, P]);
+    // intersections: segments are binned into a uniform grid and only segments sharing a cell are tested.
+    // Each pair is tested once, in the cell holding the lower-left corner of the overlap of their boxes.
+    let x0 = Infinity, x1 = -Infinity;
+    for (const s of segs) { s.bx0 = Math.min(s.a[0], s.b[0]); s.bx1 = Math.max(s.a[0], s.b[0]); s.by0 = Math.min(s.a[1], s.b[1]); s.by1 = Math.max(s.a[1], s.b[1]); if (s.bx0 < x0) x0 = s.bx0; if (s.bx1 > x1) x1 = s.bx1; }
+    const G = Math.max(1, Math.min(256, Math.ceil(Math.sqrt(segs.length)))), cw = (x1 - x0) / G || 1, ch = (y1 - y0) / G || 1;
+    const cx = x => Math.min(G - 1, Math.max(0, Math.floor((x - x0) / cw))), cy = y => Math.min(G - 1, Math.max(0, Math.floor((y - y0) / ch)));
+    const grid = new Map();
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i], i0 = cx(s.bx0), i1 = cx(s.bx1), j0 = cy(s.by0), j1 = cy(s.by1);
+      for (let gx = i0; gx <= i1; gx++) for (let gy = j0; gy <= j1; gy++) { const k = gy * G + gx; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(i); }
+    }
+    const E = 1e-10;
+    for (const [k, cell] of grid) {
+      const gx = k % G, gy = (k - gx) / G;
+      for (let p = 0; p < cell.length; p++) {
+        const s = segs[cell[p]];
+        for (let q = p + 1; q < cell.length; q++) {
+          const t = segs[cell[q]];
+          if (t.bx0 > s.bx1 || t.bx1 < s.bx0 || t.by0 > s.by1 || t.by1 < s.by0) continue;
+          if (cx(Math.max(s.bx0, t.bx0)) !== gx || cy(Math.max(s.by0, t.by0)) !== gy) continue;
+          // keep the original pair order (by left edge) so cut points are identical to a sweep
+          const [S1, T1] = s.bx0 < t.bx0 || (s.bx0 === t.bx0 && cell[p] < cell[q]) ? [s, t] : [t, s];
+          const rx = S1.b[0] - S1.a[0], ry = S1.b[1] - S1.a[1], qx = T1.b[0] - T1.a[0], qy = T1.b[1] - T1.a[1];
+          const den = rx * qy - ry * qx;
+          if (Math.abs(den) < 1e-14) continue;
+          const wx = T1.a[0] - S1.a[0], wy = T1.a[1] - S1.a[1];
+          const u = (wx * qy - wy * qx) / den, v = (wx * ry - wy * rx) / den;
+          if (u < -E || u > 1 + E || v < -E || v > 1 + E) continue;
+          const uEnd = u < E || u > 1 - E, vEnd = v < E || v > 1 - E;
+          if (uEnd && vEnd) continue; // shared/touching endpoints
+          let P;
+          if (uEnd) P = u < 0.5 ? S1.a : S1.b; else if (vEnd) P = v < 0.5 ? T1.a : T1.b; else P = [S1.a[0] + rx * u, S1.a[1] + ry * u];
+          if (!uEnd) S1.cuts.push([u, P]);
+          if (!vEnd) T1.cuts.push([v, P]);
+        }
       }
     }
     // split and classify
@@ -827,6 +840,11 @@ const CNC = (() => {
   // region = list of loops with outer CCW, holes CW. d>0 grows, d<0 shrinks
   function offsetRegion(region, d, tol = 0.01) {
     if (Math.abs(d) < 1e-9) return region.map(l => l.slice());
+    if (d < 0 && region.length) { // nothing is left once the shrink is more than half the narrowest width of the outline
+      let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity;
+      for (const p of region[0]) { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; if (p[1] < c) c = p[1]; if (p[1] > e) e = p[1]; }
+      if (-d >= Math.min(b - a, e - c) / 2) return [];
+    }
     const raws = region.map(l => rawOffset(l, d, tol)).filter(r => r.length >= 3);
     return unionPositive(raws);
   }
@@ -1653,6 +1671,7 @@ const GRBL = (() => {
         if (!f) return 'error:16';
         const end = this.planEnd();
         const to = [0, 1, 2].map(i => { const k = 'XYZ'[i]; if (!(k in tg)) return end[i]; return mc ? tg[k] : rel ? end[i] + tg[k] : tg[k] + this.wco[i]; });
+        if (this.settings[20] && this.outside(to)) return 'error:15';
         this.push({ to, f, jog: true }); this.state = 'Jog';
         return 'ok';
       }
@@ -1667,8 +1686,8 @@ const GRBL = (() => {
       if (b.to) {
         const from = this.planEnd(), d = [0, 1, 2].map(i => b.to[i] - from[i]), L = Math.hypot(...d);
         b.L = L; b.left = L; b.u = L > 0 ? d.map(v => v / L) : [0, 0, 0];
-        b.nom = Math.min(b.f, this.axisLim(110, b.u)) / 60; // mm/s
-        b.acc = this.axisLim(120, b.u);
+        b.nom = Math.min(b.f, L > 0 ? this.axisLim(110, b.u) : this.settings[110]) / 60; // mm/s
+        b.acc = L > 0 ? this.axisLim(120, b.u) : this.settings[120];
         const prev = this.q.length ? this.q[this.q.length - 1] : this.cur;
         b.vj = 0;
         if (prev && prev.to && prev.L > 0 && L > 0 && !prev.probe && !b.probe && !prev.home && !b.home) {
@@ -1719,12 +1738,21 @@ const GRBL = (() => {
         }
         const b = this.cur;
         if (b.dwell !== undefined) { if (this.hold) break; const u = Math.min(budget, b.dwell / 1000); b.dwell -= u * 1000; budget -= u; if (b.dwell <= 1e-6) this.cur = null; continue; }
+        if (b.left <= 1e-9) { // nothing left to move (e.g. homing when already at home)
+          this.mpos = b.to.slice(); this.cur = null;
+          if (b.home) { this.v = 0; this.homed = true; this.state = 'Idle'; this.say('ok'); }
+          continue;
+        }
         const h = Math.min(H, budget), vExit = this.hold ? 0 : this.exitSpeed(), a = b.acc;
         const target = this.hold ? 0 : Math.min(this.nomOf(b), Math.sqrt(vExit * vExit + 2 * a * b.left));
         this.v = this.v > target ? Math.max(target, this.v - a * h) : Math.min(target, this.v + a * h);
         if (this.hold && this.v <= 0) { this.v = 0; this.state = 'Hold:0'; break; }
         let step = this.v * h;
         if (step <= 0 && b.left > 1e-9) { budget -= h; continue; }
+        if (b.probe && !b.started) { // the plate is already touching: GRBL refuses to probe
+          b.started = true;
+          if (this.mpos[2] < this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]) - 0.01) { this.cur = null; this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:4'); this.say('ok'); break; }
+        }
         if (b.probe) {
           const sfc = this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]);
           const nz = this.mpos[2] + b.u[2] * Math.min(step, b.left);
@@ -1736,13 +1764,19 @@ const GRBL = (() => {
         if (step >= b.left) {
           const used = this.v > 0 ? b.left / this.v : h;
           this.mpos = b.to.slice(); budget -= Math.min(h, used); this.cur = null; this.v = Math.min(this.v, vExit);
-          if (b.home) { this.v = 0; this.state = 'Idle'; this.say('ok'); }
+          if (b.home) { this.v = 0; this.homed = true; this.state = 'Idle'; this.say('ok'); }
           if (b.probe) { this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:5'); this.say('ok'); }
         } else { for (let i = 0; i < 3; i++) this.mpos[i] += b.u[i] * step; b.left -= step; budget -= h; }
+        // hard limit switches ($21): running past the end of an axis stops everything with ALARM:1
+        if (this.settings[21] && this.homed && !b.home && this.outside(this.mpos)) {
+          this.mpos = this.mpos.map((v, i) => Math.min(0, Math.max(-this.settings[130 + i], v)));
+          this.cur = null; this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:1'); break;
+        }
       }
       if (this.cur || this.q.length || this.v > 0) this.busy = (this.busy || 0) + (t0 - Math.max(0, budget));
     }
     get moving() { return /^(Run|Jog|Home|Hold:1)/.test(this.state); }
+    outside(p) { return p.some((v, i) => v > 0.001 || v < -this.settings[130 + i] - 0.001); }
     setSpeed(x) { this.speed = Math.max(0.1, +x || 1); }
     report() {
       const st = this.state, f = Math.round((this.v || 0) * 60);
@@ -1805,6 +1839,19 @@ const nativeBridge = () => { try { return window.webkit && window.webkit.message
 const nativeCall = msg => { const b = nativeBridge(); return b ? Promise.resolve(b.postMessage(msg)) : Promise.reject(new Error('no bridge')); };
 const KEY = 'routerReady.v5';
 let settings = loadSettings();
+// sensible ranges for machine settings: values outside them would break toolpaths or time estimates
+const SET_LIMITS = {
+  bedX: [50, 3000], bedY: [50, 3000], bedZ: [10, 500], maxFeed: [50, 20000], maxPlunge: [10, 5000], rapid: [100, 30000], accel: [1, 2000], jd: [0.001, 1],
+  minRpm: [1000, 60000], maxRpm: [1000, 60000], spinup: [0, 60], safeZ: [1, 50], through: [0, 5], margin: [0, 200], clampClear: [0, 100], clampPad: [0, 60],
+  joinTol: [0, 2], tabCount: [0, 20], tabHeight: [0.2, 20], tabWidth: [1, 50]
+};
+function sanitizeSetting(k, v) {
+  const L = SET_LIMITS[k]; if (!L) return v;
+  v = typeof v === 'string' ? parseFloat(v) : v;
+  if (!Number.isFinite(v)) return null;
+  v = Math.min(L[1], Math.max(L[0], v));
+  return k === 'tabCount' ? Math.round(v) : v;
+}
 function loadSettings() {
   try {
     let raw = null;
@@ -1816,6 +1863,7 @@ function loadSettings() {
       // older versions assumed a 10,000-24,000 rpm router; the 4040-PRO MAX's 710 W router runs 6,500-30,000 on a 1-6 dial
       if (s.minRpm === 10000 && s.maxRpm === 24000) { o.minRpm = DEFAULT_SETTINGS.minRpm; o.maxRpm = DEFAULT_SETTINGS.maxRpm; }
       o.materials = DEFAULT_SETTINGS.materials.map(d => Object.assign({}, d, (s.materials || []).find(x => x.id === d.id) || {}));
+      for (const k in SET_LIMITS) { const v = sanitizeSetting(k, o[k]); o[k] = v === null ? DEFAULT_SETTINGS[k] : v; }
       return o;
     }
   } catch (e) {}
@@ -1908,7 +1956,8 @@ function autoFeeds(t) {
   const stepover = Math.round(t.dia * m.so * 100) / 100;
   return { rpm, feed, plunge, stepdown, stepover, ramp: m.ramp, chip };
 }
-function dialList() { return String(settings.dial || '').split(/[,\s]+/).map(Number).filter(v => v > 0).filter(v => v >= settings.minRpm - 1 && v <= settings.maxRpm + 1).sort((a, b) => a - b); }
+// the router's own dial positions (they do not depend on GRBL's spindle settings)
+function dialList() { return String(settings.dial || '').split(/[,;\s]+/).map(Number).filter(v => v >= 1000 && v <= 100000).sort((a, b) => a - b); }
 // how to set a speed on the router: "dial 5 (about 26,000 rpm)"
 function rpmTxt(rpm, html = true) {
   const n = Math.round(rpm).toLocaleString('en-GB'), d = dialList();
@@ -2041,8 +2090,11 @@ function jobFor(t) {
   };
 }
 const RANK = { engrave: 0, chamfer: 0, pocket: 1, inside: 2, outside: 3 };
+let computeQ = null; // callbacks waiting on the one scheduled calculation (several quick edits share a run)
 function compute(cb) {
-  if (!S.stale && S.results.length) { cb && cb(); return; }
+  if (!S.stale && S.results.length && !computeQ) { cb && cb(); return; }
+  if (computeQ) { if (cb && !computeQ.includes(cb)) computeQ.push(cb); return; }
+  computeQ = cb ? [cb] : [];
   $('#busy').classList.add('on');
   setTimeout(() => {
     try {
@@ -2075,7 +2127,8 @@ function compute(cb) {
       S.stale = false; S.sim = 1; S.err = null; $('#simr').value = 1000; buildSim();
     } catch (e) { S.err = 'Toolpath calculation failed: ' + e.message; S.results = []; console.error(e); }
     $('#busy').classList.remove('on');
-    cb && cb();
+    const q = computeQ; computeQ = null;
+    q.forEach(f => f());
   }, 30);
 }
 function invalidate() { S.stale = true; }
@@ -2186,7 +2239,11 @@ const PANELS = [
     if (!S.shapes.length) {
       h += `<div class="drop" id="drop"><svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><path d="M10 4h17l9 9v27H10z" fill="var(--panel)" stroke="var(--mute)" stroke-width="2"/><path d="M27 4v9h9" fill="none" stroke="var(--mute)" stroke-width="2"/><path d="M23 19v13m-6-6 6 6 6-6" fill="none" stroke="var(--cob)" stroke-width="2.5" stroke-linecap="round"/></svg>
       <p>Drop a .dxf file here, or</p><button class="btn" type="button" id="pick">Choose file</button><br><button class="link" type="button" id="sample">Load a sample part</button></div>`;
-      if (S.doc) h += `<div style="height:14px"></div>` + note('error', 'No machinable geometry was found. Check that the drawing is 2D and text has been converted to outlines.');
+      if (S.doc) {
+        const sk = Object.entries(S.skipped || {}), txt = sk.some(([k]) => /TEXT/.test(k));
+        h += `<div style="height:14px"></div>` + note('error', txt ? 'This drawing only has text in it. Convert the text to outlines (curves) in your CAD program, then export the DXF again.' : 'No machinable geometry was found. Check that the drawing is 2D and text has been converted to outlines.');
+        if (sk.length) h += note('info', `Found but not used: ${esc(sk.map(([k, v]) => v + ' × ' + k).join(', '))}.`);
+      }
       return h;
     }
     const [w, hh] = S.size, nc = S.shapes.filter(s => s.closed).length, no = S.shapes.length - nc;
@@ -2276,7 +2333,12 @@ const PANELS = [
     const multi = S.results.length > 1;
     let h = `<div class="kick">Step 5 of 5</div><h2>Preview</h2><p class="lead">Press <b>Play</b> under the view and watch every cut. If it looks right, run it on the machine.</p>`;
     if (S.err) return h + note('error', esc(S.err));
-    if (!S.results.length) return h + note('info', 'Calculating…');
+    const block = problems().filter(x => x[0] === 'error');
+    if (block.length) {
+      const stepOf = k => k === 'ops' ? 3 : ['thick', 'bed', 'z'].includes(k) ? 1 : 2;
+      h += block.map(([, t, k]) => note('error', `${esc(t)} <button type="button" class="link" data-go="${stepOf(k)}" style="min-height:0;padding:0">Fix in ${STEPS[stepOf(k)]}</button>`)).join('');
+    }
+    if (!S.results.length) return h + (block.length ? '' : note('info', 'Calculating…'));
     h += timeBlock();
     for (const w of S.warnings) h += note(w.level === 'error' ? 'error' : w.level, esc(w.text));
     for (const t of S.skippedTools || []) h += note('warn', `${tLabel(t)} has nothing it can cut, so it has no file.`);
@@ -2924,6 +2986,7 @@ panel.addEventListener('click', e => {
   if (row && !e.target.closest('select,input,label,button')) { const g = cutGroups()[+row.dataset.grp]; S.sel = g.ids[0]; rerender(); return; }
   const t = e.target.closest('button'); if (!t) return;
   const d = t.dataset, tool = curTool();
+  if (d.go !== undefined) { go(+d.go); return; }
   if (t.id === 'pick') $('#file').click();
   else if (t.id === 'sample') loadText(SAMPLE, 'bracket-sample.dxf');
   else if (d.unit) { S.unit = d.unit; rebuildShapes(); invalidate(); fitView(); rerender(); }
@@ -3102,7 +3165,19 @@ $('#closeSettings').onclick = () => { const d = $('#settings'); d.close ? d.clos
 $('#settings').addEventListener('close', () => { if (typeof setGuide === 'function' && !!settings.guideOn !== $('#guideBtn').classList.contains('on')) setGuide(!!settings.guideOn); invalidate(); if (S.doc && S.shapes.length) rebuildShapes(true); fitView(); render(); if (S.step >= 4) compute(render); });
 $('#setBody').addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.set) { const k = t.dataset.set; settings[k] = t.type === 'checkbox' ? t.checked : t.type === 'text' ? t.value : (parseFloat(t.value) >= 0 ? parseFloat(t.value) : settings[k]); }
+  if (t.dataset.set) {
+    const k = t.dataset.set;
+    if (t.type === 'checkbox') settings[k] = t.checked;
+    else if (t.type === 'text') settings[k] = t.value;
+    else {
+      const raw = parseFloat(t.value), v = sanitizeSetting(k, raw);
+      if (v === null) { t.value = settings[k]; toast('Enter a number.'); return; }
+      if (v !== raw) { const L = SET_LIMITS[k]; toast(`Must be between ${L[0]} and ${L[1]}. Set to ${v}.`); t.value = v; }
+      settings[k] = v;
+      if (k === 'minRpm' && settings.maxRpm < v) settings.maxRpm = v;
+      if (k === 'maxRpm' && settings.minRpm > v) settings.minRpm = v;
+    }
+  }
   if (t.dataset.mt) { const v = parseFloat(t.value); if (v > 0) settings.materials[+t.dataset.mt][t.dataset.k] = v; }
   saveSettings();
 });
@@ -3125,6 +3200,9 @@ const mst = () => ctl.status.state || 'Disconnected';
 const isIdle = () => /^(Idle)/.test(mst());
 const running = () => ctl.job && (ctl.job.state === 'running' || ctl.job.state === 'paused');
 const canMove = () => ctl.connected && (isIdle() || mst() === 'Jog') && !running() && !MC.busy;
+// zeroing, probing and G-code need the machine standing still (GRBL rejects them while jogging)
+const canAct = () => ctl.connected && isIdle() && !running() && !MC.busy;
+const notStill = () => { if (canAct()) return false; toast(mst() === 'Jog' ? 'Wait until the machine has stopped moving.' : 'The machine is busy.'); return true; };
 const STCOL = { Idle: '#17914a', Run: '#1240e0', Jog: '#7c3aed', Home: '#7c3aed', Hold: '#d98a00', Door: '#d98a00', Alarm: '#d42020', Check: '#0f9d8a', Sleep: '#596173', Connecting: '#596173', Disconnected: '#596173' };
 const stColor = s => STCOL[(s || '').split(':')[0]] || '#596173';
 function mlog(text, kind = 'rx') { MC.logs.push({ text, kind, t: Date.now() }); if (MC.logs.length > 600) MC.logs.splice(0, MC.logs.length - 600); if (MC.tab === 'console') paintConsole(); }
@@ -3134,7 +3212,7 @@ ctl.on('console', (l, k) => mlog(l, k));
 ctl.on('sent', (l, src) => mlog('> ' + l, 'tx'));
 ctl.on('status', (st, prev) => { statusSample(); paintStatus(); if (prev !== st.state) mrender(); });
 ctl.on('welcome', () => mrender());
-ctl.on('alarm', n => { mrender(); });
+ctl.on('alarm', n => { if ((n === 1 || n === 3) && MC.flags) MC.flags.homed = false; mrender(); });
 ctl.on('progress', () => { paintProgress(); kickM(); });
 ctl.on('disconnect', ({ reason, wasRunning }) => { MC.busy = false; mrender(); if (reason !== 'user') toast(wasRunning ? 'Connection lost during a job. Check the machine before doing anything else.' : 'Machine disconnected.'); });
 ctl.on('job', j => {
@@ -3177,10 +3255,22 @@ async function disconnect() { if (running() && !(await modal('Disconnect while r
 const send = (line, quiet) => ctl.cmd(line).catch(e => { if (!quiet) toast(e.message); throw e; });
 async function sendBlock(text) { for (const l of String(text).split(/\n/)) { const s = l.trim(); if (s) await send(s); } }
 const zero = axes => send(`G10 L20 P1 ${axes.map(a => a + '0').join(' ')}`).then(() => toast(`Zero set: ${axes.join('')}`)).catch(() => {});
-function jog(dx, dy, dz) {
+// Jog by a relative amount. Once the machine is homed its travel is known, so the move is shortened to stop
+// at the end of an axis instead of driving into the end stop (a hard-limit alarm, or a crash without switches).
+function jog(dx, dy, dz, hold) {
   if (!canMove()) return;
-  const f = dz && !dx && !dy ? settings.jogZ : settings.jogXY;
-  const words = [dx && 'X' + dx, dy && 'Y' + dy, dz && 'Z' + dz].filter(Boolean).join(' ');
+  let d = [dx, dy, dz];
+  if (MC.flags && MC.flags.homed) {
+    const base = mst() === 'Jog' && MC.jogEnd ? MC.jogEnd : ctl.status.mpos;
+    const max = [0, 1, 2].map(i => +MC.settingsRead[130 + i] || [settings.bedX, settings.bedY, settings.bedZ][i]);
+    let clipped = false;
+    d = d.map((v, i) => { if (!v) return 0; const want = base[i] + v, t = Math.min(0, Math.max(-max[i], want)); if (Math.abs(t - want) > 1e-6) clipped = true; return t - base[i]; });
+    if (d.every(v => Math.abs(v) < 0.005)) { if (clipped) toast('Already at the end of travel in that direction.'); return; }
+    if (clipped && !hold) toast('Shortened to stop at the end of travel.');
+    MC.jogEnd = base.map((v, i) => v + d[i]);
+  }
+  const f = d[2] && !d[0] && !d[1] ? settings.jogZ : settings.jogXY;
+  const words = d.map((v, i) => Math.abs(v) >= 0.0005 ? 'XYZ'[i] + +v.toFixed(3) : '').filter(Boolean).join(' ');
   ctl.cmd(`$J=G91 G21 ${words} F${f}`).catch(e => toast(e.message));
 }
 function jogStart(dir) {
@@ -3188,7 +3278,7 @@ function jogStart(dir) {
   jog(dir[0] * big, dir[1] * big, dir[2] * big);
 }
 async function probeZ() {
-  if (!canMove()) return;
+  if (notStill()) return;
   const ok = await modal('Probe Z', `<p>Place the touch plate (${fmt(settings.plateT, 2)} mm thick) on top of the stock, under the bit, and attach the clip to the bit.</p><p>The bit will move down up to ${settings.probeTravel} mm at ${settings.probeFeed} mm/min until it touches the plate.</p>`, [['Cancel'], ['Probe now', 'primary']]);
   if (ok !== 1) return;
   MC.busy = true; mrender();
@@ -3230,15 +3320,27 @@ function progLines() {
   if (MC.hm && MC.hmUse) lines = GRBL.applyHeightMap(lines, MC.hm);
   return lines;
 }
+// Would the program run past the end of an axis from the current zero? Only known once homed.
+function travelProblems() {
+  if (!MC.flags || !MC.flags.homed || !MC.prog) return [];
+  const st = ctl.status, wco = st.mpos.map((v, i) => v - st.wpos[i]), b = MC.prog.bounds, out = [];
+  const max = [0, 1, 2].map(i => +MC.settingsRead[130 + i] || [settings.bedX, settings.bedY, settings.bedZ][i]);
+  for (let i = 0; i < 3; i++) {
+    const lo = b[i] + wco[i], hi = b[i + 3] + wco[i], ax = 'XYZ'[i];
+    if (hi > 0.5) out.push(i === 2 ? `Z would go ${fmt(hi, 1)} mm above the top of its travel` : `${ax} would run ${fmt(hi, 1)} mm past the end of its travel`);
+    if (lo < -max[i] - 0.5) out.push(i === 2 ? `Z would go ${fmt(-max[i] - lo, 1)} mm below the bottom of its travel` : `${ax} would run ${fmt(-max[i] - lo, 1)} mm past the end of its travel`);
+  }
+  return out;
+}
 async function startProgram(check) {
   if (!MC.prog || !ctl.connected) return;
   if (!check) {
-    const m = MC.progMeta || {};
-    const ok = await modal('Start job?', `<p><b>${esc(MC.progName)}</b> · ${MC.prog.lines.length} lines · about ${fmtT(m.minutes || 0)}</p><ul class="mlist">
+    const m = MC.progMeta || {}, tp = travelProblems();
+    const ok = await modal(tp.length ? 'This job does not fit from here' : 'Start job?', `${tp.length ? `<div class="note error">${ICON.error}<div><b>From the current zero, the job runs off the machine:</b><br>${tp.map(esc).join('<br>')}.<br>The machine would hit its end stops. Move the material or zero further in, then try again.</div></div>` : ''}<p><b>${esc(MC.progName)}</b> · ${MC.prog.lines.length} lines · about ${fmtT(m.minutes || 0)}</p><ul class="mlist">
       ${m.tool ? `<li>Tool fitted: <b>${esc(m.tool)}</b></li>` : '<li>The right tool is fitted and tight</li>'}
       <li>X/Y zero at the ${m.origin ? esc(m.origin) : 'origin of the drawing'}, Z zero on the top surface</li>
       ${settings.spindleControl ? '' : `<li>Router switched on${m.rpm ? ` at ${rpmTxt(m.rpm)}` : ''}</li>`}
-      <li>Clamps clear of the toolpath, extraction on, guard closed</li>${MC.hm && MC.hmUse ? '<li>Height map compensation is <b>on</b></li>' : ''}</ul><p class="hint">Your hand should be near the emergency stop for the first moves.</p>`, [['Cancel'], ['Start', 'primary']]);
+      <li>Clamps clear of the toolpath, extraction on, guard closed</li>${MC.hm && MC.hmUse ? '<li>Height map compensation is <b>on</b></li>' : ''}</ul><p class="hint">Your hand should be near the emergency stop for the first moves.</p>`, tp.length ? [['Cancel', 'primary'], ['Start anyway', 'danger']] : [['Cancel'], ['Start', 'primary']]);
     if (ok !== 1) return;
   }
   try {
@@ -3308,7 +3410,7 @@ function useGrblForEstimates() {
   if (r[11]) { settings.jd = r[11]; upd.push('junction deviation ' + settings.jd); }
   if (r[130] && r[131]) { settings.bedX = r[130]; settings.bedY = r[131]; upd.push(`travel ${r[130]} × ${r[131]}`); }
   if (r[132]) settings.bedZ = r[132];
-  if (r[30]) { settings.maxRpm = Math.min(settings.maxRpm, r[30]) || settings.maxRpm; }
+  if (r[30] && settings.spindleControl) settings.maxRpm = Math.min(settings.maxRpm, r[30]) || settings.maxRpm; // a hand-set router keeps its own dial
   saveSettings(); invalidate();
   toast(upd.length ? 'Updated ' + upd.join(', ') + '.' : 'Read the settings first.');
 }
@@ -3339,7 +3441,7 @@ function mrender() {
     ${conn && simOn() ? `<div class="simsp" role="group" aria-label="Simulator speed"><span>Speed</span>${[1, 2, 5, 10, 20].map(v => `<button type="button" class="${MC.simSpeed === v ? 'on' : ''}" data-simspeed="${v}" aria-pressed="${MC.simSpeed === v}" title="${v === 1 ? 'Real time' : v + ' times faster than the real machine'}">${v}×</button>`).join('')}</div>` : ''}
     <div class="mdro" aria-label="Position (work coordinates)">${['X', 'Y', 'Z'].map((a, i) => `<div class="dro"><span class="ax">${a}</span><span class="wv" id="mW${a}">${mfmt(s.wpos[i] || 0)}</span><span class="mv" id="mM${a}" title="Machine coordinate">${mfmt(s.mpos[i] || 0)}</span></div>`).join('')}</div>`;
   $('#mStop').disabled = !conn;
-  const dis = canMove() ? '' : 'disabled';
+  const dis = canMove() ? '' : 'disabled', act = canAct() ? '' : 'disabled';
   const sec = (k, title, sub, body) => `<details class="msec" data-sec="${k}" ${(run && (k === 'move' || k === 'zero') ? false : (MC.open[k] ?? (k === 'ovr' && run))) ? 'open' : ''}><summary><b>${title}</b>${sub ? `<span class="sv">${sub}</span>` : ''}</summary><div class="msecb">${body}</div></details>`;
   let h = '';
   if (!conn) {
@@ -3356,20 +3458,20 @@ function mrender() {
     const move = `<div class="jog"><div class="pad">${[[-1, 1], [0, 1], [1, 1], [-1, 0], null, [1, 0], [-1, -1], [0, -1], [1, -1]].map(d => d ? `<button type="button" data-jog="${d[0]},${d[1]},0" ${dis} aria-label="Jog ${d[0] ? (d[0] > 0 ? 'X+' : 'X−') : ''}${d[1] ? (d[1] > 0 ? 'Y+' : 'Y−') : ''}">${{ '-1,1': '↖', '0,1': 'Y+', '1,1': '↗', '-1,0': 'X−', '1,0': 'X+', '-1,-1': '↙', '0,-1': 'Y−', '1,-1': '↘' }[d.join(',')]}</button>` : `<button type="button" id="mJogStop" aria-label="Stop jog">■</button>`).join('')}</div>
         <div class="zcol"><button type="button" data-jog="0,0,1" ${dis}>Z+</button><button type="button" data-jog="0,0,-1" ${dis}>Z−</button></div></div>
       <div class="mlab">Step size (mm)</div><div class="pills seg">${[0.01, 0.1, 1, 10, 50, 'cont'].map(v => `<button type="button" class="pill ${MC.step === v ? 'on' : ''}" data-step="${v}" ${v === 'cont' ? 'title="Moves while the button is held down"' : ''}>${v === 'cont' ? 'Hold' : v}</button>`).join('')}</div>
-      <div class="mgrid2"><button type="button" class="btn ghost sm" data-block="G90 G0 Z5&#10;G0 X0 Y0" ${dis}>Go to X0 Y0</button><button type="button" class="btn ghost sm" data-block="G90 G0 Z5" ${dis}>Raise to Z 5</button></div>
+      <div class="mgrid2"><button type="button" class="btn ghost sm" data-block="G90 G0 Z5&#10;G0 X0 Y0" ${act}>Go to X0 Y0</button><button type="button" class="btn ghost sm" data-block="G90 G0 Z5" ${act}>Raise to Z 5</button></div>
       <details class="mmore" data-sec="jogm" ${MC.open.jogm ? 'open' : ''}><summary>Jog speed and keyboard</summary><div class="mgrid2"><label class="mini">XY speed<div class="num"><input id="mJogXY" type="number" value="${settings.jogXY}"><span>mm/min</span></div></label><label class="mini">Z speed<div class="num"><input id="mJogZ" type="number" value="${settings.jogZ}"><span>mm/min</span></div></label></div>
       <label class="minichk" style="margin-top:8px"><input type="checkbox" id="mKbd" ${MC.kbd ? 'checked' : ''}> Jog with the keyboard (arrows, Page Up/Down)</label></details>`;
-    const zeroB = `<button type="button" class="btn" data-zero="XY" ${dis} style="width:100%">Zero X and Y here</button>
-      <button type="button" class="btn ghost" id="mProbe" style="width:100%;margin-top:6px" ${dis}>Probe Z with touch plate</button>
-      <div class="mgrid3">${['X', 'Y', 'Z'].map(a => `<button type="button" class="btn ghost sm" data-zero="${a}" ${dis}>Zero ${a}</button>`).join('')}</div>
+    const zeroB = `<button type="button" class="btn" data-zero="XY" ${act} style="width:100%">Zero X and Y here</button>
+      <button type="button" class="btn ghost" id="mProbe" style="width:100%;margin-top:6px" ${act}>Probe Z with touch plate</button>
+      <div class="mgrid3">${['X', 'Y', 'Z'].map(a => `<button type="button" class="btn ghost sm" data-zero="${a}" ${act}>Zero ${a}</button>`).join('')}</div>
       <details class="mmore" data-sec="zerom" ${MC.open.zerom ? 'open' : ''}><summary>Probe settings and zero all</summary><div class="mgrid2"><label class="mini">Plate thickness<div class="num"><input id="mPlate" type="number" step="0.01" value="${settings.plateT}"><span>mm</span></div></label><label class="mini">Probe speed<div class="num"><input id="mPFeed" type="number" value="${settings.probeFeed}"><span>mm/min</span></div></label></div>
-      <button type="button" class="btn ghost sm" data-zero="XYZ" ${dis} style="width:100%;margin-top:8px">Zero X, Y and Z here</button></details>`;
+      <button type="button" class="btn ghost sm" data-zero="XYZ" ${act} style="width:100%;margin-top:8px">Zero X, Y and Z here</button></details>`;
     const spin = settings.spindleControl ? `<div class="mrow"><div class="num" style="flex:1"><input id="mRpm" type="number" value="${MC.rpm || settings.maxRpm}"><span>rpm</span></div><button type="button" class="btn sm" id="mSpinOn" ${dis}>On</button><button type="button" class="btn ghost sm" data-cmd="M5">Off</button></div>` : `<p class="hint" style="margin:0 0 10px">The ${esc(settings.machine)} uses a trim router: switch it on and set its dial by hand.</p>`;
     const ovr = `${spin}<div class="ovr"><span>Feed</span><b id="mOvF">${ov[0]}%</b><div>${[['−10', 0x92], ['−1', 0x94], ['100', 0x90], ['+1', 0x93], ['+10', 0x91]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}">${l}</button>`).join('')}</div></div>
       <div class="ovr"><span>Rapid</span><b id="mOvR">${ov[1]}%</b><div>${[['25', 0x97], ['50', 0x96], ['100', 0x95]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}">${l}</button>`).join('')}</div></div>
       ${settings.spindleControl ? `<div class="ovr"><span>Spindle</span><b id="mOvS">${ov[2]}%</b><div>${[['−10', 0x9b], ['100', 0x99], ['+10', 0x9a]].map(([l, c]) => `<button type="button" class="btn ghost xs" data-rt="${c}">${l}</button>`).join('')}</div></div>` : ''}
       <div class="live" id="mLive">F ${s.fs[0] || 0} mm/min · S ${s.fs[1] || 0}${s.pn ? ' · Pins ' + esc(s.pn) : ''}</div>`;
-    const user = `<div class="mgrid2">${settings.userCmds.map((u, i) => `<button type="button" class="btn ghost sm" data-user="${i}" ${!run ? '' : 'disabled'} title="${esc(u[1])}">${esc(u[0])}</button>`).join('')}</div><button type="button" class="link" id="mEditUser" style="min-height:0;padding:6px 0 0">Edit buttons</button>`;
+    const user = `<div class="mgrid2">${settings.userCmds.map((u, i) => `<button type="button" class="btn ghost sm" data-user="${i}" ${act} title="${esc(u[1])}">${esc(u[0])}</button>`).join('')}</div><button type="button" class="link" id="mEditUser" style="min-height:0;padding:6px 0 0">Edit buttons</button>`;
     const ovSub = (ov[0] !== 100 || ov[1] !== 100 || ov[2] !== 100) ? `feed ${ov[0]}% · rapid ${ov[1]}%` : '';
     const parts = [sec('move', 'Move', run ? 'locked while running' : `step ${MC.step === 'cont' ? 'hold' : MC.step + ' mm'}`, move), sec('zero', 'Set zero', '', zeroB), sec('ovr', 'Router and speed', ovSub, ovr), sec('user', 'Quick commands', '', user)];
     if (run) parts.unshift(parts.splice(2, 1)[0]);
@@ -3397,7 +3499,7 @@ function programTab() {
   if (MC.toolChange) {
     const n = MC.queue[MC.toolChange.next], st = MC.toolChange.steps;
     h += `<div class="mcard tc"><div class="mhead"><b>Tool change for file ${MC.toolChange.next + 1} of ${MC.queue.length}</b></div><ol class="tcl">
-      <li><button type="button" class="btn ghost sm" data-block="G90 G0 Z30&#10;G0 X0 Y0" ${canMove() ? '' : 'disabled'}>Raise Z and move to X0 Y0</button></li>
+      <li><button type="button" class="btn ghost sm" data-block="G90 G0 Z30&#10;G0 X0 Y0" ${canAct() ? '' : 'disabled'}>Raise Z and move to X0 Y0</button></li>
       <li><label class="minichk"><input type="checkbox" data-tc="tool" ${st.tool ? 'checked' : ''}> Router off. Fit <b>${esc(n.tool)}</b> and tighten the collet.</label></li>
       <li>Set Z zero on the stock top: <button type="button" class="btn ghost sm" id="mProbe2" ${canMove() ? '' : 'disabled'}>Probe Z</button> or jog down and <button type="button" class="btn ghost sm" data-zero="Z" ${canMove() ? '' : 'disabled'}>Zero Z</button>. <b>Do not zero X or Y.</b></li>
       <li><label class="minichk"><input type="checkbox" data-tc="z" ${st.z ? 'checked' : ''}> Z zero is set for the new tool${settings.spindleControl ? '' : ` and the router is on at ${n.rpm ? rpmTxt(n.rpm, false) : 'the right speed'}`}.</label></li></ol>
@@ -3420,6 +3522,7 @@ function programTab() {
     <button type="button" class="btn ghost" id="mCheck" ${conn && isIdle() && !run ? '' : 'disabled'} title="Run the file in GRBL check mode: nothing moves, errors are reported">Check</button></div>`;
   if (!conn) h += `<p class="hint">Connect to a machine or the simulator to run this file.</p>`;
   else if (/^Alarm/.test(mst())) h += `<p class="hint">Clear the alarm (Home or Unlock) before starting.</p>`;
+  if (ctl.job && ctl.job.state === 'stopped' && isIdle() && ctl.status.wpos[2] < 0) h += `<div class="note warn">${ICON.warn}<div>The bit is still down in the material. <button type="button" class="link" data-block="G91 G0 Z${Math.ceil(-ctl.status.wpos[2] + 5)}&#10;G90" style="min-height:0;padding:0">Raise it ${Math.ceil(-ctl.status.wpos[2] + 5)} mm</button> before you move or touch it.</div></div>`;
   return h + fileBtns;
 }
 function hmTab() {
@@ -3677,7 +3780,7 @@ const ML = $('#mleft'), MR = $('#mright');
 let jogHold = false;
 function jogDown(btn) {
   const d = btn.dataset.jog.split(',').map(Number);
-  if (MC.step === 'cont') { if (!canMove()) return; jogHold = true; const big = 1000, f = d[2] && !d[0] && !d[1] ? settings.jogZ : settings.jogXY; ctl.cmd(`$J=G91 G21 ${[d[0] && 'X' + d[0] * big, d[1] && 'Y' + d[1] * big, d[2] && 'Z' + d[2] * big].filter(Boolean).join(' ')} F${f}`).catch(() => {}); }
+  if (MC.step === 'cont') { if (!canMove()) return; jogHold = true; jog(d[0] * 1000, d[1] * 1000, d[2] * 1000, true); }
   else jog(d[0] * MC.step, d[1] * MC.step, d[2] * MC.step);
 }
 ML.addEventListener('pointerdown', e => { const b = e.target.closest('[data-jog]'); if (b && !b.disabled) { e.preventDefault(); jogDown(b); } });
@@ -3690,14 +3793,14 @@ async function clickM(e) {
   else if (t.id === 'mRefresh') listPorts();
   else if (d.simspeed) { MC.simSpeed = +d.simspeed; if (simOn()) MC.transport.setSpeed(MC.simSpeed); mrender(); }
   else if (d.cmd) send(d.cmd).catch(() => {});
-  else if (d.block) sendBlock(d.block.replace(/&#10;/g, '\n')).catch(() => {});
-  else if (d.zero) zero(d.zero.split(''));
+  else if (d.block) !notStill() && sendBlock(d.block.replace(/&#10;/g, '\n')).catch(() => {});
+  else if (d.zero) !notStill() && zero(d.zero.split(''));
   else if (d.step) { MC.step = d.step === 'cont' ? 'cont' : +d.step; mrender(); }
   else if (t.id === 'mJogStop') ctl.jogCancel();
   else if (t.id === 'mProbe' || t.id === 'mProbe2') probeZ();
   else if (t.id === 'mSpinOn') send(`M3 S${Math.round(+$('#mRpm').value || settings.maxRpm)}`).catch(() => {});
   else if (d.rt) ctl.rt(+d.rt);
-  else if (d.user !== undefined) sendBlock(settings.userCmds[+d.user][1]).catch(() => {});
+  else if (d.user !== undefined) !notStill() && sendBlock(settings.userCmds[+d.user][1]).catch(() => {});
   else if (t.id === 'mEditUser') editUser();
   else if (d.tab) { MC.tab = d.tab; mrender(); }
   else if (t.id === 'mFromJob') queueFromJob();
@@ -3753,7 +3856,7 @@ document.addEventListener('keydown', e => {
   if (S.mode !== 'machine' || !MC.kbd || !KEYJOG[e.key] || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.querySelector('.modal')) return;
   e.preventDefault(); if (e.repeat) return;
   const d = KEYJOG[e.key];
-  if (MC.step === 'cont') { if (!canMove()) return; jogHold = true; const f = d[2] ? settings.jogZ : settings.jogXY; ctl.cmd(`$J=G91 G21 ${[d[0] && 'X' + d[0] * 1000, d[1] && 'Y' + d[1] * 1000, d[2] && 'Z' + d[2] * 1000].filter(Boolean).join(' ')} F${f}`).catch(() => {}); }
+  if (MC.step === 'cont') { if (!canMove()) return; jogHold = true; jog(d[0] * 1000, d[1] * 1000, d[2] * 1000, true); }
   else jog(d[0] * MC.step, d[1] * MC.step, d[2] * MC.step);
 });
 document.addEventListener('keyup', e => { if (KEYJOG[e.key] && jogHold) { jogHold = false; ctl.jogCancel(); } });

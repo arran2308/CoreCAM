@@ -8,6 +8,19 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [1.0.0] - 2026-12-02
+
+Router Ready 1.0. Released as Mac build 10, and as version 1.0.0 on Windows.
+
+### Added
+- A check, before a job runs, that it fits within the machine's travel from the current zero ("This job does not fit from here"), with what to do about it.
+- Jogging stops at the end of travel instead of hitting the end stops.
+- Safety checks before moving: the bit is still in the material, the machine is busy, or it is still moving.
+- Machine settings are checked and kept within safe limits.
+
+### Changed
+- The Windows version number was reset from 1.9.0 to 1.0.0.
+
 ## [0.8.0] - 2026-12-02
 
 The first Windows version. It was released as **Router Ready 1.9.0** before the version numbers were reset to 1.0.
