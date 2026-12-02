@@ -8,6 +8,15 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [0.8.0] - 2026-12-02
+
+The first Windows version. It was released as **Router Ready 1.9.0** before the version numbers were reset to 1.0.
+
+### Added
+- A Windows app. A small launcher serves the page on `127.0.0.1` and opens it in an Edge (or Chrome) app window, then quits when no window is left open.
+- An MSI installer for deployment with Group Policy, with deployment notes.
+- Proper Save dialogs in Edge and Chrome: a file picker for one file, or a folder picker for several.
+
 ## [0.7.0] - 2026-11-27
 
 ### Added

@@ -1,0 +1,90 @@
+ROUTER READY 1.9.0 FOR WINDOWS
+==============================
+
+What is in this folder
+----------------------
+  RouterReady-1.9.0-x64.msi   The installer to deploy with Group Policy (64-bit Windows 10 and 11).
+  RouterReady.exe             The same program, unpacked. Double-click it to try Router Ready on one PC
+                              without installing anything.
+  source\                     The launcher source code and the script that builds the MSI.
+
+What the installer does
+-----------------------
+  * Installs for all users into  C:\Program Files\Router Ready\
+      RouterReady.exe            the app
+      Router Ready Manual.pdf    the instruction manual
+  * Adds Start menu shortcuts "Router Ready" and "Router Ready Manual", and a "Router Ready" shortcut
+    on the Public desktop (leave it out with  DESKTOP_SHORTCUT=0 , see below).
+  * Needs no administrator rights to run, starts no services, and changes no firewall settings.
+  * Product name "Router Ready", version 1.9.0.
+      Upgrade code   {56A99796-517B-5A41-8E3A-EC6B7F2CE96A}   (the same for every future version)
+      Product code   {D92C02C2-A2D3-5BD9-B660-1E4AA42424EC}   (this version only)
+    A later version installed over this one removes it first (a major upgrade).
+
+How the app runs
+----------------
+RouterReady.exe opens the app in a Microsoft Edge window of its own, with no address bar. It runs
+the page from a small web server on this PC only, at http://127.0.0.1:47811. Edge is used because
+it is the only part of Windows that can talk to the router's USB serial port from a web page.
+Google Chrome is used if Edge is missing. The server answers only this PC (127.0.0.1), and it stops
+about 3 minutes after the last Router Ready window is closed. Each user's settings are kept in their
+own Edge profile.
+
+Deploying with Group Policy
+---------------------------
+ 1. Copy RouterReady-1.9.0-x64.msi to a network share that the workshop computers can read,
+    for example  \\server\software\RouterReady\RouterReady-1.9.0-x64.msi
+    (Domain Computers need Read access to both the share and the folder.)
+ 2. In Group Policy Management, create a GPO and link it to the OU that holds the workshop PCs.
+ 3. Edit the GPO:
+      Computer Configuration > Policies > Software Settings > Software installation
+      > New > Package...  Enter the full UNC path (not a mapped drive letter), then choose Assigned.
+ 4. Restart the PCs. The software installs at startup, before anyone signs in. Some PCs need two
+    restarts. Setting this policy helps:
+      Computer Configuration > Policies > Administrative Templates > System > Logon >
+      "Always wait for the network at computer startup and logon" = Enabled
+
+Updating to a later version
+---------------------------
+Add the new MSI to the same GPO, open its Properties > Upgrades tab, and add the old package with
+"Uninstall the existing package, then install the upgrade package" (or rely on the built-in major
+upgrade; both work). Restart the PCs.
+
+Installing by hand or with other tools (Intune, SCCM, PDQ, a script)
+--------------------------------------------------------------------
+  Install silently:        msiexec /i RouterReady-1.9.0-x64.msi /qn
+  Without the desktop icon: msiexec /i RouterReady-1.9.0-x64.msi /qn DESKTOP_SHORTCUT=0
+  With a log file:         msiexec /i RouterReady-1.9.0-x64.msi /qn /l*v "%TEMP%\RouterReady-install.log"
+  Uninstall:               msiexec /x {D92C02C2-A2D3-5BD9-B660-1E4AA42424EC} /qn
+  Detection rule:          the product code above, or the file
+                           C:\Program Files\Router Ready\RouterReady.exe  (file version 1.9.0.0)
+
+Please test on one PC first
+---------------------------
+This installer was built and checked on Linux, not on a Windows PC. Install it on one workshop PC
+with the log command above before deploying it widely. If it fails, the log file says why.
+
+Things IT may need to allow
+---------------------------
+1. USB driver. The 4040-PRO MAX controller usually shows in Device Manager as
+   "USB-SERIAL CH340 (COMx)". Windows Update normally installs this driver automatically. If
+   Windows Update is blocked, deploy the WCH CH340/CH341 driver.
+
+2. Edge policies. Only needed if your Edge policies block serial ports or local web addresses.
+   Allow the address  http://127.0.0.1:47811  in:
+     SerialAskForUrls          (needed if DefaultSerialGuardSetting = 2, "do not allow")
+     FileSystemWriteAskForUrls (needed if DefaultFileSystemWriteGuardSetting = 2. Without it, saved
+                                G-code files go to Downloads instead of a Save dialog)
+     URLAllowlist              (needed if URLBlocklist blocks http://127.0.0.1 or "*")
+   For example, as registry values:
+     HKLM\SOFTWARE\Policies\Microsoft\Edge\SerialAskForUrls\1          = "http://127.0.0.1:47811"
+     HKLM\SOFTWARE\Policies\Microsoft\Edge\FileSystemWriteAskForUrls\1 = "http://127.0.0.1:47811"
+   If port 47811 is taken by something else, the app uses the next free port up to 47815. Add
+   those addresses too if you set these policies.
+
+3. Code signing. RouterReady.exe and the MSI are not signed. Group Policy installs them without
+   asking. If you run them by hand, SmartScreen may warn ("More info > Run anyway"). If your
+   antivirus or application control (AppLocker, WDAC) only allows signed software, sign the MSI
+   with your organisation's certificate:
+     signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /a RouterReady-1.9.0-x64.msi
+   Or allow  C:\Program Files\Router Ready\RouterReady.exe  by path.

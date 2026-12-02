@@ -1799,6 +1799,8 @@ const DEFAULT_SETTINGS = {
   conventional: true, tabsOn: true, tabCount: 4, tabHeight: 2, tabWidth: 6, joinTol: 0.1, signoff: true, adv: false,
   materials: MATERIALS.map(m => Object.fromEntries([['id', m.id], ...MATKEYS.map(k => [k, m[k]])]))
 };
+// Windows app: the launcher serves this page from 127.0.0.1 and stops once no window has checked in for a while
+try { if (new URLSearchParams(location.search).has('rrwin')) { const ping = () => fetch('/rr-ping', { cache: 'no-store' }).catch(() => {}); setInterval(ping, 20000); } } catch (e) {}
 const nativeBridge = () => { try { return window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.rr ? window.webkit.messageHandlers.rr : null; } catch (e) { return null; } };
 const nativeCall = msg => { const b = nativeBridge(); return b ? Promise.resolve(b.postMessage(msg)) : Promise.reject(new Error('no bridge')); };
 const KEY = 'routerReady.v5';
@@ -3020,6 +3022,19 @@ async function saveFiles(files) {
     toast(`Saved ${files.length} file${files.length > 1 ? 's' : ''}.`); return;
   }
   if (inClaude()) { toast('Export is unavailable here. Use Copy instead.'); return; }
+  // Windows app (Edge) and Chrome: a real Save dialog, or a folder picker for several files
+  if (window.isSecureContext && window.showSaveFilePicker && window.top === window) {
+    try {
+      const put = async (h, f) => { const w = await h.createWritable(); await w.write(f.data); await w.close(); };
+      if (files.length > 1 && window.showDirectoryPicker) {
+        const dir = await window.showDirectoryPicker({ id: 'gcode', mode: 'readwrite' });
+        for (const f of files) await put(await dir.getFileHandle(f.filename, { create: true }), f);
+        toast(`Saved ${files.length} files in ${dir.name}.`); return;
+      }
+      for (const f of files) await put(await window.showSaveFilePicker({ id: 'gcode', suggestedName: f.filename, types: [{ description: 'G-code', accept: { 'text/plain': ['.nc', '.gcode', '.txt'] } }] }), f);
+      toast(files.length > 1 ? `Saved ${files.length} files.` : 'G-code saved.'); return;
+    } catch (e) { if (e && e.name === 'AbortError') { toast('Save cancelled.'); return; } /* otherwise fall back to a download */ }
+  }
   for (const [i, f] of files.entries()) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([f.data], { type: 'text/plain' }));
