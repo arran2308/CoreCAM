@@ -1,7 +1,9 @@
-ROUTER READY FOR macOS
-======================
+CORECAM FOR macOS
+=================
 
-A native Mac app for setting up CNC router jobs (DXF -> GRBL G-code).
+A native Mac app for setting up CNC jobs from DXF drawings, for the Genmitsu
+4040-PRO MAX router (runs it over USB) and the Warco DNC18 mill (saves files
+for its USB stick). Choose the machine at the top of the window.
 Needs macOS 12 Monterey or later. Works on Apple silicon and Intel Macs.
 
 
@@ -9,7 +11,7 @@ BUILD AND INSTALL (one time, about 2 minutes)
 ---------------------------------------------
 1. Unzip this folder somewhere, e.g. your Documents folder.
 
-2. Right-click "Build Router Ready.command" and choose Open.
+2. Right-click "Build CoreCAM.command" and choose Open.
    (Right-click is needed the first time because the file came from the
    internet. If macOS still refuses, open System Settings > Privacy &
    Security, scroll down and click "Open Anyway".)
@@ -18,7 +20,7 @@ BUILD AND INSTALL (one time, about 2 minutes)
    window appears. Click Install, wait for it to finish, then repeat step 2.
 
 4. A Terminal window builds the app. Press Return to install it in your
-   Applications folder. Router Ready then opens.
+   Applications folder. CoreCAM then opens.
 
 The app is built and signed on your own Mac, so it opens normally from then
 on: from Applications, Launchpad or Spotlight. Drag it to the Dock to keep it there.
@@ -46,12 +48,12 @@ The "Simulator" port is a practice machine that behaves like GRBL.
 UPDATING
 --------
 Replace Resources/index.html with the new version of the app page, keeping that
-file name, then run "Build Router Ready.command" again.
+file name, then run "Build CoreCAM.command" again.
 
 
 INSTALLING ON OTHER MACS
 ------------------------
-The finished app is in the build folder. You can copy "Router Ready.app" to
+The finished app is in the build folder. You can copy "CoreCAM.app" to
 another Mac. Because it is not notarised by Apple, the first time it is opened
 on another Mac, right-click it and choose Open (or use "Open Anyway" in
 Privacy & Security). Alternatively, run the build script on each Mac.
@@ -59,8 +61,8 @@ Privacy & Security). Alternatively, run the build script on each Mac.
 
 WHAT'S IN THIS FOLDER
 ---------------------
-Build Router Ready.command   builds and installs the app
-src/RouterReady.swift        the native macOS window, menus, Save/Open dialogs
-Resources/index.html         the Router Ready app itself
+Build CoreCAM.command   builds and installs the app
+src/CoreCAM.swift        the native macOS window, menus, Save/Open dialogs
+Resources/index.html         the CoreCAM app itself
 Resources/AppIcon.icns       app icon
 Info.plist                   app details

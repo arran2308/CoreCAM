@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>Router Ready</string>
+	<string>CoreCAM</string>
 	<key>CFBundleDisplayName</key>
-	<string>Router Ready</string>
+	<string>CoreCAM</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.routerready.app</string>
 	<key>CFBundleExecutable</key>
-	<string>RouterReady</string>
+	<string>CoreCAM</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>

@@ -1,5 +1,5 @@
-// Router Ready for macOS
-// A native window around the Router Ready web app, with native Save, Open and clipboard.
+// CoreCAM for macOS
+// A native window around the CoreCAM web app, with native Save, Open and clipboard.
 import Cocoa
 import WebKit
 import UniformTypeIdentifiers
@@ -43,11 +43,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Router Ready"
+        window.title = "CoreCAM"
         window.minSize = NSSize(width: 960, height: 620)
         window.contentView = webView
         window.center()
-        window.setFrameAutosaveName("RouterReadyMainWindow")
+        window.setFrameAutosaveName("CoreCAMMainWindow")
         window.makeKeyAndOrderFront(nil)
 
         if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
@@ -212,13 +212,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About Router Ready", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "About CoreCAM", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Hide Router Ready", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Hide CoreCAM", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let others = appMenu.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         others.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit Router Ready", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit CoreCAM", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -284,7 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
     func showError(_ text: String) {
         let alert = NSAlert()
-        alert.messageText = "Router Ready"
+        alert.messageText = "CoreCAM"
         alert.informativeText = text
         alert.beginSheetModal(for: window, completionHandler: nil)
     }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Router Ready – CNC job setup</title>
+<title>CoreCAM – CNC job setup</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +31,11 @@ button{cursor:pointer}
 .top{height:56px;display:flex;align-items:center;gap:18px;padding:0 18px;background:var(--cob);color:#fff}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:700;font-size:18px;white-space:nowrap}
 .brand span{font-weight:500;opacity:.75;font-size:14px;margin-left:4px}
+#setBody small.chg{display:block;color:#a15c00;font-weight:600;font-size:12px;margin-top:1px}#setBody input.chgd{border-color:#d98a00;background:#fff8ea}
+.mpick{display:flex;align-items:center;gap:8px;font-size:13px;color:rgba(255,255,255,.8);margin-left:6px}
+.mpick select{font:inherit;font-size:13.5px;font-weight:600;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 8px;min-height:36px;max-width:220px}
+.mpick select option{color:#111;background:#fff}
+.howto>ol{margin:6px 0 0;padding-left:22px}.howto>ol>li{margin:0 0 9px;line-height:1.45}.howto .hf{list-style:none;margin:6px 0 0;padding:0}.howto .hf li{margin:0 0 6px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.howto .hf small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.modesw[hidden]{display:none}
 .top .sp{flex:1}
 .switch{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;min-height:44px;user-select:none}
 .switch input{position:absolute;opacity:0}
@@ -277,7 +282,7 @@ table.gs td small{display:block;color:var(--mute);font-size:11.5px}table.gs td i
 .tstate{--c:#596173;background:#fff;color:var(--c);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tstate::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
 body.machine .switch{display:none}
 @media(max-width:1100px){body.machine .machine-ui{grid-template-columns:320px minmax(0,1fr);grid-template-rows:auto minmax(480px,auto) auto;height:auto}.mdro .dro{min-width:0}.mright{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.cons{height:300px}}
-@media(max-width:760px){.brand{font-size:0;gap:0}.modesw{margin-left:0}body.machine .machine-ui{display:flex;flex-direction:column}.mbar{order:-2;flex-wrap:wrap;position:sticky;top:0;z-index:5}.mview{min-height:340px;order:-1}.mdro{width:100%;margin:0}.mdro .dro{flex:1;min-width:0;padding:3px 8px}.mdro .wv{font-size:15px}.mdro .mv{display:none}.mdro .ax{font-size:14px}.mbar .estop{height:42px;padding:0 18px}.modesw button{padding:6px 8px;font-size:13px}.top .switch{font-size:0;gap:0}}
+@media(max-width:760px){.mpick{margin-left:0}.mpick span{display:none}.mpick select{max-width:none;width:auto;padding:6px 2px;font-size:13px}.top{gap:8px}.modesw button{white-space:nowrap}.brand{font-size:0;gap:0}.modesw{margin-left:0}body.machine .machine-ui{display:flex;flex-direction:column}.mbar{order:-2;flex-wrap:wrap;position:sticky;top:0;z-index:5}.mview{min-height:340px;order:-1}.mdro{width:100%;margin:0}.mdro .dro{flex:1;min-width:0;padding:3px 8px}.mdro .wv{font-size:15px}.mdro .mv{display:none}.mdro .ax{font-size:14px}.mbar .estop{height:42px;padding:0 18px}.modesw button{padding:6px 8px;font-size:13px}.top .switch{font-size:0;gap:0}}
 .guide{position:fixed;z-index:16;left:16px;bottom:16px;width:min(390px,calc(100vw - 32px));background:#0b1640;color:#eef2ff;border-radius:14px;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(5,10,30,.45);border:1px solid rgba(255,255,255,.12)}
 body.machine .guide{left:346px}
 .guide .gtop{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#a9b8ff}
@@ -300,7 +305,9 @@ body.machine .guide{left:346px}
 </head>
 <body>
 <header class="top">
-  <div class="brand"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><rect x="5" y="0" width="12" height="9" rx="1.5" fill="#fff"/><path d="M8 9h6v8H8z" fill="#fff" opacity=".7"/><path d="M9 17h4v5l-2 4-2-4z" fill="#fff"/></svg>Router Ready<span>GRBL</span></div>
+  <div class="brand"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><rect x="5" y="0" width="12" height="9" rx="1.5" fill="#fff"/><path d="M8 9h6v8H8z" fill="#fff" opacity=".7"/><path d="M9 17h4v5l-2 4-2-4z" fill="#fff"/></svg>CoreCAM<span id="brandCtl">GRBL</span></div>
+  <label class="mpick" title="Which machine is this job for?"><span>Machine</span><select id="machPick" aria-label="Machine">
+    <option value="genmitsu" data-long="Genmitsu 4040-PRO MAX" data-short="4040">Genmitsu 4040-PRO MAX</option><option value="dnc18" data-long="Warco DNC18" data-short="DNC18">Warco DNC18</option></select></label>
   <div class="modesw" role="group" aria-label="Mode"><button type="button" id="modeJob" class="on" aria-pressed="true">Set up job</button><button type="button" id="modeMachine" aria-pressed="false">Run machine</button></div>
   <span id="topState" class="tstate" hidden></span>
   <div class="sp"></div>
@@ -347,7 +354,7 @@ body.machine .guide{left:346px}
 <input type="file" id="file" accept=".dxf,.DXF" hidden>
 
 <script>
-/* Router Ready - geometry and G-code engine (no dependencies). All lengths in mm after import. */
+/* CoreCAM - geometry and G-code engine (no dependencies). All lengths in mm after import. */
 const CNC = (() => {
   'use strict';
   const TAU = Math.PI * 2;
@@ -674,7 +681,7 @@ const CNC = (() => {
       else if (c.length > 2 && gap <= nearTol && pathLen(c, false) > gap * 20) { shapes.push({ pts: cleanPts(c, true), closed: true, fixed: gap }); nearly++; }
       else shapes.push({ pts: cleanPts(c, false), closed: false });
     }
-    if (nearly) notes.push({ level: 'warn', text: `${nearly} shape${nearly > 1 ? 's were' : ' was'} not quite closed (small gap). Router Ready closed ${nearly > 1 ? 'them' : 'it'} for you. Check the preview looks right.` });
+    if (nearly) notes.push({ level: 'warn', text: `${nearly} shape${nearly > 1 ? 's were' : ' was'} not quite closed (small gap). CoreCAM closed ${nearly > 1 ? 'them' : 'it'} for you. Check the preview looks right.` });
     const final = shapes.filter(s => s.pts.length >= (s.closed ? 3 : 2) && (s.closed ? Math.abs(area(s.pts)) > 1e-4 : pathLen(s.pts, false) > 1e-3));
     // orient closed CCW
     for (const s of final) if (s.closed && area(s.pts) < 0) s.pts.reverse();
@@ -1040,11 +1047,15 @@ const CNC = (() => {
       return (s0m + total) % G.L;
     }
 
-    lines.push('(Router Ready - GRBL G-code)');
+    // GRBL (Genmitsu) or DDCS Expert (Warco DNC18). DDCS: no G94, dwell P in milliseconds, M30 at the end,
+    // and a clean modal state (no cutter or length compensation, no canned cycle, work offset G54)
+    const ddcs = machine.post === 'ddcs';
+    lines.push(ddcs ? '(CoreCAM - G-code for DDCS Expert)' : '(CoreCAM - GRBL G-code)');
     for (const m of meta) lines.push('(' + String(m).replace(/[()]/g, '').replace(/[^\x20-\x7E]/g, '') + ')');
-    lines.push('G21 G90 G94 G17');
+    lines.push(ddcs ? 'G21 G90 G17 G40 G49 G80' : 'G21 G90 G94 G17');
+    if (ddcs) lines.push('G54');
     lines.push('G0 Z' + f(safe));
-    if (machine.spindleControl) { lines.push('M3 S' + Math.round(job.rpm)); lines.push('G4 P' + (machine.spinupSec || 3)); }
+    if (machine.spindleControl) { const sp = machine.spinupSec || 3; lines.push('M3 S' + Math.round(job.rpm)); lines.push('G4 P' + (ddcs ? Math.round(sp * 1000) : sp)); }
     Z = safe;
     let tabsUsed = 0;
     const tabZ = -Math.max(0.2, job.thickness - (job.tabs ? job.tabs.height : 0));
@@ -1125,7 +1136,7 @@ const CNC = (() => {
     if (machine.spindleControl) lines.push('M5');
     lines.push('G0 X0 Y0');
     moves.push({ x: 0, y: 0, z: Z, rapid: true });
-    lines.push('M2');
+    lines.push(ddcs ? 'M30' : 'M2');
     const est = estimateTime(moves, [0, 0, safe], { rapid: machine.rapid || 2000, accel: machine.accel || 20, jd: machine.jd || 0.01 });
     const dwell = machine.spindleControl ? (machine.spinupSec || 3) / 60 : 0;
     const perGroup = plan.groups.map((g, i) => {
@@ -1194,7 +1205,7 @@ const CNC = (() => {
 })();
 if (typeof module !== 'undefined') module.exports = CNC;
 
-/* Router Ready - GRBL machine control: protocol, transports, simulator, G-code parsing, height map. No dependencies. */
+/* CoreCAM - GRBL machine control: protocol, transports, simulator, G-code parsing, height map. No dependencies. */
 const GRBL = (() => {
   'use strict';
   const RX_BUFFER = 127; // GRBL 1.1 serial RX buffer is 128 bytes; keep one spare
@@ -1454,7 +1465,8 @@ const GRBL = (() => {
       if (l.startsWith('ALARM:')) {
         const n = +l.slice(6);
         this.status.alarm = n;
-        if (this.job && (this.job.state === 'running' || this.job.state === 'paused')) { this.job.state = 'stopped'; this.job.alarm = n; this.emit('job', this.job); }
+        if (this.job && (this.job.state === 'running' || this.job.state === 'paused')) { this.job.state = 'stopped'; this.job.alarm = n; this.job.errorPause = false; this.emit('job', this.job); }
+        else if (this.job && this.job.state === 'stopped' && !this.job.alarm && Date.now() - (this.job.stoppedAt || 0) < 3000) { this.job.alarm = n; this.emit('job', this.job); }
         this.emit('console', `${l}  ${ALARMS[n] || ''}`, 'error'); this.emit('alarm', n);
         return;
       }
@@ -1500,7 +1512,10 @@ const GRBL = (() => {
       if (err) {
         j.errors.push({ idx: it.idx, code: err, text: j.lines[it.idx].text, src: j.lines[it.idx].src });
         this.emit('console', `error:${err} on line ${j.lines[it.idx].src}: ${j.lines[it.idx].text}  ${ERRORS[err] || ''}`, 'error');
-        if (!j.check && j.state === 'running') { j.errorPause = true; this.pause(); }
+        // error:9 means GRBL is locked by an alarm: lines already sent are being refused. The job is over;
+        // stop sending (the ALARM line itself may arrive just after) instead of asking about each refused line.
+        if (err === 9 && !j.check) { if (j.state === 'running' || j.state === 'paused') { j.state = 'stopped'; j.alarm = j.alarm || this.status.alarm || 0; j.errorPause = false; this.emit('job', j); } }
+        else if (!j.check && j.state === 'running') { j.errorPause = true; this.pause(); }
       }
       this.emit('progress', j);
       this.checkJobDone();
@@ -1569,6 +1584,7 @@ const GRBL = (() => {
       this.settings = Object.assign({ 0: 10, 1: 25, 2: 0, 3: 4, 4: 0, 5: 1, 6: 1, 10: 1, 11: 0.01, 12: 0.002, 13: 0, 20: 0, 21: 1, 22: 1, 23: 3, 24: 100, 25: 1000, 26: 250, 27: 1,
         30: 24000, 31: 0, 32: 0, 100: 800, 101: 800, 102: 800, 110: 2000, 111: 2000, 112: 2000, 120: 20, 121: 20, 122: 20, 130: 400, 131: 400, 132: 78 }, opts.settings || {});
       this.surface = opts.surface || ((x, y) => -30 + 0.15 * Math.sin(x / 40) + 0.1 * Math.cos(y / 30));
+      this.plate = opts.plate || (() => 0); // thickness of the touch plate the user puts on the material: the probe touches its top
       this.stats = { maxRx: 0, overflow: 0, lines: 0 };
     }
     async open() { this.boot(true); this.timer = setInterval(() => this.tick(), 20); }
@@ -1634,7 +1650,7 @@ const GRBL = (() => {
         else if (L === 'M') { if (v === 3 || v === 4) this.spindle = this.sval || 0; else if (v === 5) this.spindle = 0; else if (v === 2 || v === 30) {} else if (v === 8 || v === 9) {} else return 'error:20'; }
         else if (L === 'L') l = v; else if (L === 'P') { if (dwell !== null) dwell = v; } else if ('IJKRN'.includes(L)) {} else if (L === 'T') {} else return 'error:20';
       }
-      if (g10) { if (l === 20) { for (const [k, v] of Object.entries(tg)) { const i = 'XYZ'.indexOf(k); this.wco[i] = this.mpos[i] - v; } return 'ok'; } if (l === 2) { for (const [k, v] of Object.entries(tg)) this.wco['XYZ'.indexOf(k)] = v; return 'ok'; } return 'error:28'; }
+      if (g10) { if (l === 20) { const e = this.planEnd(); for (const [k, v] of Object.entries(tg)) { const i = 'XYZ'.indexOf(k); this.wco[i] = e[i] - v; } return 'ok'; } if (l === 2) { for (const [k, v] of Object.entries(tg)) this.wco['XYZ'.indexOf(k)] = v; return 'ok'; } return 'error:28'; }
       if (dwell !== null) { if (!this.check) this.push({ dwell: dwell * 1000 }); return 'ok'; }
       if (!Object.keys(tg).length) return 'ok';
       const end = this.planEnd();
@@ -1644,7 +1660,7 @@ const GRBL = (() => {
       if (probe) {
         if (!this.feed) return 'error:22';
         const end2 = this.planEnd();
-        if (end2[2] <= this.surface(end2[0] - this.wco[0], end2[1] - this.wco[1]) + 1e-6) { this.state = 'Alarm'; setTimeout(() => this.say('ALARM:4'), 0); return 'ok'; }
+        if (end2[2] <= this.surface(end2[0] - this.wco[0], end2[1] - this.wco[1]) + this.plate() + 1e-6) { this.state = 'Alarm'; setTimeout(() => this.say('ALARM:4'), 0); return 'ok'; }
         this.push({ to: target, f: this.feed, probe: true }); this.state = 'Run'; return null; /* answered when the probe finishes */
       }
       this.push({ to: target, f: this.motion === 0 ? Infinity : this.feed, rapid: this.motion === 0 });
@@ -1656,7 +1672,7 @@ const GRBL = (() => {
       if (s === '$$') { for (const [k, v] of Object.entries(this.settings)) this.say(`$${k}=${v}`); return 'ok'; }
       if (s === '$#') { this.say(`[G54:${this.wco.map(v => v.toFixed(3)).join(',')}]`); this.say('[G28:0.000,0.000,0.000]'); this.say('[TLO:0.000]'); this.say('[PRB:0.000,0.000,0.000:0]'); return 'ok'; }
       if (s === '$G') { this.say(`[GC:G${this.motion} G54 G17 G${this.mm === 1 ? 21 : 20} G${this.abs ? 90 : 91} G94 M${this.spindle ? 3 : 5} M9 T0 F${this.feed} S${this.sval || 0}]`); return 'ok'; }
-      if (s === '$I') { this.say('[VER:1.1h.20190830:Router Ready simulator]'); this.say('[OPT:V,15,128]'); return 'ok'; }
+      if (s === '$I') { this.say('[VER:1.1h.20190830:CoreCAM simulator]'); this.say('[OPT:V,15,128]'); return 'ok'; }
       if (s === '$X') { if (this.state === 'Alarm') { this.state = 'Idle'; this.say('[MSG:Caution: Unlocked]'); } return 'ok'; }
       if (s === '$H') { this.q = []; this.cur = null; this.v = 0; this.push({ to: [0, 0, 0], f: 1500, home: true }); this.state = 'Home'; return null; }
       if (s === '$C') { this.check = !this.check; this.state = this.check ? 'Check' : 'Idle'; this.say(this.check ? '[MSG:Enabled]' : '[MSG:Disabled]'); if (!this.check) { setTimeout(() => this.boot(false), 20); } return 'ok'; }
@@ -1751,10 +1767,10 @@ const GRBL = (() => {
         if (step <= 0 && b.left > 1e-9) { budget -= h; continue; }
         if (b.probe && !b.started) { // the plate is already touching: GRBL refuses to probe
           b.started = true;
-          if (this.mpos[2] < this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]) - 0.01) { this.cur = null; this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:4'); this.say('ok'); break; }
+          if (this.mpos[2] < this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]) + this.plate() - 0.01) { this.cur = null; this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:4'); this.say('ok'); break; }
         }
         if (b.probe) {
-          const sfc = this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]);
+          const sfc = this.surface(this.mpos[0] - this.wco[0], this.mpos[1] - this.wco[1]) + this.plate();
           const nz = this.mpos[2] + b.u[2] * Math.min(step, b.left);
           if (nz <= sfc && this.mpos[2] >= sfc) {
             this.mpos[2] = sfc; this.cur = null; this.q = []; this.v = 0;
@@ -1768,7 +1784,7 @@ const GRBL = (() => {
           if (b.probe) { this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:5'); this.say('ok'); }
         } else { for (let i = 0; i < 3; i++) this.mpos[i] += b.u[i] * step; b.left -= step; budget -= h; }
         // hard limit switches ($21): running past the end of an axis stops everything with ALARM:1
-        if (this.settings[21] && this.homed && !b.home && this.outside(this.mpos)) {
+        if (this.settings[21] && !b.home && this.outside(this.mpos)) {
           this.mpos = this.mpos.map((v, i) => Math.min(0, Math.max(-this.settings[130 + i], v)));
           this.cur = null; this.q = []; this.v = 0; this.state = 'Alarm'; this.say('ALARM:1'); break;
         }
@@ -1802,13 +1818,25 @@ const clock = min => { const sec = Math.round(min * 60); return `${Math.floor(se
 /* ================= reference data ================= */
 const MATERIALS = [
   { id: 'wood', name: 'Wood', sub: 'Solid timber, plywood, MDF', c3: 0.035, c6: 0.07, doc: 1.0, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300, leave: 0.2, sw: 'linear-gradient(135deg,#e3c48f,#c99d5e)', stock: ['#efe0c2', '#5e4422'],
+    vc: { hss: 300, carbide: 600 }, mill: { c3: 0.05, c6: 0.1, doc: 2, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300 },
     note: 'MDF and some hardwoods produce fine, harmful dust: run extraction for every cut.' },
   { id: 'alu', name: 'Aluminium', sub: '6061 / 6082 sheet and plate', c3: 0.012, c6: 0.025, doc: 0.3, depth: 0.1, so: 0.2, ramp: 2, maxF: 600, maxP: 100, leave: 0.15, sw: 'linear-gradient(135deg,#eef1f5,#a9b1bd)', stock: ['#e4e8ee', '#4c5563'],
-    note: 'Use a sharp carbide 1-flute (best) or 2-flute bit, take light passes, use an air blast or mist coolant and keep chips clear. Feed is capped at 600 mm/min.' },
+    vc: { hss: 90, carbide: 250 }, mill: { c3: 0.02, c6: 0.04, doc: 1.5, depth: 0.25, so: 0.3, ramp: 3, maxF: 800, maxP: 120 },
+    note: 'Use a sharp carbide 1-flute (best) or 2-flute bit, take light passes, use an air blast or mist coolant and keep chips clear. Feed is capped at 600 mm/min.',
+    millNote: 'Use a sharp 2- or 3-flute cutter, coolant or an air blast, and keep chips clear of the cut. Feed is capped at 800 mm/min.' },
   { id: 'hdpe', name: 'HDPE', sub: 'Polyethylene, polypropylene', c3: 0.05, c6: 0.1, doc: 1.0, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300, leave: 0.2, sw: 'linear-gradient(135deg,#ffffff,#dfe3e8)', stock: ['#fbfbfc', '#5b6270'],
+    vc: { hss: 300, carbide: 500 }, mill: { c3: 0.06, c6: 0.12, doc: 2, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300 },
     note: 'Soft and stringy. Clear swarf between passes so it does not wrap the bit.' },
   { id: 'acrylic', name: 'Acrylic', sub: 'PMMA / Perspex, cast preferred', c3: 0.035, c6: 0.07, doc: 0.5, depth: 0.3, so: 0.4, ramp: 5, maxF: 1200, maxP: 250, leave: 0.2, sw: 'linear-gradient(135deg,#dcefff,#9cc8ef)', stock: ['#e3f1fd', '#3f6c93'],
-    note: 'Leave the protective film on. A single-flute bit gives the cleanest edge. Melted edges mean the feed is too slow or the speed too high.' }
+    vc: { hss: 200, carbide: 400 }, mill: { c3: 0.04, c6: 0.08, doc: 1, depth: 0.3, so: 0.4, ramp: 5, maxF: 1200, maxP: 250 },
+    note: 'Leave the protective film on. A single-flute bit gives the cleanest edge. Melted edges mean the feed is too slow or the speed too high.' },
+  // metals for the milling machine only
+  { id: 'brass', name: 'Brass', sub: 'CZ121 free-machining brass', millOnly: true, c3: 0.015, c6: 0.03, doc: 1.0, depth: 0.2, so: 0.3, ramp: 3, maxF: 600, maxP: 80, leave: 0.15, vc: { hss: 60, carbide: 150 },
+    sw: 'linear-gradient(135deg,#f3dc8e,#b8923a)', stock: ['#efd98f', '#6b5418'],
+    note: 'Brass can grab a sharp cutter: take light passes and keep the work held firmly. Chips are hot and sharp, so brush them away only with the spindle stopped.' },
+  { id: 'steel', name: 'Mild steel', sub: 'EN1A / EN3 bright mild steel', millOnly: true, c3: 0.01, c6: 0.02, doc: 0.5, depth: 0.1, so: 0.25, ramp: 2, maxF: 300, maxP: 40, leave: 0.1, vc: { hss: 25, carbide: 90 },
+    sw: 'linear-gradient(135deg,#dfe2e6,#7b828c)', stock: ['#d9dce0', '#3a3f46'],
+    note: 'Use cutting fluid or coolant and light passes. Slow feeds are normal for steel on a small mill. Keep chips clear and never clear them by hand while the spindle runs.' }
 ];
 const MATKEYS = ['c3', 'c6', 'doc', 'depth', 'so', 'ramp', 'maxF', 'maxP'];
 const TOOLTYPES = [
@@ -1831,18 +1859,31 @@ const DEFAULT_SETTINGS = {
   machine: 'Genmitsu 4040-PRO MAX', bedX: 400, bedY: 400, bedZ: 78, maxFeed: 2000, maxPlunge: 400, rapid: 2000, accel: 20, jd: 0.01,
   spindleControl: false, minRpm: 6500, maxRpm: 30000, dial: '6500, 10000, 14000, 18000, 26000, 30000', spinup: 4, safeZ: 5, through: 0.5, margin: 15, originMode: 'bl', clampMode: 'auto', clampClear: 15, clampPad: 10,
   conventional: true, tabsOn: true, tabCount: 4, tabHeight: 2, tabWidth: 6, joinTol: 0.1, signoff: true, adv: false,
-  materials: MATERIALS.map(m => Object.fromEntries([['id', m.id], ...MATKEYS.map(k => [k, m[k]])]))
+  materials: MATERIALS.filter(m => !m.millOnly).map(m => Object.fromEntries([['id', m.id], ...MATKEYS.map(k => [k, m[k]])])), mid: 'genmitsu'
 };
+// the machines CoreCAM can set up jobs for. Each keeps its own settings.
+const MACHINES = {
+  genmitsu: { label: 'Genmitsu 4040-PRO MAX', ctl: 'GRBL', kind: 'router', ctrl: 'grbl', over: {} },
+  dnc18: { label: 'Warco DNC18', ctl: 'DDCS Expert', kind: 'mill', ctrl: 'ddcs',
+    over: { machine: 'Warco DNC18', bedX: 520, bedY: 200, bedZ: 260, maxFeed: 2000, maxPlunge: 300, rapid: 3000, accel: 150, jd: 0.01,
+      spindleControl: true, minRpm: 100, maxRpm: 4500, dial: '', spinup: 3, safeZ: 5, through: 0.5, margin: 10 } }
+};
+const millMat = m => Object.assign({}, m, m.mill || {});
+function defaultsFor(mid) {
+  const M = MACHINES[mid] || MACHINES.genmitsu, mill = M.kind === 'mill';
+  const o = JSON.parse(JSON.stringify(Object.assign({}, DEFAULT_SETTINGS, M.over, { mid: MACHINES[mid] ? mid : 'genmitsu' })));
+  o.materials = MATERIALS.filter(m => mill || !m.millOnly).map(m => { const v = mill ? millMat(m) : m; return Object.fromEntries([['id', m.id], ...MATKEYS.map(k => [k, v[k]])]); });
+  return o;
+}
 // Windows app: the launcher serves this page from 127.0.0.1 and stops once no window has checked in for a while
 try { if (new URLSearchParams(location.search).has('rrwin')) { const ping = () => fetch('/rr-ping', { cache: 'no-store' }).catch(() => {}); setInterval(ping, 20000); } } catch (e) {}
 const nativeBridge = () => { try { return window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.rr ? window.webkit.messageHandlers.rr : null; } catch (e) { return null; } };
 const nativeCall = msg => { const b = nativeBridge(); return b ? Promise.resolve(b.postMessage(msg)) : Promise.reject(new Error('no bridge')); };
 const KEY = 'routerReady.v5';
-let settings = loadSettings();
 // sensible ranges for machine settings: values outside them would break toolpaths or time estimates
 const SET_LIMITS = {
   bedX: [50, 3000], bedY: [50, 3000], bedZ: [10, 500], maxFeed: [50, 20000], maxPlunge: [10, 5000], rapid: [100, 30000], accel: [1, 2000], jd: [0.001, 1],
-  minRpm: [1000, 60000], maxRpm: [1000, 60000], spinup: [0, 60], safeZ: [1, 50], through: [0, 5], margin: [0, 200], clampClear: [0, 100], clampPad: [0, 60],
+  minRpm: [50, 60000], maxRpm: [100, 60000], spinup: [0, 60], safeZ: [1, 50], through: [0, 5], margin: [0, 200], clampClear: [0, 100], clampPad: [0, 60],
   joinTol: [0, 2], tabCount: [0, 20], tabHeight: [0.2, 20], tabWidth: [1, 50]
 };
 function sanitizeSetting(k, v) {
@@ -1852,29 +1893,49 @@ function sanitizeSetting(k, v) {
   v = Math.min(L[1], Math.max(L[0], v));
   return k === 'tabCount' ? Math.round(v) : v;
 }
+// stored as { v: 6, active, machines: { genmitsu: {...}, dnc18: {...} } }. Version 5 held the Genmitsu's settings alone.
+function normSettings(mid, s) {
+  const d = defaultsFor(mid), o = Object.assign({}, d, s || {}, { mid: d.mid });
+  if (mid === 'genmitsu' && s && s.minRpm === 10000 && s.maxRpm === 24000) { o.minRpm = d.minRpm; o.maxRpm = d.maxRpm; }
+  o.materials = d.materials.map(x => Object.assign({}, x, ((s && s.materials) || []).find(y => y.id === x.id) || {}));
+  for (const k in SET_LIMITS) { const v = sanitizeSetting(k, o[k]); o[k] = v === null ? d[k] : v; }
+  return o;
+}
 function loadSettings() {
+  let st = null;
   try {
     let raw = null;
     try { if (window.__rrNative && window.__rrNative.settings) raw = window.__rrNative.settings; } catch (e) {}
     if (!raw) raw = localStorage.getItem(KEY);
     const s = JSON.parse(raw || 'null');
-    if (s && s.v === 5) {
-      const o = Object.assign({}, DEFAULT_SETTINGS, s);
-      // older versions assumed a 10,000-24,000 rpm router; the 4040-PRO MAX's 710 W router runs 6,500-30,000 on a 1-6 dial
-      if (s.minRpm === 10000 && s.maxRpm === 24000) { o.minRpm = DEFAULT_SETTINGS.minRpm; o.maxRpm = DEFAULT_SETTINGS.maxRpm; }
-      o.materials = DEFAULT_SETTINGS.materials.map(d => Object.assign({}, d, (s.materials || []).find(x => x.id === d.id) || {}));
-      for (const k in SET_LIMITS) { const v = sanitizeSetting(k, o[k]); o[k] = v === null ? DEFAULT_SETTINGS[k] : v; }
-      return o;
-    }
+    if (s && s.v === 6 && s.machines) st = { active: MACHINES[s.active] ? s.active : 'genmitsu', machines: s.machines };
+    else if (s && s.v === 5) st = { active: 'genmitsu', machines: { genmitsu: s } };
   } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  st = st || { active: 'genmitsu', machines: {} };
+  for (const id in MACHINES) st.machines[id] = normSettings(id, st.machines[id]);
+  MSTORE = st;
+  return st.machines[st.active];
 }
-function saveSettings() { settings.v = 5; const j = JSON.stringify(settings); try { localStorage.setItem(KEY, j); } catch (e) {} if (nativeBridge()) nativeCall({ action: 'storeSettings', data: j }).catch(() => {}); }
+function saveSettings() {
+  MSTORE.machines[MSTORE.active] = settings;
+  const j = JSON.stringify({ v: 6, active: MSTORE.active, machines: MSTORE.machines });
+  try { localStorage.setItem(KEY, j); } catch (e) {}
+  if (nativeBridge()) nativeCall({ action: 'storeSettings', data: j }).catch(() => {});
+}
+const prof = () => MACHINES[settings.mid] || MACHINES.genmitsu;
+const isMill = () => prof().kind === 'mill';
+const isDDCS = () => prof().ctrl === 'ddcs';
+const matsAvail = () => MATERIALS.filter(m => !m.millOnly || isMill());
+
+// loaded here, after everything loadSettings uses (SET_LIMITS, MACHINES) has been defined
+let MSTORE = null;
+let settings = loadSettings();
 
 /* ================= state ================= */
 let toolSeq = 1;
 function mkTool(type) {
-  return { id: 't' + toolSeq++, type, dia: type === 'chamfer' ? 12 : type === 'vbit' ? 6 : 3.175, flutes: type === 'vbit' || type === 'chamfer' ? 2 : 2, len: 12, cr: 0.5, angle: type === 'vbit' ? 60 : 90, tipD: 0, ov: {}, doc: 0, ramp: true };
+  const mill = isMill();
+  return { id: 't' + toolSeq++, type, dia: type === 'chamfer' ? 12 : type === 'vbit' ? 6 : mill ? 6 : 3.175, flutes: type === 'vbit' || type === 'chamfer' ? 2 : 2, len: mill ? 13 : 12, cr: 0.5, angle: type === 'vbit' ? 60 : 90, tipD: 0, ov: {}, doc: 0, ramp: true, cm: 'hss' };
 }
 const S = {
   step: 0, maxStep: 0, fileName: '', doc: null, unit: 'mm', unitFromFile: false, shapes: [], notes: [], skipped: {}, size: [0, 0],
@@ -1884,7 +1945,7 @@ const S = {
 const STEPS = ['Drawing', 'Material', 'Tools', 'Cuts', 'Preview'];
 const UNITS = { mm: 1, cm: 10, in: 25.4 };
 const UNIT_FROM_INS = { 1: 'in', 4: 'mm', 5: 'cm' };
-const mat = () => Object.assign({}, MATERIALS.find(x => x.id === S.material), settings.materials.find(x => x.id === S.material));
+const mat = () => { const b = MATERIALS.find(x => x.id === S.material) || MATERIALS[0]; return Object.assign({}, isMill() ? millMat(b) : b, isMill() && b.millNote ? { note: b.millNote } : {}, settings.materials.find(x => x.id === S.material)); };
 const ttype = t => TOOLTYPES.find(x => x.id === t.type);
 const isCone = t => t.type === 'vbit' || t.type === 'chamfer';
 const Rt = t => isCone(t) ? 0 : t.dia / 2;
@@ -1915,7 +1976,7 @@ function clampPlan() {
   if (mode === 'fb' || mode === 'all') for (const x of along(r[0], r[2])) { pads.push({ rect: [x - wPad / 2, r[1], x + wPad / 2, r[1] + d], side: 'front' }); pads.push({ rect: [x - wPad / 2, r[3] - d, x + wPad / 2, r[3]], side: 'back' }); }
   return { mode, bx, by, rect: r, pads, auto: settings.clampMode === 'auto' || !CLAMP_MODES[settings.clampMode] };
 }
-const clampText = c => c.mode === 'none' ? 'double-sided tape or screws in the waste area' : `${c.pads.length} clamps, ${({ lr: 'on the left and right ends', fb: 'on the front and back edges', all: 'on all four sides' })[c.mode]}`;
+const clampText = c => c.mode === 'none' ? (isMill() ? 'the machine vice or a fixture plate' : 'double-sided tape or screws in the waste area') : `${c.pads.length} clamps, ${({ lr: 'on the left and right ends', fb: 'on the front and back edges', all: 'on all four sides' })[c.mode]}`;
 function stockRect() { return clampPlan().rect; }
 const originText = () => originMode() === 'center' ? 'the <b>centre</b> of the part' : 'the <b>bottom-left (front-left) corner</b> of the part';
 const originPlain = () => originMode() === 'center' ? 'centre of the part' : 'bottom-left corner of the part';
@@ -1943,6 +2004,14 @@ function autoFeeds(t) {
     const ok = opts.filter(o => o.c >= chip * 0.75);
     const best = ok.length ? ok.reduce((a, b) => b.f > a.f + 1e-6 ? b : a) : opts[0];
     rpm = best.r; feed = Math.floor(best.f / 10) * 10;
+  } else if (isMill()) {
+    // a mill's spindle is slow enough that the cutter's surface speed sets the rpm (HSS or carbide), up to the spindle's maximum
+    const vc = (m.vc || {})[t.cm === 'carbide' ? 'carbide' : 'hss'] || 100, Dv = isCone(t) ? Math.max(1, t.dia * 0.6) : t.dia;
+    rpm = Math.min(settings.maxRpm, Math.max(settings.minRpm, vc * 1000 / (Math.PI * Dv)));
+    feed = rpm * fl * chip;
+    if (feed > cap) { feed = cap; rpm = Math.max(settings.minRpm, feed / (fl * chip)); }
+    rpm = Math.max(settings.minRpm, Math.round(rpm / 50) * 50);
+    feed = Math.round(feed / 10) * 10;
   } else {
     rpm = settings.maxRpm; feed = rpm * fl * chip;
     if (feed > cap) { feed = cap; rpm = Math.max(settings.minRpm, Math.min(settings.maxRpm, feed / (fl * chip))); }
@@ -2047,6 +2116,7 @@ function problems() {
     if (!(S.thickness > 0)) p.push(['error', 'Enter the material thickness.', 'thick']);
     if (sw > settings.bedX || sh > settings.bedY) p.push(['error', `The part needs ${fmt(sw)} × ${fmt(sh)} mm of travel, but the ${settings.machine} reaches ${settings.bedX} × ${settings.bedY} mm.`, 'bed']);
     if (cutDepth() > settings.bedZ * 0.6) p.push(['warn', 'This is very thick stock for the machine. Check clearance with a technician.', 'z']);
+    if (S.step >= 3 && isMill() && throughCuts()) p.push(['warn', `Cuts go ${fmt(settings.through, 2)} mm below the stock. Raise it on parallels or a sacrificial plate so the cutter cannot reach the table or vice.`, 'under']);
   }
   if (S.step >= 2) for (const t of S.tools) {
     const L = tLabel(t) + ': ', id = t.id;
@@ -2118,7 +2188,7 @@ function compute(cb) {
           `Work zero: X0 Y0 = ${originPlain()}. Z0 = top of stock. Material at least ${fmt(stockRect()[2] - stockRect()[0], 0)} x ${fmt(stockRect()[3] - stockRect()[1], 0)} mm`,
           `Hold-down: ${clampText(clampPlan())}${clampPlan().mode === 'none' ? '' : `, at least ${settings.clampClear} mm from any cut`}`];
         if (ready.length > 1) meta.push(i === 0 ? 'Keep the X/Y zero for all files of this job' : 'Fit this tool, re-zero Z on the top of the stock. Do NOT change X/Y zero');
-        r.out = CNC.generate(r.plan, j, { safeZ: settings.safeZ, spindleControl: settings.spindleControl, spinupSec: settings.spinup, rapid: settings.rapid, accel: settings.accel, jd: settings.jd }, meta);
+        r.out = CNC.generate(r.plan, j, { post: prof().ctrl, safeZ: settings.safeZ, spindleControl: settings.spindleControl, spinupSec: settings.spinup, rapid: settings.rapid, accel: settings.accel, jd: settings.jd }, meta);
       });
       S.results = ready;
       S.skippedTools = res.filter(r => !r.plan.groups.length).map(r => r.tool);
@@ -2259,12 +2329,12 @@ const PANELS = [
   },
   function materialP() {
     let h = `<div class="kick">Step 2 of 5</div><h2>Material</h2><p class="lead">What are you cutting, and how thick is it?</p>`;
-    h += `<div class="sec"><div class="cards">${MATERIALS.map(m => `<button type="button" class="cardb ${S.material === m.id ? 'on' : ''}" data-mat="${m.id}"><i class="mat" style="background:${m.sw}"></i><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}</div></div>`;
+    h += `<div class="sec"><div class="cards">${matsAvail().map(m => `<button type="button" class="cardb ${S.material === m.id ? 'on' : ''}" data-mat="${m.id}"><i class="mat" style="background:${m.sw}"></i><span><b>${m.name}</b><small>${m.sub}</small></span></button>`).join('')}</div></div>`;
     h += note(S.material === 'alu' ? 'warn' : 'info', esc(mat().note));
     h += `<div class="sec"><label class="lab" for="thick">Thickness</label><div class="hint">Measure the actual sheet with callipers.</div>${numIn('thick', S.thickness, 'mm', 'min="0.1"').replace('class="num"', 'class="num big"')}</div>`;
     const c = clampPlan(), r = c.rect;
-    h += `<div class="sec hold"><span class="lab">Holding it down</span><div class="pills">${Object.entries(CLAMP_MODES).map(([k, l]) => `<button type="button" class="pill ${(settings.clampMode || 'auto') === k ? 'on' : ''}" data-clamp="${k}">${l}</button>`).join('')}</div>
-      <div class="clampnote">${c.mode === 'none' ? `Use strong double-sided tape over the whole underside, or screw through the waste area at least ${settings.clampClear} mm from any cut. Best for thin or small parts.` : `<b>${c.pads.length} clamps</b>, ${({ lr: 'on the left and right ends', fb: 'on the front and back edges', all: 'on all four sides' })[c.mode]}${c.auto ? ' (the layout that needs the least material)' : ''}. They are shown in orange on the drawing. Keep each clamp at least <b>${settings.clampClear} mm</b> from any cut: the router's collet nut passes close beside the bit.`}</div></div>`;
+    h += `<div class="sec hold"><span class="lab">Holding it down</span><div class="pills">${Object.entries(CLAMP_MODES).map(([k, l]) => `<button type="button" class="pill ${(settings.clampMode || 'auto') === k ? 'on' : ''}" data-clamp="${k}">${k === 'none' && isMill() ? 'Vice or fixture' : l}</button>`).join('')}</div>
+      <div class="clampnote">${c.mode === 'none' && isMill() ? `Hold the stock in the machine vice, on parallels, with the part clear of the jaws: the cutter must never reach the vice. Or screw it to a fixture plate through the waste area, at least ${settings.clampClear} mm from any cut.` : c.mode === 'none' ? `Use strong double-sided tape over the whole underside, or screw through the waste area at least ${settings.clampClear} mm from any cut. Best for thin or small parts.` : `<b>${c.pads.length} clamps</b>, ${({ lr: 'on the left and right ends', fb: 'on the front and back edges', all: 'on all four sides' })[c.mode]}${c.auto ? ' (the layout that needs the least material)' : ''}. They are shown in orange on the drawing. Keep each clamp at least <b>${settings.clampClear} mm</b> from any cut: the ${isMill() ? 'spindle nose and collet pass' : "router's collet nut passes"} close beside the ${isMill() ? 'cutter' : 'bit'}.`}</div></div>`;
     h += `<table class="kv"><tr><td>Cut-through depth<small class="kvs">Thickness + ${fmt(settings.through, 2)} mm so parts come free</small></td><td>${fmt(cutDepth(), 2)} mm</td></tr><tr><td>Material needed<small class="kvs">${c.bx === c.by ? `Part plus ${fmt(c.bx, 0)} mm all round` : `Part plus ${fmt(c.bx, 0)} mm left and right, ${fmt(c.by, 0)} mm front and back`}</small></td><td>${fmt(r[2] - r[0], 0)} × ${fmt(r[3] - r[1], 0)} mm</td></tr></table>`;
     h += probNotes(['thick', 'bed', 'z']);
     return h;
@@ -2276,7 +2346,8 @@ const PANELS = [
     h += `<div class="sec"><div class="cards">${TOOLTYPES.map(x => `<button type="button" class="cardb tool ${t.type === x.id ? 'on' : ''}" data-ttype="${x.id}">${toolSVG(x.id, THUMB[x.id], false)}<b>${x.name}</b></button>`).join('')}</div></div>`;
     h += `<div class="hint" style="margin:-8px 0 14px">${esc(ttype(t).tip)}</div>`;
     h += `<div class="spec"><div class="draw">${toolSVG(t.type, t, true)}</div><div class="flds">`;
-    h += field('dia', isCone(t) ? 'Maximum diameter' : 'Cutting diameter', /4040/.test(settings.machine) && !isCone(t) ? 'Collets: 3.175 mm (1/8") or 4 mm shank' : '', t.dia, 'mm', 'min="0.1"');
+    h += field('dia', isCone(t) ? 'Maximum diameter' : 'Cutting diameter', /4040/.test(settings.machine) && !isCone(t) ? 'Collets: 3.175 mm (1/8") or 4 mm shank' : isMill() && !isCone(t) ? 'Held in an R8 collet or cutter holder' : '', t.dia, 'mm', 'min="0.1"');
+    if (isMill() && !isCone(t)) h += `<div class="field"><label>Cutter material<small>Sets the spindle speed</small></label><div class="pills seg" role="group" aria-label="Cutter material">${[['hss', 'HSS'], ['carbide', 'Carbide']].map(([v, l]) => `<button type="button" class="pill ${(t.cm || 'hss') === v ? 'on' : ''}" data-cm="${v}" aria-pressed="${(t.cm || 'hss') === v}">${l}</button>`).join('')}</div></div>`;
     h += field('flutes', 'Flutes', 'Cutting edges at the tip', t.flutes, '', 'min="1" max="4" step="1"');
     if (!isCone(t)) h += field('len', 'Cutting length', 'Length of the fluted part', t.len, 'mm', 'min="0.5"');
     if (t.type === 'bull') h += field('cr', 'Corner radius', '', t.cr, 'mm', 'min="0"');
@@ -2331,7 +2402,7 @@ const PANELS = [
   },
   function previewP() {
     const multi = S.results.length > 1;
-    let h = `<div class="kick">Step 5 of 5</div><h2>Preview</h2><p class="lead">Press <b>Play</b> under the view and watch every cut. If it looks right, run it on the machine.</p>`;
+    let h = `<div class="kick">Step 5 of 5</div><h2>Preview</h2><p class="lead">Press <b>Play</b> under the view and watch every cut. If it looks right, ${isDDCS() ? 'save it for the machine' : 'run it on the machine'}.</p>`;
     if (S.err) return h + note('error', esc(S.err));
     const block = problems().filter(x => x[0] === 'error');
     if (block.length) {
@@ -2340,13 +2411,19 @@ const PANELS = [
     }
     if (!S.results.length) return h + (block.length ? '' : note('info', 'Calculating…'));
     h += timeBlock();
+    h += probNotes(['under']);
     for (const w of S.warnings) h += note(w.level === 'error' ? 'error' : w.level, esc(w.text));
     for (const t of S.skippedTools || []) h += note('warn', `${tLabel(t)} has nothing it can cut, so it has no file.`);
     if (!S.warnings.length) h += note('ok', 'Every cut can be made with the tools in this job.');
     if (multi) h += `<div class="sec"><span class="lab">Show</span><div class="pills"><button type="button" class="pill ${S.simSel === 'all' ? 'on' : ''}" data-simsel="all">All tools</button>${S.results.map(r => `<button type="button" class="pill ${S.simSel === r.tool.id ? 'on' : ''}" data-simsel="${r.tool.id}">${tLabel(r.tool)} · ${esc(toolShort(r.tool))}</button>`).join('')}</div></div>`;
-    h += `<div class="sec"><span class="lab">${multi ? `${S.results.length} files, one per tool, in this order` : 'G-code'}</span><ol class="files">${S.results.map((r, i) => `<li><div><b>${tLabel(r.tool)} ${esc(toolDesc(r.tool))}</b><small>${fmtT(r.out.minutes)}${settings.spindleControl ? '' : ` · router ${rpmTxt(r.job.rpm, false)}`}</small></div></li>`).join('')}</ol></div>`;
-    if (multi) h += note('info', 'Between files: change the tool and <b>re-zero Z only</b>. Never re-zero X or Y. The machine page walks you through it.');
-    h += `<button type="button" class="btn ghost" id="saveFiles" style="width:100%">Save G-code file${multi ? 's' : ''} instead…</button><p class="hint" style="margin:6px 0 16px">For Candle, UGS or gSender${saveExtNow() === '.txt' ? '. Saves as .txt, which they open directly' : ''}.</p>`;
+    h += `<div class="sec"><span class="lab">${multi ? `${S.results.length} files, one per tool, in this order` : 'G-code'}</span><ol class="files">${S.results.map((r, i) => `<li><div><b>${tLabel(r.tool)} ${esc(toolDesc(r.tool))}</b><small>${fmtT(r.out.minutes)}${settings.spindleControl ? ` · ${fmt(r.job.rpm, 0)} rpm` : ` · router ${rpmTxt(r.job.rpm, false)}`}</small></div></li>`).join('')}</ol></div>`;
+    if (isDDCS()) {
+      if (multi) h += note('info', 'Between files: change the tool and <b>re-zero Z only</b>. Never re-zero X or Y.');
+      h += `<button type="button" class="btn ghost" id="howTo" style="width:100%">How to run this on the ${esc(prof().label)}</button><p class="hint" style="margin:6px 0 16px">The ${esc(prof().label)} runs files from a USB stick: press <b>Save for USB stick</b> below${saveExtNow() === '.txt' ? '. Files save as .txt here: rename them to .nc before copying them to the stick' : ''}.</p>`;
+    } else {
+      if (multi) h += note('info', 'Between files: change the tool and <b>re-zero Z only</b>. Never re-zero X or Y. The machine page walks you through it.');
+      h += `<button type="button" class="btn ghost" id="saveFiles" style="width:100%">Save G-code file${multi ? 's' : ''} instead…</button><p class="hint" style="margin:6px 0 16px">For Candle, UGS or gSender${saveExtNow() === '.txt' ? '. Saves as .txt, which they open directly' : ''}.</p>`;
+    }
     h += `<details class="more" id="dDetails" ${S.open.dDetails ? 'open' : ''}><summary>Details</summary>
       <div class="sec" style="margin-top:8px"><label class="lab" for="fname">Job name</label><div class="num" style="max-width:none"><input id="fname" type="text" value="${esc(S.outName || defaultName())}" style="text-align:left;font-size:15px"><span>${saveExtNow()}</span></div></div>`;
     for (const [i, r] of S.results.entries()) {
@@ -2363,7 +2440,7 @@ function timeBlock() {
   if (T.dwell) parts.push(['Spindle spin-up', T.dwell, 'var(--c-cham)']);
   const multi = S.results.length > 1;
   return `<div class="time"><small>Estimated machining time${multi ? `, ${S.results.length} files` : ''}</small><div class="big">${fmtT(T.minutes)}</div><div class="bar" aria-hidden="true">${parts.map(p => `<i style="width:${(p[1] / T.minutes * 100).toFixed(2)}%;background:${p[2]}"></i>`).join('')}</div><dl>${parts.map(p => `<dt><i style="background:${p[2]}"></i>${p[0]}</dt><dd>${fmtT(p[1])}</dd>`).join('')}</dl></div>
-  <p class="hint" style="margin:-8px 0 18px">Allow extra time for setup${multi ? ' and each tool change' : ''}.</p>`;
+  <p class="hint" style="margin:-8px 0 18px">Allow extra time for setup${multi ? ' and each tool change' : ''}. Based on rapid ${fmt(settings.rapid, 0)} mm/min and acceleration ${fmt(settings.accel, 0)} mm/s²${(() => { const D = defaultsFor(settings.mid); return D.accel !== settings.accel || D.rapid !== settings.rapid ? ' from your Machine settings (not the defaults)' : ''; })()}.</p>`;
 }
 function feedsBlock(t, f, a) {
   const keys = FEEDKEYS.filter(([k]) => k !== 'stepover' || !isCone(t));
@@ -2389,14 +2466,16 @@ function checkItems() {
   const first = R[0];
   const multi = R.length > 1;
   const items = [
-    ['hold', clampPlan().mode === 'none' ? 'Stock is taped or screwed down, with all screws clear of the toolpaths.' : `Stock is clamped with ${clampText(clampPlan())} (orange on the drawing), each at least ${settings.clampClear} mm from any cut.`],
+    ['hold', clampPlan().mode === 'none' ? (isMill() ? 'Stock is held in the vice or screwed to a fixture plate, with nothing in the path of the cutter.' : 'Stock is taped or screwed down, with all screws clear of the toolpaths.') : `Stock is clamped with ${clampText(clampPlan())} (orange on the drawing), each at least ${settings.clampClear} mm from any cut.`],
     ['tool', first ? `${multi ? 'First tool' : 'Installed tool'}: <b>${tLabel(first.tool)} ${esc(toolDesc(first.tool))}</b>, collet tightened.` : 'Tool installed and tightened.'],
     ['xy', `X/Y zero set at ${originText()}.`],
     ['z', 'Z zero set on the <b>top surface</b> of the stock.'],
-    ['spindle', settings.spindleControl ? 'Spindle starts automatically from the G-code.' : `Router speed set by hand before each file (${R.map(r => `${tLabel(r.tool)} ${rpmTxt(r.job.rpm, false)}`).join(', ') || 'see file'}) and switched on.`],
-    ['ppe', `Extraction on, enclosure closed, eye and hearing protection worn${S.material === 'alu' ? ', air blast or coolant ready' : ''}.`],
+    ['spindle', settings.spindleControl ? `Spindle starts automatically from the G-code (${R.map(r => `${tLabel(r.tool)} ${fmt(r.job.rpm, 0)} rpm`).join(', ') || 'speed in the file'}).` : `Router speed set by hand before each file (${R.map(r => `${tLabel(r.tool)} ${rpmTxt(r.job.rpm, false)}`).join(', ') || 'see file'}) and switched on.`],
+    isMill() ? ['ppe', `Guard doors closed, eye protection worn, loose clothing and hair tied back${['alu', 'brass', 'steel'].includes(S.material) ? ', coolant or cutting fluid ready' : ''}.`]
+      : ['ppe', `Extraction on, enclosure closed, eye and hearing protection worn${S.material === 'alu' ? ', air blast or coolant ready' : ''}.`],
     ['estop', 'Emergency stop located and within reach.']
   ];
+  if (isMill() && throughCuts()) items.splice(1, 0, ['under', `Stock sits on <b>parallels or a sacrificial plate</b>: through-cuts go ${fmt(settings.through, 2)} mm below it and must not reach the table or vice.`]);
   if (multi) items.push(['tc', 'I will change the tool and <b>re-zero Z only</b> between files.']);
   if (settings.signoff) items.push(['tech', 'Setup checked by a workshop technician.']);
   return items;
@@ -2416,7 +2495,7 @@ function render() {
   $('#back').style.visibility = S.step ? 'visible' : 'hidden';
   const nx = $('#next');
   nx.disabled = !canNext();
-  nx.textContent = S.step === 4 ? 'Run on machine' : `Next: ${STEPS[S.step + 1]}`;
+  nx.textContent = S.step === 4 ? (isDDCS() ? 'Save for USB stick' : 'Run on machine') : `Next: ${STEPS[S.step + 1]}`;
   $('#sim').hidden = S.step < 4;
   $('#vmode').hidden = S.step < 4;
   if (S.step < 4) { S.v3 = false; S.stock = false; }
@@ -2973,7 +3052,7 @@ function go(step) {
   if (step >= 4) compute(render);
   $('#panel').scrollTop = 0;
 }
-$('#next').onclick = () => { if (!canNext()) return; if (S.step === 4) { setMode('machine'); queueFromJob(); } else go(S.step + 1); };
+$('#next').onclick = () => { if (!canNext()) return; if (S.step === 4) { if (isDDCS()) saveFlow(); else { setMode('machine'); queueFromJob(); } } else go(S.step + 1); };
 $('#back').onclick = () => go(Math.max(0, S.step - 1));
 $('#steps').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b && !b.disabled) go(+b.dataset.go); });
 
@@ -3000,10 +3079,11 @@ panel.addEventListener('click', e => {
     S.tools.push(nt); S.cur = S.tools.length - 1; ensureOps(); changed(); toast(`Added ${tLabel(nt)}. Set its type and size.`);
   }
   else if (t.id === 'delTool' && S.tools.length > 1) { const gone = curTool(); S.tools.splice(S.cur, 1); S.cur = Math.max(0, S.cur - 1); for (const o of Object.values(S.ops)) if (o.tool === gone.id) { o.tool = null; o.auto = true; } ensureOps(); changed(); }
+  else if (d.cm) { tool.cm = d.cm; changed(); }
   else if (d.ttype) {
     if (tool.type !== d.ttype) {
       const fresh = mkTool(d.ttype); fresh.id = tool.id;
-      if (!isCone(fresh) && !isCone(tool)) { fresh.dia = tool.dia; fresh.len = tool.len; fresh.flutes = tool.flutes; }
+      if (!isCone(fresh) && !isCone(tool)) { fresh.dia = tool.dia; fresh.len = tool.len; fresh.flutes = tool.flutes; fresh.cm = tool.cm; }
       Object.assign(tool, fresh);
       for (const o of Object.values(S.ops)) if (o.tool === tool.id) o.auto = true;
       ensureOps();
@@ -3019,6 +3099,7 @@ panel.addEventListener('click', e => {
   else if (t.id === 'resetFeeds') { tool.ov = {}; changed(); }
   else if (d.simsel) { S.simSel = d.simsel; buildSim(); S.sim = 1; $('#simr').value = 1000; rerender(); }
   else if (t.id === 'saveFiles') saveFlow();
+  else if (t.id === 'howTo') howToRun();
   else if (d.save !== undefined) saveFlow(+d.save);
   else if (d.copy !== undefined) copyCode(+d.copy);
 });
@@ -3108,13 +3189,50 @@ async function saveFiles(files) {
   toast(`Saved ${files.length} file${files.length > 1 ? 's' : ''}.`);
 }
 const saveAll = () => saveFiles(fileList());
+function throughCuts() { return Object.values(S.ops || {}).some(o => o && (o.type === 'outside' || o.type === 'inside')); }
+// step-by-step instructions for machines that run files from their own controller (Warco DNC18 / DDCS Expert)
+function howToRun(afterSave) {
+  const R = S.results, files = fileList(), multi = R.length > 1, txt = saveExtNow() === '.txt';
+  const fl = `<ul class="hf">${R.map((r, i) => `<li><b>${esc(files[i].filename)}</b><small>${multi ? `File ${i + 1}: ` : ''}${tLabel(r.tool)} ${esc(toolDesc(r.tool))}, ${fmt(r.job.rpm, 0)} rpm, about ${fmtT(r.out.minutes)}</small></li>`).join('')}</ul>`;
+  const steps = [
+    `${txt ? 'Rename each file to end in <b>.nc</b>, then copy' : 'Copy'} ${multi ? 'the files' : 'the file'} to a USB stick:${fl}`,
+    'Switch the machine on and release the emergency stop. Home the machine if the controller asks.',
+    `Hold the stock: ${clampPlan().mode === 'none' ? 'in the vice or on a fixture plate' : `${clampText(clampPlan())}, at least ${settings.clampClear} mm from any cut`}${throughCuts() ? ', raised on <b>parallels or a sacrificial plate</b> so through-cuts cannot reach the table' : ''}.`,
+    `Fit ${multi ? 'the first tool, ' : ''}<b>${R[0] ? `${tLabel(R[0].tool)} ${esc(toolDesc(R[0].tool))}` : 'the tool'}</b> and tighten it.`,
+    `Set <b>X and Y zero</b> at ${originText()} with an edge finder, and <b>Z zero</b> on the top surface of the stock (tool setter or paper method). Use work offset <b>G54</b>.`,
+    `Put the USB stick in the controller and open ${multi ? 'file 1' : 'the file'} from it. Check its preview on the controller screen matches the one here.`,
+    'Close the guard doors, stand at the controller with the emergency stop in reach, and press <b>Start</b>. The spindle starts by itself at the speed in the file.',
+    multi ? 'When a file finishes: fit the next tool, <b>re-zero Z only</b> (never X or Y), open the next file and press Start.' : 'When it finishes the spindle stops and the table returns to X0 Y0. Wait for the spindle to stop before opening the doors.'
+  ];
+  modal(afterSave ? `Saved. Now run it on the ${esc(prof().label)}` : `Running on the ${esc(prof().label)}`, `<div class="howto"><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol></div>`, [['Close', 'primary']]);
+}
+function switchMachine(id) {
+  if (!MACHINES[id] || id === settings.mid) return;
+  MSTORE.machines[settings.mid] = settings;
+  const guide = settings.guideOn, ask = settings.guideAsk;
+  MSTORE.active = id; settings = MSTORE.machines[id]; settings.guideOn = guide; settings.guideAsk = ask;
+  saveSettings();
+  if (!matsAvail().some(m => m.id === S.material)) S.material = 'wood';
+  if (isDDCS() && S.mode === 'machine') setMode('job');
+  applyMachineUI();
+  invalidate(); if (S.doc && S.shapes.length) rebuildShapes(true); fitView(); render(); if (S.step >= 4) compute(render);
+  toast(`Set up for the ${prof().label}. Speeds, feeds and limits now suit this machine.`);
+}
+function applyMachineUI() {
+  const P = prof();
+  if ($('#machPick')) $('#machPick').value = settings.mid;
+  if ($('#brandCtl')) $('#brandCtl').textContent = P.ctl === 'GRBL' ? 'GRBL' : 'DNC18';
+  if ($('#modeMachine')) $('#modeMachine').hidden = P.ctrl !== 'grbl';
+  const sw = document.querySelector('.modesw'); if (sw) sw.hidden = P.ctrl !== 'grbl';
+  document.body.classList.toggle('mill', P.kind === 'mill');
+}
 async function saveFlow(one) {
   if (!S.results.length) return;
   const items = checkItems(), all = () => items.every(([k]) => S.checks[k]);
-  const go2 = () => one === undefined ? saveAll() : saveOne(one);
+  const go2 = async () => { await (one === undefined ? saveAll() : saveOne(one)); if (isDDCS() && one === undefined) howToRun(true); };
   if (all()) return go2();
   const n = one === undefined ? S.results.length : 1;
-  const p = modal('Before you save', `<p class="hint" style="margin:0 0 4px">Tick each item. Do these at the machine before you press Start in your sender.</p>${items.map(([k, t]) => `<label class="check"><input type="checkbox" data-check="${k}" ${S.checks[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}`, [['Cancel'], [n > 1 ? `Save ${n} files` : 'Save file', 'primary']]);
+  const p = modal('Before you save', `<p class="hint" style="margin:0 0 4px">Tick each item. Do these at the machine before you press ${isDDCS() ? '<b>Start</b> on the controller' : 'Start in your sender'}.</p>${items.map(([k, t]) => `<label class="check"><input type="checkbox" data-check="${k}" ${S.checks[k] ? 'checked' : ''}><span>${t}</span></label>`).join('')}`, [['Cancel'], [n > 1 ? `Save ${n} files` : 'Save file', 'primary']]);
   const box = [...document.querySelectorAll('.modal')].pop(), btn = box.querySelector('[data-i="1"]');
   const upd = () => { btn.disabled = !all(); };
   box.addEventListener('change', e => { const k = e.target.dataset.check; if (k) { S.checks[k] = e.target.checked; upd(); } });
@@ -3155,8 +3273,13 @@ const SETF = [
 ];
 const MATCOLS = [['c3', 'Chip Ø3'], ['c6', 'Chip Ø6'], ['doc', 'Depth/pass mm'], ['depth', 'Max depth ×D'], ['so', 'Stepover ×D'], ['ramp', 'Ramp °'], ['maxF', 'Max feed'], ['maxP', 'Max plunge']];
 function renderSettings() {
-  let h = SETF.map(([g, fs]) => `<fieldset><legend>${g}</legend><div class="grid2">${fs.map(([k, l, t]) => t === 'check' ? `<label style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" data-set="${k}" ${settings[k] ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--cob)">${l}</label>` : `<label>${l}<div class="num"><input data-set="${k}" type="${t || 'number'}" value="${esc(settings[k])}" ${t ? 'style="text-align:left"' : 'step="any"'}></div></label>`).join('')}</div></fieldset>`).join('');
-  h += `<fieldset><legend>Material data</legend><p style="margin:0 0 10px;color:var(--mute);font-size:13.5px">Chip load per tooth at Ø3 and Ø6 mm (interpolated for other sizes), default depth per pass in mm (never more than the ×D limit or the cutting length), pocket stepover, ramp angle, and feed and plunge limits in mm/min. Defaults are deliberately conservative for a Genmitsu 4040-PRO MAX.</p><div class="scroll"><table class="mt"><thead><tr><th>Material</th>${MATCOLS.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${settings.materials.map((m, i) => `<tr><td>${esc(MATERIALS.find(x => x.id === m.id).name)}</td>${MATCOLS.map(([k]) => `<td><input data-mt="${i}" data-k="${k}" type="number" step="any" value="${m[k]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></fieldset>`;
+  const grbl = !isDDCS(), mill = isMill();
+  const setf = SETF.map(([g, fs]) => [g, fs.filter(([k]) => !(mill && (k === 'dial' || k === 'spindleControl')) && !(!grbl && k === 'jd'))
+    .map(([k, l, t]) => [k, grbl ? l : l.replace(/, \$1[0-9][0-9]?(–\$1[0-9][0-9])?/, ''), t])]);
+  const D = defaultsFor(settings.mid), chg = k => typeof D[k] !== 'object' && String(settings[k]) !== String(D[k]);
+  const nChg = setf.reduce((n, [, fs]) => n + fs.filter(([k]) => chg(k)).length, 0);
+  let h = `<p style="margin:0 0 12px;color:var(--mute);font-size:13.5px">Settings for the <b>${esc(prof().label)}</b>. Each machine keeps its own; switch machines at the top of the window.${nChg ? ` <b style="color:var(--ink)">${nChg} setting${nChg > 1 ? 's differ' : ' differs'} from the default</b>, marked below.` : ''}</p>` + setf.map(([g, fs]) => `<fieldset><legend>${g}</legend><div class="grid2">${fs.map(([k, l, t]) => t === 'check' ? `<label style="flex-direction:row;align-items:center;gap:10px;font-weight:500"><input type="checkbox" data-set="${k}" ${settings[k] ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--cob)">${l}</label>` : `<label>${l}${chg(k) ? `<small class="chg">Changed · default ${esc(D[k])}</small>` : ''}<div class="num"><input data-set="${k}" type="${t || 'number'}" value="${esc(settings[k])}" ${t ? 'style="text-align:left"' : 'step="any"'} ${chg(k) ? 'class="chgd"' : ''}></div></label>`).join('')}</div></fieldset>`).join('');
+  h += `<fieldset><legend>Material data</legend><p style="margin:0 0 10px;color:var(--mute);font-size:13.5px">Chip load per tooth at Ø3 and Ø6 mm (interpolated for other sizes), default depth per pass in mm (never more than the ×D limit or the cutting length), pocket stepover, ramp angle, and feed and plunge limits in mm/min. Defaults are deliberately conservative for the ${esc(prof().label)}${isMill() ? '. On this mill the spindle speed comes from each cutter\'s surface speed (HSS or carbide), up to the spindle maximum' : ''}.</p><div class="scroll"><table class="mt"><thead><tr><th>Material</th>${MATCOLS.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${settings.materials.map((m, i) => `<tr><td>${esc(MATERIALS.find(x => x.id === m.id).name)}</td>${MATCOLS.map(([k]) => `<td><input data-mt="${i}" data-k="${k}" type="number" step="any" value="${m[k]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></fieldset>`;
   h += `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="btn ghost" id="resetSet">Restore defaults</button><span style="color:var(--mute);font-size:13.5px">${nativeBridge() ? 'Saved in the app.' : 'Saved in this browser only.'}</span></div>`;
   $('#setBody').innerHTML = h;
 }
@@ -3181,9 +3304,11 @@ $('#setBody').addEventListener('change', e => {
   if (t.dataset.mt) { const v = parseFloat(t.value); if (v > 0) settings.materials[+t.dataset.mt][t.dataset.k] = v; }
   saveSettings();
 });
-$('#setBody').addEventListener('click', e => { if (e.target.id === 'resetSet') { settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS)); saveSettings(); renderSettings(); } });
+$('#setBody').addEventListener('click', e => { if (e.target.id === 'resetSet') { const g = settings.guideOn; settings = defaultsFor(settings.mid); settings.guideOn = g; saveSettings(); renderSettings(); } });
 
 const SAMPLE = "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n8\n70\n1\n10\n6.0000\n20\n0.0000\n10\n114.0000\n20\n0.0000\n42\n0.41421356237309503\n10\n120.0000\n20\n6.0000\n10\n120.0000\n20\n54.0000\n42\n0.41421356237309503\n10\n114.0000\n20\n60.0000\n10\n6.0000\n20\n60.0000\n42\n0.41421356237309503\n10\n0.0000\n20\n54.0000\n10\n0.0000\n20\n6.0000\n42\n0.41421356237309503\n0\nCIRCLE\n8\nCUT\n10\n10\n20\n10\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n110\n20\n10\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n10\n20\n50\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n110\n20\n50\n40\n4\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n4\n70\n1\n10\n40.0000\n20\n25.0000\n10\n80.0000\n20\n25.0000\n42\n1\n10\n80.0000\n20\n35.0000\n10\n40.0000\n20\n35.0000\n42\n1\n0\nCIRCLE\n8\nCUT\n10\n98\n20\n30\n40\n11\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n2\n70\n0\n10\n24.0000\n20\n46.0000\n10\n70.0000\n20\n46.0000\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n3\n70\n0\n10\n64.0000\n20\n49.0000\n10\n70.0000\n20\n46.0000\n10\n64.0000\n20\n43.0000\n0\nENDSEC\n0\nEOF";
+// read-only view for automated tests
+window.__rrTest = { get settings() { return settings; }, S, autoFeeds, curTool: () => curTool() };
 window.__rrOpen = (text, name) => { stopPlay(); S.step = 0; loadText(String(text), String(name)); };
 /* ================= MACHINE CONTROL ================= */
 const MC = {
@@ -3210,7 +3335,10 @@ function mlog(text, kind = 'rx') { MC.logs.push({ text, kind, t: Date.now() }); 
 /* ---------- events from the controller ---------- */
 ctl.on('console', (l, k) => mlog(l, k));
 ctl.on('sent', (l, src) => mlog('> ' + l, 'tx'));
-ctl.on('status', (st, prev) => { statusSample(); paintStatus(); if (prev !== st.state) mrender(); });
+ctl.on('status', (st, prev) => {
+  statusSample(); paintStatus(); if (prev !== st.state) mrender();
+  if (/^Home/.test(prev || '') && st.state === 'Idle') toast('Homed. The machine always homes to its home corner (Z fully up). Press Go to X0 Y0 to move over your job\'s origin.');
+});
 ctl.on('welcome', () => mrender());
 ctl.on('alarm', n => { if ((n === 1 || n === 3) && MC.flags) MC.flags.homed = false; mrender(); });
 ctl.on('progress', () => { paintProgress(); kickM(); });
@@ -3224,9 +3352,22 @@ ctl.on('job', j => {
     else if (MC.qi >= 0 && MC.qi < MC.queue.length - 1) { MC.toolChange = { next: MC.qi + 1, steps: {} }; MC.tab = 'program'; toast('File finished. Change the tool for the next file.'); }
     else toast(`Job finished in ${clock(took)}${est ? ` (estimated ${clock(est)})` : ''}.`);
   }
+  if (j.state === 'stopped' && !j.check) { if (!j.stoppedAt) j.stoppedAt = Date.now(); if (j.alarm && !j.alarmShown && !j.userStop) { j.alarmShown = true; alarmDialog(j.alarm); } }
   if (j.state === 'paused' && j.errorPause) errorDialog(j);
   mrender();
 });
+// a job stopped by an alarm: say what happened and what to do, in plain words
+function alarmDialog(n) {
+  const b = MC.prog && MC.prog.bounds, size = b ? `${fmt(b[3] - b[0], 0)} × ${fmt(b[4] - b[1], 0)} mm` : '';
+  const T = {
+    1: ['The machine hit a limit switch', 'The job tried to move past the end of the machine\'s travel, so the machine stopped at once. This usually means X/Y zero was set too close to the edge of the machine (for example right after homing, at the home corner), or Z zero was set too high.',
+      ['Press <b>Home</b>. The machine needs homing again after hitting a limit.', `Jog the bit over your material${size ? ` (the cuts cover ${size} around zero)` : ''}.`, 'Set X and Y zero, and Z zero, again.', 'Press <b>Start</b>. CoreCAM checks the job fits before it runs.']],
+    2: ['The job would go past the end of travel', 'GRBL refused a move that would have gone past the end of the machine\'s travel. Nothing moved there, and the position is kept.',
+      ['Press <b>Unlock</b>.', 'Move your material or set zero further in from the edges, then set zero again.', 'Press <b>Start</b> again.']],
+    3: ['The machine was reset while moving', 'Its position may have been lost.', ['Press <b>Home</b>.', 'Check X, Y and Z zero before starting again.']]
+  }[n] || ['The machine stopped with an alarm', esc(GRBL.ALARMS[n] || `Alarm ${n}.`), ['Press <b>Home</b> (or <b>Unlock</b> if you know where the bit is).', 'Check the set-up and zero before starting again.']];
+  modal(`Job stopped: ${T[0].toLowerCase()}`, `<p>${T[1]}</p><p><b>What to do</b></p><ol class="mlist">${T[2].map(x => `<li>${x}</li>`).join('')}</ol><p class="hint">Alarm ${n}. Any lines GRBL refused after the alarm were not run.</p>`, [['OK', 'primary']]);
+}
 
 /* ---------- connection ---------- */
 async function listPorts() {
@@ -3240,10 +3381,11 @@ async function listPorts() {
 async function connect() {
   try {
     let t;
-    if (MC.port === 'sim') t = new GRBL.SimMachine({ speed: MC.simSpeed });
+    if (MC.port === 'sim') t = new GRBL.SimMachine({ speed: MC.simSpeed, plate: () => MC.hmProbe && MC.busy ? 0 : Math.max(0, +settings.plateT || 0) }); // height maps probe the material itself
     else if (MC.port === 'web') { const p = await navigator.serial.requestPort(); t = new GRBL.WebSerialTransport(p, 115200); }
     else t = new GRBL.NativeTransport(nativeCall, MC.port.slice(7), 115200);
-    MC.transport = t;
+    MC.transport = t; MC.simAuto = MC.port === 'sim';
+    if (MC.simAuto) simAutoZero();
     mlog(`Connecting to ${t.name}…`, 'info');
     await ctl.connect(t);
     mrender();
@@ -3265,7 +3407,7 @@ function jog(dx, dy, dz, hold) {
     const max = [0, 1, 2].map(i => +MC.settingsRead[130 + i] || [settings.bedX, settings.bedY, settings.bedZ][i]);
     let clipped = false;
     d = d.map((v, i) => { if (!v) return 0; const want = base[i] + v, t = Math.min(0, Math.max(-max[i], want)); if (Math.abs(t - want) > 1e-6) clipped = true; return t - base[i]; });
-    if (d.every(v => Math.abs(v) < 0.005)) { if (clipped) toast('Already at the end of travel in that direction.'); return; }
+    if (d.every(v => Math.abs(v) < 0.005)) { if (clipped) toast(dz > 0 && !dx && !dy ? 'Z is already at the top of its travel: homing raises it fully. Your material is below the bit, so jog down (Z−) to reach it.' : 'Already at the end of travel in that direction.'); return; }
     if (clipped && !hold) toast('Shortened to stop at the end of travel.');
     MC.jogEnd = base.map((v, i) => v + d[i]);
   }
@@ -3302,6 +3444,7 @@ function loadProgram(text, name, meta = {}) {
   try { const e = CNC.estimateTime(p.moves, [0, 0, 5], { rapid: settings.rapid, accel: settings.accel, jd: settings.jd }); cum = { t: e.cum, total: e.total }; if (est === undefined) est = e.total; } catch (e) { if (est === undefined) est = 0; }
   p.cum = cum;
   MC.prog = p; MC.progName = name; MC.progText = text; MC.progMeta = Object.assign({ minutes: est }, meta); MC.editing = false;
+  simAutoZero();
   MC.view = null; fitM();
   mrender();
 }
@@ -3321,26 +3464,77 @@ function progLines() {
   return lines;
 }
 // Would the program run past the end of an axis from the current zero? Only known once homed.
+const homingOff = () => MC.settingsRead && MC.settingsRead[22] !== undefined && +MC.settingsRead[22] === 0; // machine without homing switches
+// Would the program run past the end of an axis from the current zero? Only known once homed.
+// Machine coordinates run from 0 (the end each axis homes to) to minus its travel.
 function travelProblems() {
   if (!MC.flags || !MC.flags.homed || !MC.prog) return [];
   const st = ctl.status, wco = st.mpos.map((v, i) => v - st.wpos[i]), b = MC.prog.bounds, out = [];
   const max = [0, 1, 2].map(i => +MC.settingsRead[130 + i] || [settings.bedX, settings.bedY, settings.bedZ][i]);
-  for (let i = 0; i < 3; i++) {
-    const lo = b[i] + wco[i], hi = b[i + 3] + wco[i], ax = 'XYZ'[i];
-    if (hi > 0.5) out.push(i === 2 ? `Z would go ${fmt(hi, 1)} mm above the top of its travel` : `${ax} would run ${fmt(hi, 1)} mm past the end of its travel`);
-    if (lo < -max[i] - 0.5) out.push(i === 2 ? `Z would go ${fmt(-max[i] - lo, 1)} mm below the bottom of its travel` : `${ax} would run ${fmt(-max[i] - lo, 1)} mm past the end of its travel`);
+  for (let i = 0; i < 2; i++) {
+    const ax = 'XY'[i], need = b[i + 3], needFar = -b[i], fromHome = -wco[i], fromFar = max[i] + wco[i];
+    if (need + needFar > max[i]) out.push(`The job is ${fmt(need + needFar, 0)} mm long in ${ax}: more than the machine's ${fmt(max[i], 0)} mm of ${ax} travel.`);
+    else if (need - fromHome > 0.5) out.push(`<b>${ax} zero is ${fmt(fromHome, 0)} mm</b> from the end of ${ax} travel where the machine homes. This job needs it at least <b>${fmt(need, 0)} mm</b> in from that end.`);
+    else if (needFar - fromFar > 0.5) out.push(`<b>${ax} zero is ${fmt(fromFar, 0)} mm</b> from the far end of ${ax} travel (away from home). This job needs it at least <b>${fmt(needFar, 0)} mm</b> in from that end.`);
   }
+  const zhi = b[5] + wco[2], zlo = b[2] + wco[2];
+  if (wco[2] > -0.5) out.push('<b>Z zero has not been set</b>: it is still at the top of Z travel. Set Z zero on the top of the material (probe it) first.');
+  else if (zhi > 0.5) out.push(`Z zero is too high: the moves between cuts would go ${fmt(zhi, 1)} mm above the top of Z travel. Lower the bit and set Z zero on the material.`);
+  if (zlo < -max[2] - 0.5) out.push(`Z would go ${fmt(-max[2] - zlo, 1)} mm below the bottom of its travel. Raise the material or use a shorter cut depth.`);
   return out;
+}
+// The simulator's practice material: the size the job needs, centred on the bed, its top on the simulated surface.
+// Returned in machine coordinates, plus where the job's origin falls on it.
+function simBlock() { return simOn() && ctl.connected ? simGeom() : null; }
+function simGeom() {
+  const st = MC.progMeta && MC.progMeta.stock, b = MC.prog && MC.prog.bounds;
+  const r = st ? st.rect : b ? [b[0] - 10, b[1] - 10, b[3] + 10, b[4] + 10] : [-60, -40, 60, 40];
+  const T = st ? st.T : 6, max = [0, 1].map(i => +MC.settingsRead[130 + i] || [settings.bedX, settings.bedY][i]);
+  const cx = -max[0] / 2, cy = -max[1] / 2, w = r[2] - r[0], h = r[3] - r[1];
+  const top = MC.transport && MC.transport.surface ? MC.transport.surface(0, 0) : -30;
+  const x0 = cx - w / 2, y0 = cy - h / 2;
+  return { x0, y0, x1: x0 + w, y1: y0 + h, top, T, ox: x0 - r[0], oy: y0 - r[1] }; // ox, oy: machine position of the job's X0 Y0
+}
+// The simulator starts with its work zero (G54) already on the practice material, as if the last user left it
+// there, so a job lines up straight away. It follows the loaded job until the user sets zero themselves.
+function simAutoZero() {
+  if (!simOn() || !MC.simAuto || running() || !MC.transport) return;
+  const k = simGeom(); MC.transport.wco = [k.ox, k.oy, k.top]; MV.wk = null; kickM();
+}
+ctl.on('sent', l => { if (/^G10\s*L2/i.test(l)) MC.simAuto = false; }); // any zero set by the user (L2 or L20) takes over
+// simulator only: bring the bit just above the job's origin on the practice material, ready to zero
+async function simGoToMaterial() {
+  const k = simBlock(); if (!k) return;
+  try {
+    await send('G90'); await send('G53 G0 Z0'); await send(`G53 G0 X${k.ox.toFixed(3)} Y${k.oy.toFixed(3)}`); const zz = k.top + Math.max(0, +settings.plateT || 0) + 5; // room to slide the touch plate underneath
+    await send(`G53 G0 Z${zz.toFixed(3)}`);
+    for (let t = 0; t < 300 && !(ctl.status.state === 'Idle' && Math.abs(ctl.status.mpos[2] - zz) < 0.01); t++) await new Promise(r => setTimeout(r, 100));
+    toast('The bit is over the practice material at the job\'s origin, with room for the touch plate. Now press Zero X and Y here, then Probe Z.');
+  } catch (e) { toast('Could not move the simulator: ' + e.message); }
+}
+// simulator only: put zero where the job sits in the middle of the bed and Z zero on the simulated material
+async function simPlaceJob() {
+  const k = simBlock(), x = k.ox, y = k.oy, top = k.top;
+  try {
+    await send('G90'); await send('G53 G0 Z0'); await send(`G53 G0 X${x.toFixed(3)} Y${y.toFixed(3)}`); await send('G10 L20 P1 X0 Y0');
+    await send(`G53 G0 Z${(top + 5).toFixed(3)}`); await send('G10 L20 P1 Z5');
+    if (MC.flags) { MC.flags.zeroXY = true; MC.flags.probed = true; }
+    for (let t = 0; t < 150 && !(ctl.status.state === 'Idle' && Math.abs(ctl.status.wpos[0]) < 0.01 && Math.abs(ctl.status.wpos[2] - 5) < 0.01); t++) await new Promise(r => setTimeout(r, 100));
+    toast('Zero set in the middle of the simulator bed, on top of its material.');
+  } catch (e) { toast('Could not move the simulator: ' + e.message); }
 }
 async function startProgram(check) {
   if (!MC.prog || !ctl.connected) return;
   if (!check) {
     const m = MC.progMeta || {}, tp = travelProblems();
-    const ok = await modal(tp.length ? 'This job does not fit from here' : 'Start job?', `${tp.length ? `<div class="note error">${ICON.error}<div><b>From the current zero, the job runs off the machine:</b><br>${tp.map(esc).join('<br>')}.<br>The machine would hit its end stops. Move the material or zero further in, then try again.</div></div>` : ''}<p><b>${esc(MC.progName)}</b> · ${MC.prog.lines.length} lines · about ${fmtT(m.minutes || 0)}</p><ul class="mlist">
+    const unhomed = !tp.length && MC.flags && !MC.flags.homed && !homingOff();
+    const sim = simOn() && tp.length;
+    const ok = await modal(tp.length ? 'This job does not fit from here' : 'Start job?', `${unhomed ? `<div class="note warn">${ICON.warn || ''}<div><b>The machine has not been homed</b> since it was connected (it was unlocked instead), so CoreCAM cannot check that the job fits inside the machine's travel. If you are not sure, cancel and press <b>Home</b>, then set zero again.</div></div>` : ''}${tp.length ? `<div class="note error">${ICON.error}<div><b>From where zero is set now, the job would run into the end stops.</b><ul class="mlist" style="margin:6px 0">${tp.map(x => `<li>${x}</li>`).join('')}</ul>Jog the bit over ${m.origin ? `the ${esc(m.origin)}` : 'the origin'} on your material, set zero there, then press Start again.${sim ? ' On the simulator, CoreCAM can place the job on the bed for you.' : ''}</div></div>` : ''}<p><b>${esc(MC.progName)}</b> · ${MC.prog.lines.length} lines · about ${fmtT(m.minutes || 0)}</p><ul class="mlist">
       ${m.tool ? `<li>Tool fitted: <b>${esc(m.tool)}</b></li>` : '<li>The right tool is fitted and tight</li>'}
       <li>X/Y zero at the ${m.origin ? esc(m.origin) : 'origin of the drawing'}, Z zero on the top surface</li>
       ${settings.spindleControl ? '' : `<li>Router switched on${m.rpm ? ` at ${rpmTxt(m.rpm)}` : ''}</li>`}
-      <li>Clamps clear of the toolpath, extraction on, guard closed</li>${MC.hm && MC.hmUse ? '<li>Height map compensation is <b>on</b></li>' : ''}</ul><p class="hint">Your hand should be near the emergency stop for the first moves.</p>`, tp.length ? [['Cancel', 'primary'], ['Start anyway', 'danger']] : [['Cancel'], ['Start', 'primary']]);
+      <li>Clamps clear of the toolpath, extraction on, guard closed</li>${MC.hm && MC.hmUse ? '<li>Height map compensation is <b>on</b></li>' : ''}</ul><p class="hint">Your hand should be near the emergency stop for the first moves.</p>`, tp.length ? (sim ? [['Cancel'], ['Start anyway', 'danger'], ['Place it on the bed for me', 'primary']] : [['Cancel', 'primary'], ['Start anyway', 'danger']]) : [['Cancel'], ['Start', 'primary']]);
+    if (ok === 2 && sim) { await simPlaceJob(); return startProgram(false); }
     if (ok !== 1) return;
   }
   try {
@@ -3354,6 +3548,7 @@ async function startProgram(check) {
   mrender();
 }
 async function stopProgram() {
+  if (ctl.job) ctl.job.userStop = true;
   await ctl.stop();
   mlog('Stopped by user (feed hold, then reset).', 'info');
   setTimeout(mrender, 700);
@@ -3461,7 +3656,7 @@ function mrender() {
       <div class="mgrid2"><button type="button" class="btn ghost sm" data-block="G90 G0 Z5&#10;G0 X0 Y0" ${act}>Go to X0 Y0</button><button type="button" class="btn ghost sm" data-block="G90 G0 Z5" ${act}>Raise to Z 5</button></div>
       <details class="mmore" data-sec="jogm" ${MC.open.jogm ? 'open' : ''}><summary>Jog speed and keyboard</summary><div class="mgrid2"><label class="mini">XY speed<div class="num"><input id="mJogXY" type="number" value="${settings.jogXY}"><span>mm/min</span></div></label><label class="mini">Z speed<div class="num"><input id="mJogZ" type="number" value="${settings.jogZ}"><span>mm/min</span></div></label></div>
       <label class="minichk" style="margin-top:8px"><input type="checkbox" id="mKbd" ${MC.kbd ? 'checked' : ''}> Jog with the keyboard (arrows, Page Up/Down)</label></details>`;
-    const zeroB = `<button type="button" class="btn" data-zero="XY" ${act} style="width:100%">Zero X and Y here</button>
+    const zeroB = `${simOn() && MC.prog ? `<button type="button" class="btn ghost" id="mSimMat" ${act} style="width:100%;margin-bottom:6px">Go to the practice material</button><p class="hint" style="margin:0 0 8px">Simulator: zero starts on the practice material, so the job lines up with it. To practise setting zero, press this, then Zero X and Y here and Probe Z.</p>` : ''}<button type="button" class="btn" data-zero="XY" ${act} style="width:100%">Zero X and Y here</button>
       <button type="button" class="btn ghost" id="mProbe" style="width:100%;margin-top:6px" ${act}>Probe Z with touch plate</button>
       <div class="mgrid3">${['X', 'Y', 'Z'].map(a => `<button type="button" class="btn ghost sm" data-zero="${a}" ${act}>Zero ${a}</button>`).join('')}</div>
       <details class="mmore" data-sec="zerom" ${MC.open.zerom ? 'open' : ''}><summary>Probe settings and zero all</summary><div class="mgrid2"><label class="mini">Plate thickness<div class="num"><input id="mPlate" type="number" step="0.01" value="${settings.plateT}"><span>mm</span></div></label><label class="mini">Probe speed<div class="num"><input id="mPFeed" type="number" value="${settings.probeFeed}"><span>mm/min</span></div></label></div>
@@ -3597,7 +3792,7 @@ function paintProgress() {
   const el = j.took != null ? j.took : jobMinutes(j);
   const est = (MC.progMeta && MC.progMeta.minutes) || 0;
   const tail = j.state === 'done' && !j.check && est ? ` · estimate was ${clock(est)}` : est && j.state === 'running' && !j.check ? ` · about ${fmtT(Math.max(0, est * (1 - pct)))} left` : '';
-  inf.textContent = `${j.check ? 'Check' : j.state === 'done' ? 'Finished' : j.state[0].toUpperCase() + j.state.slice(1)} · line ${j.acked.toLocaleString('en-GB')} / ${j.lines.length.toLocaleString('en-GB')} · ${clock(el)} ${j.state === 'done' ? 'taken' : 'elapsed'}${tail}${simOn() && MC.simSpeed !== 1 ? ` · simulator at ${MC.simSpeed}×` : ''}${j.errors.length ? ` · ${j.errors.length} error${j.errors.length > 1 ? 's' : ''}` : ''}`;
+  inf.textContent = `${j.check ? 'Check' : j.state === 'done' ? 'Finished' : j.state[0].toUpperCase() + j.state.slice(1)} · line ${j.acked.toLocaleString('en-GB')} / ${j.lines.length.toLocaleString('en-GB')} · ${clock(el)} ${j.state === 'done' ? 'taken' : 'elapsed'}${tail}${simOn() && MC.simSpeed !== 1 ? ` · simulator at ${MC.simSpeed}×` : ''}${j.alarm ? ` · alarm ${j.alarm}` : j.errors.length ? ` · ${j.errors.length} error${j.errors.length > 1 ? 's' : ''}` : ''}`;
 }
 
 /* ---------- machine viewport ---------- */
@@ -3605,7 +3800,10 @@ const mcv = $('#mcv'), mctx = mcv.getContext('2d');
 // area shown: the material block when the job's stock is known, otherwise the program's extent
 function viewBox() {
   const st = MC.progMeta && MC.progMeta.stock, b = MC.prog ? MC.prog.bounds : [0, 0, -5, 100, 100, 5];
-  return st ? [st.rect[0], st.rect[1], Math.min(b[2], -st.T), st.rect[2], st.rect[3], Math.max(b[5], 5)] : b;
+  const v = st ? [st.rect[0], st.rect[1], Math.min(b[2], -st.T), st.rect[2], st.rect[3], Math.max(b[5], 5)] : b.slice();
+  const k = simBlock(); // keep the simulator's practice material in view, wherever zero is
+  if (k) { const o = ctl.status.mpos.map((q, i) => q - ctl.status.wpos[i]); v[0] = Math.min(v[0], k.x0 - o[0]); v[1] = Math.min(v[1], k.y0 - o[1]); v[3] = Math.max(v[3], k.x1 - o[0]); v[4] = Math.max(v[4], k.y1 - o[1]); v[2] = Math.min(v[2], k.top - k.T - o[2]); }
+  return v;
 }
 function fitM() {
   const W = mcv.clientWidth, H = mcv.clientHeight, b = viewBox();
@@ -3634,11 +3832,30 @@ function buildBase() {
   if (mat) { // the material block itself is drawn with WebGL underneath; only the axes go on this layer
     axesM(g, P); MV.base = cv; [MV.done, MV.dg] = layerCanvas(); MV.doneIdx = 0; MV.doneLine = -1; return;
   }
+  // on the simulator the grid is the bed, under the practice material; otherwise it marks Z0 around the job
+  const sb = simBlock(), wo = ctl.status.mpos.map((v, i) => v - ctl.status.wpos[i]), gz = sb ? sb.top - sb.T - wo[2] : 0;
   g.strokeStyle = C.grid; g.lineWidth = 1; g.beginPath();
   const gx0 = Math.floor((b[0] - 20) / 10) * 10, gx1 = Math.ceil((b[3] + 20) / 10) * 10, gy0 = Math.floor((b[1] - 20) / 10) * 10, gy1 = Math.ceil((b[4] + 20) / 10) * 10;
-  for (let x = gx0; x <= gx1; x += 10) { const [a, c] = P(x, gy0, 0), [d, e] = P(x, gy1, 0); g.moveTo(a, c); g.lineTo(d, e); }
-  for (let y = gy0; y <= gy1; y += 10) { const [a, c] = P(gx0, y, 0), [d, e] = P(gx1, y, 0); g.moveTo(a, c); g.lineTo(d, e); }
+  for (let x = gx0; x <= gx1; x += 10) { const [a, c] = P(x, gy0, gz), [d, e] = P(x, gy1, gz); g.moveTo(a, c); g.lineTo(d, e); }
+  for (let y = gy0; y <= gy1; y += 10) { const [a, c] = P(gx0, y, gz), [d, e] = P(gx1, y, gz); g.moveTo(a, c); g.lineTo(d, e); }
   g.globalAlpha = .7; g.stroke(); g.globalAlpha = 1;
+  if (sb) { // the machine's whole bed (its X/Y travel) and the home corner, faintly, so the bit is never "in space"
+    const mx = [0, 1].map(i => +MC.settingsRead[130 + i] || [settings.bedX, settings.bedY][i]);
+    const bx0 = -mx[0] - wo[0], bx1 = -wo[0], by0 = -mx[1] - wo[1], by1 = -wo[1];
+    g.beginPath(); [[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]].forEach((q, i) => { const [a, c] = P(q[0], q[1], gz); i ? g.lineTo(a, c) : g.moveTo(a, c); }); g.closePath();
+    g.fillStyle = 'rgba(120,130,150,.06)'; g.fill(); g.strokeStyle = 'rgba(90,100,120,.45)'; g.lineWidth = 1; g.setLineDash([2, 3]); g.stroke(); g.setLineDash([]);
+    const [ha, hc] = P(bx1, by1, gz); g.fillStyle = 'rgba(70,80,100,.85)'; g.font = '12px Inter, system-ui, sans-serif'; g.textAlign = 'right'; g.fillText('Home corner', ha - 6, hc - 6); g.textAlign = 'start';
+  }
+  if (sb) { // the simulator's practice material, where it really is on the bed (solid, on top of the bed grid)
+    const o = wo, X0 = sb.x0 - o[0], X1 = sb.x1 - o[0], Y0 = sb.y0 - o[1], Y1 = sb.y1 - o[1], Zt = sb.top - o[2], Zb = Zt - sb.T;
+    const face = (pts, fill) => { g.beginPath(); pts.forEach((q, i) => { const [a, c] = P(...q); i ? g.lineTo(a, c) : g.moveTo(a, c); }); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = 'rgba(140,100,40,.7)'; g.lineWidth = 1; g.stroke(); };
+    // faces wound outward; draw only those facing the camera (any view angle)
+    const faces = [[[X0, Y0, Zb], [X1, Y0, Zb], [X1, Y0, Zt], [X0, Y0, Zt]], [[X1, Y0, Zb], [X1, Y1, Zb], [X1, Y1, Zt], [X1, Y0, Zt]],
+      [[X1, Y1, Zb], [X0, Y1, Zb], [X0, Y1, Zt], [X1, Y1, Zt]], [[X0, Y1, Zb], [X0, Y0, Zb], [X0, Y0, Zt], [X0, Y1, Zt]], [[X0, Y0, Zt], [X1, Y0, Zt], [X1, Y1, Zt], [X0, Y1, Zt]]];
+    const cols = ['#d9b98a', '#c9a571', '#d9b98a', '#c9a571', '#efdcbc'];
+    faces.forEach((f, i) => { const q = f.map(v => P(...v)); let A = 0; for (let j = 0; j < 4; j++) { const [x1, y1] = q[j], [x2, y2] = q[(j + 1) % 4]; A += x1 * y2 - x2 * y1; } if (A < 0) face(f, cols[i]); });
+    const [la, lc] = P(X0, Y1, Zt); g.fillStyle = 'rgba(110,75,25,.95)'; g.font = '12px Inter, system-ui, sans-serif'; g.fillText('Simulator material', la + 4, lc - 6);
+  }
   if (st) { // outline of the material and the suggested clamps
     const r = st.rect, poly = (pts, fill, stroke) => { g.beginPath(); pts.forEach((q, i) => { const [a, c] = P(...q); i ? g.lineTo(a, c) : g.moveTo(a, c); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } };
     g.setLineDash([6, 4]); poly([[r[0], r[1], 0], [r[2], r[1], 0], [r[2], r[3], 0], [r[0], r[3], 0]], null, C.mute); g.setLineDash([]);
@@ -3727,7 +3944,9 @@ function frameM() {
   if (S.mode !== 'machine' || !mcv.clientWidth || !mcv.width) return;
   const W = mcv.clientWidth, H = mcv.clientHeight, g = mctx;
   const key = [mcv.width, mcv.height, MC.cam.yaw, MC.cam.el, MC.cam.k, MC.cam.px, MC.cam.py, MC.progName, MC.prog && MC.prog.lines.length, MC.show, document.documentElement.className, matchMedia('(prefers-color-scheme: dark)').matches].join('|');
-  if (key !== MV.key || !MV.base) { MV.key = key; buildBase(); }
+  const wk = simOn() && ctl.connected ? ctl.status.mpos.map((v, i) => (v - ctl.status.wpos[i]).toFixed(2)).join(',') : '';
+  if (wk !== MV.wk && wk) fitM(); // zero moved on the simulator: reframe so the job and the practice material both show
+  if (key !== MV.key || !MV.base || wk !== MV.wk) { MV.key = key; MV.wk = wk; buildBase(); }
   growDone();
   // cut using the positions the machine actually reported (on the true path), not the smoothed ones
   if (ctl.connected && MV.samples.length) { const p = MV.samples[MV.samples.length - 1].p; if (!LV.last || p.some((v, i) => v !== LV.last[i])) liveCarve(p); }
@@ -3793,7 +4012,15 @@ async function clickM(e) {
   else if (t.id === 'mRefresh') listPorts();
   else if (d.simspeed) { MC.simSpeed = +d.simspeed; if (simOn()) MC.transport.setSpeed(MC.simSpeed); mrender(); }
   else if (d.cmd) send(d.cmd).catch(() => {});
-  else if (d.block) !notStill() && sendBlock(d.block.replace(/&#10;/g, '\n')).catch(() => {});
+  else if (d.block) {
+    if (notStill()) return;
+    // with Z zero still at the top of travel (not set yet), "Z 5" would be above the top: stay at the top instead
+    const zTop = ctl.status.mpos[2] - ctl.status.wpos[2] > -5;
+    let blk = d.block.replace(/&#10;/g, '\n');
+    if (zTop && MC.flags && MC.flags.homed) { blk = blk.replace('G90 G0 Z5', 'G90 G53 G0 Z0'); if (!/X0/.test(blk)) toast('Z zero has not been set yet, so the bit stays at the top of its travel. Set Z zero on your material first.'); }
+    sendBlock(blk).catch(() => {});
+  }
+  else if (t.id === 'mSimMat') simGoToMaterial();
   else if (d.zero) !notStill() && zero(d.zero.split(''));
   else if (d.step) { MC.step = d.step === 'cont' ? 'cont' : +d.step; mrender(); }
   else if (t.id === 'mJogStop') ctl.jogCancel();
@@ -3929,7 +4156,8 @@ const GUIDES = {
     { t: '#play', h: 'Play the simulation', b: 'Watch every pass. Check holes, pockets and cut-outs all happen where you expect.' },
     { t: '#vmode', h: 'Look around', b: 'Drag to orbit, scroll to zoom. Press <b>Material</b> to see the stock being cut away.' },
     { t: '.time', h: 'Running time', b: 'This is how long the machine will be cutting. Make sure you can stay with the machine for the whole time.' },
-    { t: '#next', h: 'Run it', b: 'Press <b>Run on machine</b> to cut it from this app, with step-by-step help. Or use <b>Save G-code</b> if you will run it from Candle, UGS or gSender.' }
+    isDDCS() ? { t: '#next', h: 'Save it', b: `Press <b>Save for USB stick</b>. After saving, CoreCAM shows how to run the files on the ${esc(prof().label)}. <b>How to run this</b> shows the same steps again.` }
+      : { t: '#next', h: 'Run it', b: 'Press <b>Run on machine</b> to cut it from this app, with step-by-step help. Or use <b>Save G-code</b> if you will run it from Candle, UGS or gSender.' }
   ],
   machine: () => {
     const multi = MC.queue.length > 1;
@@ -4019,8 +4247,9 @@ $('#guideBtn').onclick = () => { if (!settings.guideOn) setGuide(true); else if 
 $('#guideBtn').classList.toggle('on', !!settings.guideOn); $('#guideBtn').setAttribute('aria-pressed', !!settings.guideOn);
 
 // machine progress flags the walkthrough watches
-ctl.on('sent', l => { if (l === '$H') MC.flags.homing = true; });
+ctl.on('sent', l => { if (/^\$H\s*$/i.test(l)) MC.flags.homing = true; });
 ctl.on('status', st => {
+  if (/^Home/.test(st.state)) MC.flags.homing = true; // homing started from anywhere (console, another button, the machine itself)
   if (MC.flags.homing && st.state === 'Idle') { MC.flags.homing = false; MC.flags.homed = true; }
 });
 ctl.on('disconnect', () => { MC.flags = {}; });
@@ -4035,13 +4264,20 @@ ctl.on('sent', l => {
 document.addEventListener('change', e => { if (e.target.id === 'gNoAsk') GD.noAsk = e.target.checked; });
 setTimeout(async () => {
   if (!settings.guideAsk) { guideEnter(); return; }
-  const r = await modal('Welcome to Router Ready', `<p>Would you like step-by-step guidance? A small panel will explain each screen and walk you through setting up and running the machine.</p>
+  const r = await modal('Welcome to CoreCAM', `<p>Would you like step-by-step guidance? A small panel will explain each screen and walk you through setting up and running the machine.</p>
     <label class="minichk" style="margin-top:12px"><input type="checkbox" id="gNoAsk"> Don't ask me again when the app starts</label>
     <p class="hint" style="margin-top:10px">You can switch guidance on or off at any time with <b>Guide</b> in the top bar.</p>`, [['No thanks'], ['Turn on guidance', 'primary']]);
   if (GD.noAsk) settings.guideAsk = false;
   setGuide(r === 1);
 }, 350);
 
+$('#machPick').addEventListener('change', e => switchMachine(e.target.value));
+{ // short machine names in the header on narrow screens
+  const mq = window.matchMedia('(max-width:760px)');
+  const lab = () => { for (const o of $('#machPick').options) o.textContent = mq.matches ? o.dataset.short : o.dataset.long; $('#modeJob').textContent = mq.matches ? 'Set up' : 'Set up job'; $('#modeMachine').textContent = mq.matches ? 'Run' : 'Run machine'; };
+  lab(); mq.addEventListener ? mq.addEventListener('change', lab) : mq.addListener(lab);
+}
+applyMachineUI();
 render();
 }
 

@@ -8,6 +8,29 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [1.1.7] - 2026-12-04
+
+The app is renamed from Router Ready to **CoreCAM** and supports a second machine. Versions 1.0.1 to 1.1.6 were released between 1.0.0 and this one, but their builds weren't kept, so this entry covers every change since 1.0.0.
+
+### Added
+- **Warco DNC18 support.** DDCS Expert G-code (`G54`, `G4 P` dwell in milliseconds, `M30`), with the spindle speed set by the file. Mill feeds and speeds, plus brass and mild steel. Hold-down in the machine vice or on a fixture plate, on parallels or a sacrificial plate. USB-stick instructions (files saved as .txt in some browsers need renaming to .nc).
+- Choosing a machine switches all the machine settings and defaults.
+- An alarm dialog that explains GRBL alarms in plain words and gives the steps to recover.
+- The simulator places practice material on its bed and starts with zero set on it, so the job lines up. Students can also practise setting zero and probing Z themselves.
+- "How to run" instructions for each machine.
+- A student manual (PDF) in two parts: the Genmitsu and the Warco DNC18.
+- Windows installer: Start menu and desktop shortcuts, and an upgrade from the early 1.9.x test builds.
+
+### Fixed
+- Saved settings were ignored when the app started.
+- The machine was treated as homed only after the app's own `$H`.
+- An alarm part-way through a job caused a cascade of `error:9` messages.
+- The simulator's Z zero ended up 12 mm too deep. The simulator now models the touch plate.
+- The simulator's material didn't line up with the job.
+- On the first run, Z couldn't be raised above the work because the app thought it was at the top of its travel.
+- The "does not fit from here" travel check rejected jobs that fit.
+- The estimated job time changed between versions (21 min versus 13 min for the same drawing). The time estimate was reviewed.
+
 ## [1.0.0] - 2026-12-02
 
 Router Ready 1.0. Released as Mac build 10, and as version 1.0.0 on Windows.

@@ -1,0 +1,11 @@
+Building from source (on any computer with Go 1.22+, Python 3 and LLVM tools)
+
+1. Put the built app page at launcher/app/index.html and the icon at launcher/app/favicon.ico.
+2. Resources:  llvm-rc /fo rr.res rr.rc  then  llvm-cvtres /machine:x64 /out:rsrc_windows_amd64.syso rr.res
+3. Program:    set GOOS=windows GOARCH=amd64 CGO_ENABLED=0, then
+               go build -trimpath -ldflags "-H windowsgui -s -w" -o CoreCAM.exe .
+4. Installer:  python msi/build_msi.py 1.1.7 CoreCAM.exe "CoreCAM Manual.pdf" CoreCAM-1.1.7-x64.msi
+5. Check it:   python msi/verify_msi.py CoreCAM-1.1.7-x64.msi
+
+Change the version number in build_msi.py arguments, rr.rc and app.manifest for each release.
+Never change the upgrade code in build_msi.py: it is what lets a new version replace an old one.

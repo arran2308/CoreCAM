@@ -1,0 +1,23 @@
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+(async () => {
+  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const fs = require('fs');
+  const gc = async () => { const dl = page.waitForEvent('download'); await page.click('#saveFiles'); if (await page.$('.modal')) { for (const k of await page.$$eval('.modal [data-check]', l => l.map(x => x.dataset.check))) await page.click(`.modal [data-check="${k}"]`); await page.click('.modal [data-i="1"]'); } const d = await dl; return fs.readFileSync(await d.path(), 'utf8'); };
+  const bb = g => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const m of g.matchAll(/X(-?[\d.]+) Y(-?[\d.]+)/g)) { x0 = Math.min(x0, +m[1]); x1 = Math.max(x1, +m[1]); y0 = Math.min(y0, +m[2]); y1 = Math.max(y1, +m[2]); } return [x0, x1, y0, y1, g.split('\n').find(l => /Work zero/.test(l))]; };
+  await page.addInitScript(() => { delete window.showSaveFilePicker; delete window.showDirectoryPicker; });
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto('file://' + __dirname + '/dist/corecam.html'); await page.waitForSelector('.modal'); await page.click('.modal [data-i="0"]');
+  await page.click('#sample'); await page.click('[data-origin="center"]'); await page.waitForTimeout(200);
+  await page.screenshot({ path: 'shots/o1-centre.png' });
+  await page.click('#next'); await page.screenshot({ path: 'shots/o2-material.png' });
+  await page.click('#next'); await page.click('#next'); await page.click('#next'); await page.waitForTimeout(2000);
+  const b = bb(await gc());
+  console.log('centre bounds', b);
+  await page.click('#vstock'); await page.waitForTimeout(1500); await page.screenshot({ path: 'shots/o3-stock.png' });
+  await page.click('#v2'); await page.waitForTimeout(200); await page.screenshot({ path: 'shots/o4-2d.png' });
+  await page.click('#back'); await page.click('#back'); await page.click('#back'); await page.click('#back');
+  await page.click('[data-origin="bl"]'); await page.click('#next'); await page.click('#next'); await page.click('#next'); await page.click('#next'); await page.waitForTimeout(2000);
+  console.log('bl bounds', bb(await gc()));
+  console.log('ERRORS', errors); await browser.close();
+})();
