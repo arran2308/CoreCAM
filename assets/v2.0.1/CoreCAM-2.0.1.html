@@ -106,6 +106,12 @@ kbd, .k { display: inline-block; padding: 0 6px; border: 1px solid var(--line); 
 .mcard { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; }
 .mcard .pic { background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; height: 190px; }
 .mcard .pic svg { height: 170px; }
+.mcard .pic.photo { height: 230px; background: #e4e9f2; display: block; overflow: hidden; flex: none; }
+.mcard .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photoset { display: flex; gap: 14px; align-items: center; padding: 6px 0 14px; border-bottom: 1px solid var(--line2); margin-bottom: 8px; }
+.photoset .ph { width: 150px; height: 100px; border-radius: 8px; background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; overflow: hidden; flex: none; border: 1px solid var(--line); }
+.photoset .ph img { width: 100%; height: 100%; object-fit: cover; }
+.photoset .ph svg { height: 90px; }
 .mcard .body { padding: 16px 18px 18px; }
 .mcard .t { font-size: 19px; }
 .mcard ul { margin: 10px 0 0; padding-left: 18px; color: var(--mute); font-size: 14px; line-height: 1.6; }
@@ -191,6 +197,7 @@ details.more summary { cursor: pointer; color: var(--acc); font-weight: 600; fon
 .tech td { padding: 4px 6px; border-bottom: 1px solid var(--line2); }
 .tech td input[type=number], .tech td input[type=text], .tech td select { width: 76px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .tech td input[type=text] { width: 160px; }
+.tech td select { width: auto; }
 .tech .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 26px; }
 .tech .row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line2); font-size: 14px; }
 .tech .row label { flex: 1; }
@@ -1163,13 +1170,15 @@ if (typeof module !== 'undefined') module.exports = CNC;
 <script>
 const SAMPLES = {"keyring":"0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n8\n70\n1\n10\n8.0000\n20\n0.0000\n10\n82.0000\n20\n0.0000\n42\n0.41421356237309503\n10\n90.0000\n20\n8.0000\n10\n90.0000\n20\n32.0000\n42\n0.41421356237309503\n10\n82.0000\n20\n40.0000\n10\n8.0000\n20\n40.0000\n42\n0.41421356237309503\n10\n0.0000\n20\n32.0000\n10\n0.0000\n20\n8.0000\n42\n0.41421356237309503\n0\nCIRCLE\n8\nCUT\n10\n11\n20\n20\n40\n4.5\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n10\n70\n1\n10\n70.0000\n20\n33.0000\n10\n66.1794\n20\n24.2586\n10\n56.6852\n20\n23.3262\n10\n63.8181\n20\n16.9914\n10\n61.7710\n20\n7.6738\n10\n70.0000\n20\n12.5000\n10\n78.2290\n20\n7.6738\n10\n76.1819\n20\n16.9914\n10\n83.3148\n20\n23.3262\n10\n73.8206\n20\n24.2586\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n5\n70\n0\n10\n24.0000\n20\n20.0000\n42\n1\n10\n31.0000\n20\n20.0000\n42\n-1\n10\n38.0000\n20\n20.0000\n42\n1\n10\n45.0000\n20\n20.0000\n42\n-1\n10\n52.0000\n20\n20.0000\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n2\n70\n0\n10\n24.0000\n20\n12.0000\n10\n52.0000\n20\n12.0000\n0\nENDSEC\n0\nEOF","bracket":"0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n8\n70\n1\n10\n6.0000\n20\n0.0000\n10\n114.0000\n20\n0.0000\n42\n0.41421356237309503\n10\n120.0000\n20\n6.0000\n10\n120.0000\n20\n54.0000\n42\n0.41421356237309503\n10\n114.0000\n20\n60.0000\n10\n6.0000\n20\n60.0000\n42\n0.41421356237309503\n10\n0.0000\n20\n54.0000\n10\n0.0000\n20\n6.0000\n42\n0.41421356237309503\n0\nCIRCLE\n8\nCUT\n10\n10\n20\n10\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n110\n20\n10\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n10\n20\n50\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n110\n20\n50\n40\n4\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n4\n70\n1\n10\n40.0000\n20\n25.0000\n10\n80.0000\n20\n25.0000\n42\n1\n10\n80.0000\n20\n35.0000\n10\n40.0000\n20\n35.0000\n42\n1\n0\nCIRCLE\n8\nCUT\n10\n98\n20\n30\n40\n11\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n2\n70\n0\n10\n24.0000\n20\n46.0000\n10\n70.0000\n20\n46.0000\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n3\n70\n0\n10\n64.0000\n20\n49.0000\n10\n70.0000\n20\n46.0000\n10\n64.0000\n20\n43.0000\n0\nENDSEC\n0\nEOF"};
 "use strict";
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.0.1";
 /* ---- data.js ---- */
 /* ================= reference data: materials, machines, default cutters ================= */
 // Chip loads (mm per tooth) for 3 mm and 6 mm cutters, depth per pass as a fraction of the cutter diameter
 // (with an absolute cap `doc`), pocket stepover as a fraction of the diameter, ramp angle, feed and plunge caps.
 // `mill` replaces values on the Warco DNC18, which is far more rigid but slower-spinning than the router.
 // `vc` is the cutting speed (m/min) for HSS and carbide cutters, used where the spindle is slow enough to matter.
+// bump when the supplied cutter lists change: PCs whose technician hasn't edited the cutters get the new list
+const LIBV = 2;
 const MATKEYS = ['c3', 'c6', 'doc', 'depth', 'so', 'ramp', 'maxF', 'maxP'];
 const MATERIALS = [
   { id: 'wood', name: 'Wood', sub: 'Plywood, MDF, solid timber', c3: 0.035, c6: 0.07, doc: 1.0, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300, leave: 0.2, vc: { hss: 300, carbide: 600 },
@@ -1215,12 +1224,10 @@ const MACHINES = {
     blurb: 'CNC router. Best for wood, plastics and thin aluminium.', run: 'Run the files with Candle (or your workshop\'s G-code sender) on the computer next to the machine.',
     over: {},
     cutters: [
-      { id: 'g1', type: 'flat', dia: 3.175, flutes: 2, len: 12, cm: 'carbide', on: true, name: '' },
-      { id: 'g2', type: 'flat', dia: 2, flutes: 2, len: 8, cm: 'carbide', on: true, name: '' },
-      { id: 'g3', type: 'flat', dia: 1, flutes: 2, len: 4, cm: 'carbide', on: false, name: '' },
-      { id: 'g4', type: 'flat', dia: 6, flutes: 2, len: 22, cm: 'carbide', on: false, name: 'Needs the 6 mm collet' },
-      { id: 'g5', type: 'vbit', dia: 3.175, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: true, name: '' },
-      { id: 'g6', type: 'vbit', dia: 6, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: true, name: '' }
+      { id: 'w5', type: 'flat', dia: 5, flutes: 2, len: 15, cm: 'carbide', on: true, name: '' },
+      { id: 'w3', type: 'flat', dia: 3, flutes: 4, len: 12, cm: 'carbide', on: true, name: '' },
+      { id: 'g5', type: 'vbit', dia: 3.175, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: 'Tick when the workshop has one' },
+      { id: 'g6', type: 'vbit', dia: 6, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: 'Tick when the workshop has one' }
     ]
   },
   dnc18: {
@@ -1228,12 +1235,10 @@ const MACHINES = {
     blurb: 'CNC milling machine. For aluminium, brass, mild steel and plastics.', run: 'Copy the files to a USB stick and run them from the mill\'s DDCS Expert controller.',
     over: { bedX: 520, bedY: 200, bedZ: 260, maxFeed: 2000, maxPlunge: 300, rapid: 3000, accel: 150, spindleControl: true, minRpm: 100, maxRpm: 4500, dial: [], spinup: 3, margin: 10, sender: 'DDCS Expert' },
     cutters: [
-      { id: 'd1', type: 'flat', dia: 3, flutes: 2, len: 8, cm: 'hss', on: true, name: '' },
-      { id: 'd2', type: 'flat', dia: 6, flutes: 2, len: 13, cm: 'hss', on: true, name: '' },
-      { id: 'd3', type: 'flat', dia: 10, flutes: 2, len: 22, cm: 'hss', on: true, name: '' },
-      { id: 'd4', type: 'flat', dia: 6, flutes: 3, len: 13, cm: 'carbide', on: false, name: '' },
-      { id: 'd5', type: 'vbit', dia: 10, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'hss', on: true, name: 'Chamfer / spot drill' },
-      { id: 'd6', type: 'vbit', dia: 6, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: '' }
+      { id: 'w5', type: 'flat', dia: 5, flutes: 2, len: 15, cm: 'carbide', on: true, name: '' },
+      { id: 'w3', type: 'flat', dia: 3, flutes: 4, len: 12, cm: 'carbide', on: true, name: '' },
+      { id: 'd5', type: 'vbit', dia: 10, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'hss', on: false, name: 'Tick when the workshop has one' },
+      { id: 'd6', type: 'vbit', dia: 6, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: 'Tick when the workshop has one' }
     ]
   }
 };
@@ -1276,13 +1281,18 @@ function normMachine(id, s) {
   o.dial = o.dial.map(Number).filter(v => v >= 1000 && v <= 100000).sort((a, b) => a - b);
   if (o.minRpm > o.maxRpm) o.minRpm = o.maxRpm;
   if (!['auto', 'on', 'off'].includes(o.finish)) o.finish = 'auto';
+  // a photo of the workshop's own machine, set by a technician
+  o.photo = typeof o.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(o.photo) && o.photo.length < 2e6 ? o.photo : '';
   o.materials = {};
   for (const k in d.materials) {
     const v = Object.assign({}, d.materials[k], ((s && s.materials) || {})[k] || {});
     for (const q in MAT_LIMITS) { const n = clampNum(v[q], MAT_LIMITS[q]); v[q] = n === null ? d.materials[k][q] : n; }
     v.on = v.on !== false; o.materials[k] = v;
   }
-  const cs = Array.isArray(s && s.cutters) ? s.cutters : d.cutters;
+  // keep the technician's cutter list; replace an untouched one with the current supplied list
+  const keep = Array.isArray(s && s.cutters) && (s.cuttersEdited || (s.libv || 1) >= LIBV);
+  const cs = keep ? s.cutters : d.cutters;
+  o.cuttersEdited = !!(keep && s.cuttersEdited); o.libv = LIBV;
   o.cutters = cs.filter(c => c && (c.type === 'flat' || c.type === 'vbit')).map((c, i) => {
     const q = Object.assign({ id: 'c' + i + '_' + Math.random().toString(36).slice(2, 6), flutes: 2, len: 10, angle: 90, tipD: 0, cm: 'carbide', on: true, name: '' }, c);
     for (const k in CUTTER_LIMITS) { const n = clampNum(q[k], CUTTER_LIMITS[k]); q[k] = n === null ? 1 : n; }
@@ -1549,7 +1559,7 @@ function groupLabel(g) {
 
 /* ---------- cuts ---------- */
 function defaultCut(s) { return !s.closed ? 'engrave' : s.depth % 2 ? 'inside' : 'outside'; }
-const cutsFor = s => CUT_ORDER.filter(k => s.closed || !CUTS[k].closed);
+const cutsFor = s => CUT_ORDER.filter(k => (s.closed || !CUTS[k].closed) && (CUTS[k].cutter !== 'vbit' || lib().some(c => c.type === 'vbit')));
 function defaultDepth(type) {
   const T = S.thickness || 6;
   if (type === 'pocket') return Math.round(Math.min(T / 2, 5) * 10) / 10;
@@ -2286,7 +2296,7 @@ function renderView() {
 /* ---------- step 1: machine ---------- */
 function stepMachine() {
   const card = id => { const M = MACHINES[id], ms = SET.machines[id];
-    return `<button class="choice mcard ${S.mid === id ? 'on' : ''}" data-act="machine" data-id="${id}"><div class="pic">${machinePic[id]}</div><div class="body"><div class="t">${M.name}</div><div class="s">${M.blurb}</div>
+    return `<button class="choice mcard ${S.mid === id ? 'on' : ''}" data-act="machine" data-id="${id}"><div class="pic${ms.photo ? ' photo' : ''}">${ms.photo ? `<img src="${ms.photo}" alt="${M.name}">` : machinePic[id]}</div><div class="body"><div class="t">${M.name}</div><div class="s">${M.blurb}</div>
       <ul><li>Cuts: ${MATERIALS.filter(m => ms.materials[m.id] && ms.materials[m.id].on).map(m => m.name.toLowerCase()).join(', ')}</li><li>Largest part: about ${ms.bedX - 2 * ms.margin} × ${ms.bedY - 2 * ms.margin} mm</li><li>${M.run}</li></ul></div></button>`; };
   return `<h2>Welcome to CoreCAM</h2><p class="lead">CoreCAM turns your drawing into the files a CNC machine needs to cut it out. It takes you through it one step at a time, so you don't need to have done this before. <b>First, which machine are you using?</b></p>
     <div class="choices two">${card('genmitsu')}${card('dnc18')}</div>
@@ -2649,7 +2659,9 @@ function openTech() {
     const ms = SET.machines[T.mid];
     let body = '';
     if (T.tab === 'machine') {
-      body = `<div class="grid">${MFIELDS.map(([title, fs]) => `<div><h3 style="margin:8px 0">${title}</h3>${fs.map(([k, label, unit, help]) => {
+      body = `<div class="photoset"><div class="ph">${ms.photo ? `<img src="${ms.photo}" alt="">` : machinePic[T.mid]}</div><div><b>Machine photo</b><div class="small mute" style="margin:2px 0 8px">Shown to students when they choose a machine. Use a photo of your own ${esc(MACHINES[T.mid].name)}, taken landscape.</div>
+        <button class="btn" data-do="photo">Choose photo…</button> ${ms.photo ? '<button class="btn" data-do="nophoto">Use the drawing instead</button>' : ''}</div></div>
+        <div class="grid">${MFIELDS.map(([title, fs]) => `<div><h3 style="margin:8px 0">${title}</h3>${fs.map(([k, label, unit, help]) => {
         let inp;
         if (unit === 'bool') inp = `<input type="checkbox" data-k="${k}" ${ms[k] ? 'checked' : ''} style="width:auto">`;
         else if (unit === 'list') inp = `<input type="text" data-k="${k}" value="${ms.dial.join(', ')}" style="width:190px">`;
@@ -2663,7 +2675,7 @@ function openTech() {
         <table><tr><th>Show</th><th>Material</th>${MATCOLS.map(c => `<th>${c[1]}${c[2] ? `<br><span style="font-weight:400">${c[2]}</span>` : ''}</th>`).join('')}</tr>
         ${Object.entries(ms.materials).map(([id, v]) => `<tr><td><input type="checkbox" data-mat="${id}" data-mk="on" ${v.on ? 'checked' : ''}></td><td><b>${esc(MATERIALS.find(x => x.id === id).name)}</b></td>${MATCOLS.map(c => `<td><input type="number" step="any" data-mat="${id}" data-mk="${c[0]}" value="${v[c[0]]}"></td>`).join('')}</tr>`).join('')}</table>`;
     } else if (T.tab === 'cutters') {
-      body = `<p class="small mute" style="margin-top:0">The cutters the workshop has for this machine. CoreCAM chooses from the ticked ones, using as few as possible. Flute length must be at least the material thickness for through-cuts.</p>
+      body = `<p class="small mute" style="margin-top:0">The cutters the workshop has for this machine. For each job CoreCAM picks from the ticked ones: the largest end mill that can do every cut, plus a smaller one only for features the larger one can't reach. Tick a V-bit to let students V-carve and chamfer. Flute length must be at least the material thickness for through-cuts.</p>
         <table><tr><th>Use</th><th>Type</th><th>Diameter<br><span style="font-weight:400">mm</span></th><th>V angle<br><span style="font-weight:400">°</span></th><th>Tip width<br><span style="font-weight:400">mm</span></th><th>Flutes</th><th>Flute length<br><span style="font-weight:400">mm</span></th><th>Made of</th><th>Note for students</th><th></th></tr>
         ${ms.cutters.map((c, i) => `<tr><td><input type="checkbox" data-cut="${i}" data-ck="on" ${c.on ? 'checked' : ''}></td><td><select data-cut="${i}" data-ck="type"><option value="flat" ${c.type === 'flat' ? 'selected' : ''}>End mill</option><option value="vbit" ${c.type === 'vbit' ? 'selected' : ''}>V-bit / chamfer</option></select></td>
           <td><input type="number" step="any" data-cut="${i}" data-ck="dia" value="${c.dia}"></td><td>${c.type === 'vbit' ? `<input type="number" step="any" data-cut="${i}" data-ck="angle" value="${c.angle}">` : ''}</td><td>${c.type === 'vbit' ? `<input type="number" step="any" data-cut="${i}" data-ck="tipD" value="${c.tipD}">` : ''}</td>
@@ -2684,19 +2696,25 @@ function openTech() {
     box.innerHTML = `<div class="th"><h2>Technician settings</h2><div class="seg">${Object.values(MACHINES).map(M => `<button data-m="${M.id}" class="${T.mid === M.id ? 'on' : ''}">${M.name}</button>`).join('')}</div><span class="sp"></span><span class="small mute">Changes are saved straight away</span><button class="btn pri" data-do="close">Done</button></div>
       <div class="tabs">${[['machine', 'Machine and defaults'], ['materials', 'Materials'], ['cutters', 'Cutters'], ['deploy', 'Deploy, PIN and reset']].map(([k, t]) => `<button data-t="${k}" class="${T.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="tb">${body}</div>`;
   };
-  const changed = () => { SET.machines[T.mid] = normMachine(T.mid, SET.machines[T.mid]); saveSettings(); };
+  const changed = (cutters) => { if (cutters) SET.machines[T.mid].cuttersEdited = true; SET.machines[T.mid] = normMachine(T.mid, SET.machines[T.mid]); saveSettings(); };
   box.addEventListener('change', e => {
     const t = e.target, ms = SET.machines[T.mid], d = t.dataset;
     if (d.k) { ms[d.k] = t.type === 'checkbox' ? t.checked : d.k === 'dial' || t.type === 'text' || t.tagName === 'SELECT' ? t.value : parseFloat(t.value); changed(); paint(); }
     if (d.mat) { ms.materials[d.mat][d.mk] = t.type === 'checkbox' ? t.checked : parseFloat(t.value); changed(); paint(); }
-    if (d.cut !== undefined) { const c = ms.cutters[+d.cut]; c[d.ck] = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' || t.type === 'text' ? t.value : parseFloat(t.value); changed(); paint(); }
+    if (d.cut !== undefined) { const c = ms.cutters[+d.cut]; c[d.ck] = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' || t.type === 'text' ? t.value : parseFloat(t.value); changed(true); paint(); }
   });
   box.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, ms = SET.machines[T.mid];
     if (d.m) { T.mid = d.m; paint(); }
     else if (d.t) { T.tab = d.t; paint(); }
-    else if (d.del !== undefined) { ms.cutters.splice(+d.del, 1); changed(); paint(); }
-    else if (d.add) { ms.cutters.push({ id: 'c' + Date.now().toString(36), type: d.add, dia: d.add === 'vbit' ? 6 : 3, angle: 90, tipD: 0, flutes: 2, len: d.add === 'vbit' ? 6 : 12, cm: isMillId(T.mid) ? 'hss' : 'carbide', on: true, name: '' }); changed(); paint(); }
+    else if (d.del !== undefined) { ms.cutters.splice(+d.del, 1); changed(true); paint(); }
+    else if (d.add) { ms.cutters.push({ id: 'c' + Date.now().toString(36), type: d.add, dia: d.add === 'vbit' ? 6 : 3, angle: 90, tipD: 0, flutes: 2, len: d.add === 'vbit' ? 6 : 12, cm: 'carbide', on: true, name: '' }); changed(true); paint(); }
+    else if (d.do === 'photo') {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+      i.onchange = async () => { const f = i.files[0]; if (!f) return; try { ms.photo = await shrinkPhoto(f); changed(); paint(); toast('Photo saved.'); } catch (err) { toast('That picture could not be used. Try a JPEG or PNG photo.'); } };
+      i.click();
+    }
+    else if (d.do === 'nophoto') { ms.photo = ''; changed(); paint(); }
     else if (d.do === 'close') { m.remove(); afterSettings(); }
     else if (d.do === 'export') { await saveFiles([{ filename: 'settings.json', data: exportSettings() }]); }
     else if (d.do === 'import') {
@@ -2711,6 +2729,20 @@ function openTech() {
   paint();
 }
 const isMillId = id => MACHINES[id].kind === 'mill';
+// make a photo small enough to keep in the settings (and the deployed settings file): 900 × 600 JPEG, cropped to fit
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const W = 900, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
 // settings changed: re-check the student's job against them
 function afterSettings() {
   if (S.mid) {
