@@ -1,54 +1,69 @@
 # CoreCAM
 
-CoreCAM turns a student's DXF drawing into G-code for the workshop's **Genmitsu 4040-PRO MAX** (GRBL router) and **Warco DNC18** (DDCS Expert mill). It guides students with no CNC experience through seven steps and prints a job sheet for the machine. It runs on Windows (MSI for Group Policy), on Mac, and as a single web page.
+CoreCAM is computer-aided manufacturing (CAM) software for the **Genmitsu 4040-PRO MAX** CNC router and the **Warco DNC18** CNC mill. It converts 2D DXF drawings into machine-ready G-code through a guided, step-by-step workflow, and produces a printed job sheet for each part.
 
-See `CHANGELOG.md` for what changed in each version.
+CoreCAM runs on Windows and macOS, or in any modern web browser.
 
-## Every version is kept
+## Features
 
-Each version is a commit on `main` with a tag (`v0.1.0` … `v2.0.3`) and a GitHub release. Versions 0.1.0 to 1.0.0 were called **Router Ready**, 1.1.7 was the last CoreCAM 1.x (with live machine control and the GRBL simulator), and 2.0.0 is the rebuild. To look at an old version, open its tag on GitHub, or run `git checkout v1.1.7`. The 1.x versions contain the built app in `app/index.html`, and 1.1.7 also has its full source in `src/`.
+- **DXF import:** lines, arcs, polylines and splines, with unit detection and a size check against the machine's travel.
+- **Machining operations:** outside and inside profiles with holding tabs, pockets, engraving, V-carving and chamfers.
+- **Tooling:** automatic cutter selection from a configurable tool library, using the fewest cutters possible. Each cutter gets its own G-code file, in machining order.
+- **Feeds and speeds:** calculated for each machine, material and cutter, including the router's speed-dial setting.
+- **Workholding:** clamp, vice or tape/screw layouts, with the minimum stock size and the clearances needed.
+- **Simulation:** a 3D material-removal preview with playback controls and estimated machining time.
+- **Job sheet:** a one-page printable setup sheet covering layout, work zero, cutters, speeds and the steps at the machine.
+- **Administration:** a PIN-protected panel for machine parameters, materials, tools and defaults. Settings can be exported and deployed to every workstation.
 
-## Version numbers
+## Supported machines
 
-CoreCAM uses [Semantic Versioning](https://semver.org/), `MAJOR.MINOR.PATCH` (for example `2.0.2`):
-
-| Part | Goes up when… | Example |
+| Machine | Controller | Output |
 |---|---|---|
-| **MAJOR** | The way students or technicians work changes a lot, or old settings/files can't be used as they were | 1.x → 2.0.0: rebuilt from scratch |
-| **MINOR** | New features are added and everything that worked before still works | a new material or cut type → 2.1.0 |
-| **PATCH** | Only bug fixes, wording or small adjustments | a wrong label fixed → 2.0.3 |
+| Genmitsu 4040-PRO MAX | GRBL | `G21 G90 G94 G17`, linear moves only, program end `M2`. Spindle speed is set manually on the router dial. |
+| Warco DNC18 | DDCS Expert | `G21 G90 G17 G40 G49 G80`, `G54`, `G4 P` dwell in milliseconds, program end `M30`. Spindle speed is set by the program. |
 
-When MINOR goes up, PATCH goes back to 0. When MAJOR goes up, both go back to 0.
+## Installation
 
-The number lives in **one place**: the `VERSION` file. The release script copies it into the app (shown next to the name), the job sheet, every G-code file, the Windows program and MSI, the Mac app and the guide. Group Policy upgrades PCs automatically when you assign an MSI with a higher number.
+Installers are attached to each [release](../../releases).
 
-## Making a release
+| Platform | Package | Notes |
+|---|---|---|
+| Windows 10/11 (x64) | `CoreCAM-x.y.z-x64.msi` | Per-machine installer, suitable for Group Policy software deployment. Requires Microsoft Edge or Google Chrome. |
+| macOS 12 or later | `CoreCAM-x.y.z-Mac.zip` | Run *Build CoreCAM* to compile and install the app. Requires Apple's Command Line Tools. |
+| Web browser | `CoreCAM-x.y.z.html` | A single self-contained page. No installation needed. |
 
-1. Change `VERSION` to the new number.
-2. Add a section to the top of `CHANGELOG.md`: `## [x.y.z] - YYYY-MM-DD`, with **Added / Changed / Fixed / Removed** as needed.
-3. Run `scripts/release.sh`. It builds the page and runs every test (it stops if any fail), then builds the guide, the Windows exe, the MSI and zip, and the Mac zip. They go into `release/x.y.z/` with release notes and checksums.
-4. Commit with the subject `CoreCAM x.y.z` exactly, and push to `main`:
-   ```
-   git add -A
-   git commit -m "CoreCAM x.y.z"
-   git push origin main
-   ```
-   The **Tag releases** workflow (`.github/workflows/tag-releases.yml`) then creates the `vx.y.z` tag and a GitHub release, with that version's section of `CHANGELOG.md` as its notes.
-5. Attach the installers from `release/x.y.z/` to the release (on GitHub: edit the release, then drag the files in).
+To apply the same settings on every workstation, export them from the administration panel and place the file at:
 
-## What is where
+- Windows: `C:\ProgramData\CoreCAM\settings.json`
+- macOS: `/Library/Application Support/CoreCAM/settings.json`
 
-| Folder | Contents |
+## Documentation
+
+- [CoreCAM Guide](docs/CoreCAM%20Guide.pdf): operation, machine setup, administration and deployment.
+- [Changelog](CHANGELOG.md): changes in each release.
+
+## Building from source
+
+Requirements: Node.js with Playwright and Google Chrome, Go 1.22 or later, LLVM (`llvm-rc`, `llvm-cvtres`), Python 3 and `zip`.
+
+```sh
+node build.js            # build the application page: dist/corecam.html
+scripts/release.sh       # run the tests and build every package into release/<version>/
+```
+
+## Versioning
+
+CoreCAM follows [Semantic Versioning](https://semver.org/). The current version is held in [`VERSION`](VERSION). Each release is a commit titled `CoreCAM x.y.z` on `main`. A GitHub Actions workflow tags it `vx.y.z` and publishes a release with its notes from the changelog.
+
+## Repository layout
+
+| Path | Contents |
 |---|---|
-| `src/` | The app: `engine.js` (DXF reading, toolpaths, G-code), `data.js` (machines, materials, cutters), `settings.js`, `feeds.js`, `job.js`, `view.js` (2D/3D view), `ui.js` (the seven steps), `tech.js` (technician area), `index.html` (layout and styles) |
-| `assets/` | Machine photos built into the app |
-| `samples/` | Sample drawings offered to students |
-| `test/` | Engine tests, full student walk-throughs on both machines, technician/settings tests, awkward DXF files |
-| `docs/` | The guide (HTML, turned into a PDF with screenshots of the real app) |
-| `win/` | Windows launcher (Go), MSI builder, IT deployment notes |
-| `mac/` | Mac app (Swift) and its build script |
-| `scripts/` | `release.sh` and `stamp.js` (fills in the version number) |
-
-## Building just the page
-
-`node build.js` makes `dist/corecam.html`, the whole app in one file.
+| `src/` | Application source: DXF parsing, toolpath generation and G-code output (`engine.js`), and the user interface |
+| `assets/` | Images built into the application |
+| `samples/` | Sample DXF drawings |
+| `test/` | Engine tests, end-to-end tests and malformed DXF test cases |
+| `docs/` | The guide: source (`guide.html`), build script and PDF |
+| `win/` | Windows launcher (Go) and MSI build scripts |
+| `mac/` | macOS application (Swift) and build script |
+| `scripts/` | Release tooling |

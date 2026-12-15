@@ -23,6 +23,7 @@ if [[ "${1:-}" != "--skip-tests" ]]; then
 fi
 echo "== guide"
 node docs/build-guide.js
+cp "dist/CoreCAM Guide.pdf" "docs/CoreCAM Guide.pdf"   # the guide is kept in the repository too
 
 echo "== Windows"
 L=win/launcher

@@ -1,26 +1,22 @@
-# Change log
+# Changelog
 
-Every release of CoreCAM (called Router Ready until 1.1) is listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow [Semantic Versioning](https://semver.org/) (see README.md).
+All notable changes to CoreCAM are documented in this file. Versions 0.1.0 to 1.0.0 were released under the name Router Ready.
 
-Each entry uses these headings, where they apply:
-- **Added**: new features.
-- **Changed**: changes to how existing features work.
-- **Fixed**: bug fixes.
-- **Removed**: features taken out.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [2.0.3] - 2026-12-15
 
 ### Added
-- The repository now holds every version of the app, from the first Router Ready build (0.1.0) to this one, each with its own tag and GitHub release.
-- Tags and releases are made automatically: pushing a commit called "CoreCAM x.y.z" to `main` creates the `vx.y.z` tag and a release with that version's change-log notes.
+- Complete version history from 0.1.0, with a tag and GitHub release for each version.
+- Automated tagging: a GitHub Actions workflow tags each release commit on `main` and publishes a GitHub release with its notes from this changelog.
 
 ### Fixed
-- The machine photo preview in the technician area had lost its styling in 2.0.2, so a photo could show at full size. It is a neat thumbnail again.
+- Machine photo preview in the administration panel lost its styling in 2.0.2 and could appear at full size.
 
 ## [2.0.2] - 2026-12-15
 
 ### Added
-- Photos of the Genmitsu 4040-PRO MAX and the Warco DNC18 are built in as the standard machine pictures. Technicians can still replace them, or switch back to a drawing.
+- Photos of the Genmitsu 4040-PRO MAX and the Warco DNC18 are built in as the standard machine pictures. They can be replaced, or a drawing used instead, from the administration panel.
 - The version number is shown next to the CoreCAM name, on the job sheet, in the first comment of every G-code file and in the guide's footer.
 
 ### Changed
@@ -30,19 +26,19 @@ Each entry uses these headings, where they apply:
 ## [2.0.1] - 2026-12-15
 
 ### Added
-- Technicians can set a photo for each machine. It is saved with the settings, so the exported settings file takes it to every PC.
+- A photo can be set for each machine from the administration panel. It is saved with the settings, so the exported settings file takes it to every PC.
 
 ### Changed
 - The standard cutters on both machines are now a 5 mm 2-flute and a 3 mm 4-flute carbide end mill, and CoreCAM chooses between them for every job. It uses the 5 mm when it can reach everything. It uses the 3 mm alone when there are small holes or narrow gaps, so there are no cutter changes. It uses both only when neither can do the whole job. Flute lengths are assumed to be 15 mm and 12 mm.
-- V-bits are listed but not ticked. V-carve and Chamfer only appear for students once a technician ticks a V-bit.
-- PCs still using the old supplied cutter list get the new one automatically. A list a technician has edited is kept.
+- V-bits are listed but not ticked. V-carve and Chamfer are offered only when a V-bit is enabled.
+- PCs still using the old supplied cutter list get the new one automatically. Customised lists are preserved.
 
 ## [2.0.0] - 2026-12-15
 
-CoreCAM rebuilt from scratch for students with no CNC experience.
+Complete rewrite with a guided workflow for users with no prior CNC experience.
 
 ### Added
-- A guided seven-step workflow: Machine, Drawing, Material, Cuts, Cutters, Preview, Save. Students can't move on while something is wrong, and the reason is given in plain words.
+- A guided seven-step workflow: Machine, Drawing, Material, Cuts, Cutters, Preview, Save. Each step is validated before the next can be opened, with plain-language explanations of any problem.
 - G-code for both machines: the Genmitsu 4040-PRO MAX (GRBL, router speed set on the dial) and the Warco DNC18 (DDCS Expert, spindle speed set by the file).
 - Cut types: cut out (with tabs), hole, pocket, engrave, V-carve and chamfer. Identical shapes are grouped and set together.
 - As many cutters as the job needs, chosen automatically, one file per cutter, numbered in the order to run them.
@@ -51,11 +47,11 @@ CoreCAM rebuilt from scratch for students with no CNC experience.
 - Hold-down planning: clamp positions, tape/screws, or the DNC18 vice (with room kept for the jaws and parallels), and the size of material needed.
 - A 3D material-removal preview and a top view, with play, speed and scrub controls.
 - A printable one-page job sheet: layout, cutters, speeds, every step at the machine, and a technician sign-off.
-- A technician area behind a PIN (1234 until changed) for machine settings, materials, cutters and job defaults, with export and import.
+- PIN-protected administration panel (default PIN 1234) for machine settings, materials, cutters and job defaults, with export and import.
 - A deployed settings file (Windows: `C:\ProgramData\CoreCAM\settings.json`, Mac: `/Library/Application Support/CoreCAM/settings.json`) that is applied when it is newer.
-- Windows: an MSI for Group Policy with Start menu and desktop shortcuts. It upgrades every 1.x version. A Windows folder chooser lets students save straight to a USB stick.
+- Windows: an MSI for Group Policy with Start menu and desktop shortcuts. It upgrades every 1.x version. A native folder chooser allows files to be saved directly to a USB drive.
 - Mac: a native app with Save, Print, Open and the Help menu.
-- A new CoreCAM Guide (PDF) for students, technicians and IT.
+- CoreCAM Guide (PDF) covering operation, administration and deployment.
 
 ### Removed
 - Live machine control of the Genmitsu and the built-in GRBL simulator. Files are now run in Candle (or the workshop's sender) and from USB on the DNC18.
@@ -68,9 +64,9 @@ The app is renamed from Router Ready to **CoreCAM** and supports a second machin
 - **Warco DNC18 support.** DDCS Expert G-code (`G54`, `G4 P` dwell in milliseconds, `M30`), with the spindle speed set by the file. Mill feeds and speeds, plus brass and mild steel. Hold-down in the machine vice or on a fixture plate, on parallels or a sacrificial plate. USB-stick instructions (files saved as .txt in some browsers need renaming to .nc).
 - Choosing a machine switches all the machine settings and defaults.
 - An alarm dialog that explains GRBL alarms in plain words and gives the steps to recover.
-- The simulator places practice material on its bed and starts with zero set on it, so the job lines up. Students can also practise setting zero and probing Z themselves.
+- The simulator places practice material on its bed and starts with zero set on it, so the job lines up. Setting zero and probing Z can also be practised manually.
 - "How to run" instructions for each machine.
-- A student manual (PDF) in two parts: the Genmitsu and the Warco DNC18.
+- User manual (PDF) covering both machines.
 - Windows installer: Start menu and desktop shortcuts, and an upgrade from the early 1.9.x test builds.
 
 ### Fixed
