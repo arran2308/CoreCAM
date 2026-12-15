@@ -1,0 +1,2735 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoreCAM</title>
+<style>
+:root {
+  --bg: #f4f5f8; --card: #fff; --ink: #18202e; --mute: #5d6778; --faint: #8a93a3; --line: #dde1e8; --line2: #eceef3;
+  --acc: #2457d6; --acc2: #e8eefc; --acc3: #1a44ad; --ok: #138a4c; --ok2: #e4f5eb; --warn: #a86200; --warn2: #fff4df; --bad: #c62a2a; --bad2: #fdecec;
+  --vp: #fbfbfd; --grid: #eef0f4; --grid2: #dfe3ea; --clamp: #f59e0b;
+  --c-outside: #2457d6; --c-inside: #7c3aed; --c-pocket: #0e9488; --c-engrave: #d97706; --c-vcarve: #db2777; --c-chamfer: #16a34a; --c-none: #a3aab6;
+  --r: 12px; --sh: 0 1px 2px rgba(20, 30, 50, .06), 0 4px 14px rgba(20, 30, 50, .05);
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 15px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); }
+body { display: flex; flex-direction: column; overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3 { margin: 0; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 22px; }
+h3 { font-size: 15px; }
+p { margin: .5em 0; line-height: 1.5; }
+.mute { color: var(--mute); }
+.small { font-size: 13px; }
+kbd, .k { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: #fff; font: 600 12.5px/20px inherit; font-family: inherit; }
+
+/* top bar and step bar */
+#top { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line); }
+.logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
+.logo svg { width: 28px; height: 28px; }
+#mpill { font-size: 13px; color: var(--mute); padding: 3px 10px; border-radius: 99px; background: var(--bg); }
+#mpill:empty { display: none; }
+.sp { flex: 1; }
+.ghost { background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; color: var(--mute); display: inline-flex; gap: 6px; align-items: center; }
+.ghost:hover { background: var(--bg); color: var(--ink); }
+#steps { display: flex; gap: 4px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto; }
+#steps button { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 12px 6px 6px; border-radius: 99px; color: var(--faint); white-space: nowrap; font-weight: 550; }
+#steps button i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--line2); font-size: 13px; font-weight: 700; }
+#steps button.done { color: var(--ink); }
+#steps button.done i { background: var(--ok2); color: var(--ok); }
+#steps button.on { color: var(--acc3); background: var(--acc2); }
+#steps button.on i { background: var(--acc); color: #fff; }
+#steps button:disabled { cursor: default; }
+#steps .bar { flex: 0 0 14px; align-self: center; height: 2px; background: var(--line); border-radius: 2px; }
+
+/* main area */
+#main { flex: 1; display: flex; min-height: 0; }
+#panel { width: 440px; flex: none; overflow-y: auto; padding: 22px 22px 40px; background: var(--bg); }
+#main.wide #panel { width: 100%; max-width: 980px; margin: 0 auto; }
+#main.wide #view { display: none; }
+#view { flex: 1; position: relative; min-width: 0; background: var(--vp); border-left: 1px solid var(--line); }
+#cv, #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#gl { visibility: hidden; pointer-events: none; }
+#cv { touch-action: none; }
+#vtop { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; flex-wrap: wrap; }
+#vtop > * { pointer-events: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 12px; background: rgba(255, 255, 255, .92); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; font-size: 12.5px; color: var(--mute); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend b { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.legend b.pad { height: 10px; width: 10px; background: var(--clamp); border-radius: 2px; }
+.seg { display: inline-flex; background: rgba(255, 255, 255, .95); border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+.seg button { border: 0; background: none; padding: 5px 11px; border-radius: 7px; color: var(--mute); font-size: 13px; font-weight: 550; }
+.seg button.on { background: var(--acc); color: #fff; }
+#vhint { position: absolute; right: 14px; bottom: 12px; font-size: 12px; color: var(--faint); pointer-events: none; text-align: right; }
+#empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--faint); text-align: center; pointer-events: none; }
+
+/* playback bar (preview) */
+#play { position: absolute; left: 14px; right: 14px; bottom: 14px; background: rgba(255, 255, 255, .97); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--sh); padding: 10px 14px; display: none; gap: 12px; align-items: center; }
+#play.show { display: flex; }
+#pbtn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--acc); color: #fff; display: grid; place-items: center; flex: none; }
+#pbtn svg { width: 18px; height: 18px; }
+#scrub { flex: 1; accent-color: var(--acc); min-width: 80px; }
+#ptime { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--mute); min-width: 210px; }
+#pspeed { border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; background: #fff; font-size: 13px; }
+
+/* footer */
+#foot { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #fff; border-top: 1px solid var(--line); }
+#hint { flex: 1; color: var(--mute); font-size: 14px; }
+#hint.bad { color: var(--bad); }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 18px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { border-color: #c4cad6; }
+.btn.pri { background: var(--acc); border-color: var(--acc); color: #fff; }
+.btn.pri:hover { background: var(--acc3); }
+.btn.big { padding: 12px 26px; font-size: 16px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+/* panel content */
+.lead { margin: 4px 0 18px; color: var(--mute); line-height: 1.5; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; margin-bottom: 14px; box-shadow: var(--sh); }
+.card h3 { margin-bottom: 8px; }
+.q { font-weight: 650; margin: 20px 0 8px; display: flex; gap: 8px; align-items: baseline; }
+.q .n { font-size: 12px; color: #fff; background: var(--acc); border-radius: 99px; padding: 1px 8px; }
+.choices { display: grid; gap: 10px; }
+.choices.two { grid-template-columns: 1fr 1fr; }
+.choices.three { grid-template-columns: 1fr 1fr 1fr; }
+.choice { text-align: left; background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; gap: 12px; align-items: center; }
+.choice:hover { border-color: #b8c3da; }
+.choice.on { border-color: var(--acc); background: var(--acc2); }
+.choice .t { font-weight: 650; }
+.choice .s { font-size: 13px; color: var(--mute); margin-top: 2px; line-height: 1.35; }
+.choice.col { flex-direction: column; align-items: stretch; text-align: center; }
+.swatch { width: 42px; height: 42px; border-radius: 9px; flex: none; border: 1px solid rgba(0, 0, 0, .08); }
+.mcard { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; }
+.mcard .pic { background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; height: 190px; }
+.mcard .pic svg { height: 170px; }
+.mcard .body { padding: 16px 18px 18px; }
+.mcard .t { font-size: 19px; }
+.mcard ul { margin: 10px 0 0; padding-left: 18px; color: var(--mute); font-size: 14px; line-height: 1.6; }
+.how { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 26px; }
+.how div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; color: var(--mute); line-height: 1.35; }
+.how b { display: block; color: var(--ink); margin-bottom: 3px; }
+.drop { border: 2px dashed #b9c3d6; border-radius: var(--r); background: #fff; padding: 26px 16px; text-align: center; }
+.drop.over { border-color: var(--acc); background: var(--acc2); }
+.drop svg { width: 40px; height: 40px; color: var(--acc); }
+.linkb { background: none; border: 0; color: var(--acc); padding: 0; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.field { display: flex; align-items: center; gap: 10px; }
+.num { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+.num:focus-within { border-color: var(--acc); }
+.num input { border: 0; outline: 0; width: 90px; padding: 9px 10px; font-size: 17px; font-weight: 600; background: none; }
+.num span { padding: 0 12px 0 0; color: var(--mute); }
+.num.sm input { width: 64px; font-size: 15px; padding: 6px 8px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.facts dt { color: var(--mute); }
+.facts dd { margin: 0; font-weight: 600; }
+.msg { border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; display: flex; gap: 9px; margin: 10px 0; }
+.msg svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.msg.error { background: var(--bad2); color: #8d1c1c; }
+.msg.warn { background: var(--warn2); color: #7a4700; }
+.msg.info { background: var(--acc2); color: #19357f; }
+.msg.good { background: var(--ok2); color: #0c5f33; }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 99px; background: var(--line2); color: var(--mute); vertical-align: middle; }
+
+/* cuts list */
+.grp { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px; margin-bottom: 10px; }
+.grp.sel { border-color: var(--acc); }
+.grp .hd { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.grp .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.grp .nm { font-weight: 650; flex: 1; }
+.cutpick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.cutpick button { border: 1.5px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 4px; font-size: 13px; font-weight: 600; color: var(--mute); display: inline-flex; gap: 5px; align-items: center; justify-content: center; white-space: nowrap; }
+.cutpick button:hover { border-color: #b8c3da; }
+.cutpick button.on { color: #fff; }
+.cutpick svg { width: 16px; height: 16px; }
+.tip { font-size: 13.5px; color: var(--mute); margin-top: 10px; line-height: 1.45; display: flex; gap: 10px; align-items: flex-start; }
+.tip svg { flex: none; width: 74px; height: 46px; }
+.opts { display: flex; gap: 14px; align-items: center; margin-top: 10px; flex-wrap: wrap; font-size: 14px; }
+
+/* cutters and files */
+.file { display: flex; gap: 14px; }
+.file .no { width: 34px; height: 34px; border-radius: 50%; background: var(--acc); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+.file .bit { width: 46px; flex: none; }
+.file .info { flex: 1; min-width: 0; }
+.file .t { font-weight: 650; }
+.file .for { font-size: 13px; color: var(--mute); margin: 2px 0 8px; }
+.kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; font-size: 13.5px; }
+.kv div span { display: block; color: var(--mute); font-size: 12px; }
+.kv div b { font-weight: 650; }
+.kv .speed { grid-column: 1 / -1; background: var(--warn2); border-radius: 8px; padding: 6px 9px; }
+.kv .speed b { font-size: 15px; }
+.total { display: flex; justify-content: space-between; align-items: center; font-weight: 650; padding: 4px 2px 12px; }
+details.more { margin-top: 6px; }
+details.more summary { cursor: pointer; color: var(--acc); font-weight: 600; font-size: 14px; padding: 6px 0; }
+.chg { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 6px 0; border-top: 1px solid var(--line2); }
+.chg span { flex: 1; }
+.chg select { max-width: 220px; border: 1px solid var(--line); border-radius: 8px; padding: 5px; background: #fff; }
+
+/* save step */
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 9px 4px; border-top: 1px solid var(--line2); cursor: pointer; line-height: 1.4; }
+.check:first-of-type { border-top: 0; }
+.check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ok); }
+.files li { font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 3px 0; }
+.files { padding-left: 20px; margin: 6px 0; }
+
+/* overlays */
+.modal { position: fixed; inset: 0; background: rgba(20, 28, 44, .45); display: grid; place-items: center; z-index: 50; padding: 20px; }
+.modal > div { background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); max-height: 100%; overflow: auto; }
+.pinbox { width: 340px; padding: 24px; text-align: center; }
+.pinbox input { width: 100%; text-align: center; font-size: 26px; letter-spacing: .4em; padding: 10px; border: 1.5px solid var(--line); border-radius: 10px; margin: 14px 0 6px; }
+.pinbox input:focus { outline: 0; border-color: var(--acc); }
+.tech { width: min(1060px, 100%); height: min(760px, 100%); display: flex; flex-direction: column; }
+.tech .th { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.tech .tabs { display: flex; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+.tech .tabs button { border: 0; background: none; padding: 10px 14px; font-weight: 600; color: var(--mute); border-bottom: 2.5px solid transparent; }
+.tech .tabs button.on { color: var(--acc); border-color: var(--acc); }
+.tech .tb { flex: 1; overflow: auto; padding: 18px; }
+.tech table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.tech th { text-align: left; font-weight: 600; color: var(--mute); padding: 6px; border-bottom: 1px solid var(--line); font-size: 12.5px; white-space: nowrap; }
+.tech td { padding: 4px 6px; border-bottom: 1px solid var(--line2); }
+.tech td input[type=number], .tech td input[type=text], .tech td select { width: 76px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.tech td input[type=text] { width: 160px; }
+.tech .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 26px; }
+.tech .row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line2); font-size: 14px; }
+.tech .row label { flex: 1; }
+.tech .row small { display: block; color: var(--faint); font-size: 12px; }
+.tech .row input, .tech .row select { width: 110px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #18202e; color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 60; font-size: 14px; box-shadow: var(--sh); }
+
+/* printable job sheet */
+#sheet { display: none; }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body { display: block; overflow: visible; background: #fff; height: auto; }
+  body > *:not(#sheet) { display: none !important; }
+  #sheet { display: block; }
+}
+.js { font-size: 9.5pt; color: #000; line-height: 1.3; }
+.js h1 { font-size: 17pt; margin-bottom: 1mm; }
+.js h2 { font-size: 11.5pt; margin: 4mm 0 1.5mm; border-bottom: 1.5pt solid #000; padding-bottom: 1mm; }
+.js table { border-collapse: collapse; width: 100%; }
+.js td, .js th { border: .6pt solid #777; padding: 1mm 1.6mm; text-align: left; vertical-align: top; }
+.js th { background: #eee; }
+.js ol { padding-left: 6mm; margin: 0; }
+.js ol li { margin: .8mm 0; line-height: 1.32; }
+.js .boxes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin-top: 3mm; }
+.js .boxes div { border: .6pt solid #777; height: 13mm; padding: 1.5mm; font-size: 9pt; color: #444; }
+.js .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+.js .pg { break-before: page; }
+.js .speedcell { font-weight: 700; font-size: 10.5pt; }
+@media (max-width: 860px) {
+  #panel { width: 100%; }
+  #main:not(.wide) { flex-direction: column; overflow-y: auto; }
+  #main:not(.wide) #view { min-height: 380px; flex: none; border-left: 0; border-top: 1px solid var(--line); }
+  #panel { overflow: visible; }
+  .how { grid-template-columns: repeat(2, 1fr); }
+  .choices.two, .choices.three { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2457d6"/><path d="M9 22 L16 8 L23 22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="22" r="2.4" fill="#ffb020"/></svg>CoreCAM</div>
+  <span id="mpill"></span>
+  <span class="sp"></span>
+  <button class="ghost" id="newjob" title="Start again with a new drawing"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>New job</button>
+  <button class="ghost" id="techbtn" title="Settings for technicians (PIN needed)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Technician</button>
+</div>
+<nav id="steps"></nav>
+<div id="main">
+  <section id="panel"></section>
+  <section id="view">
+    <canvas id="gl"></canvas><canvas id="cv"></canvas>
+    <div id="empty"></div>
+    <div id="vtop"></div>
+    <div id="vhint"></div>
+    <div id="play">
+      <button id="pbtn" title="Play / pause (space bar)"></button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position in the job">
+      <span id="ptime"></span>
+      <select id="pspeed" title="Playback speed"></select>
+    </div>
+  </section>
+</div>
+<div id="foot">
+  <button class="btn" id="back">‹ Back</button>
+  <div id="hint"></div>
+  <button class="btn pri big" id="next">Next ›</button>
+</div>
+<div id="sheet"></div>
+<script>
+/* CoreCAM - geometry and G-code engine (no dependencies). All lengths in mm after import. */
+const CNC = (() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+
+  /* ---------------- DXF reading ---------------- */
+  function readPairs(text) {
+    const lines = text.split(/\r\n|\r|\n/);
+    const out = [];
+    for (let i = 0; i + 1 < lines.length; i += 2) {
+      const code = parseInt(lines[i].trim(), 10);
+      if (isNaN(code)) { i -= 1; continue; } // resync on junk
+      out.push([code, lines[i + 1].trim()]);
+    }
+    return out;
+  }
+
+  // Split a run of pairs into entity records: {type, g:[[code,val],...]}
+  function toRecords(pairs, from, to) {
+    const recs = [];
+    let cur = null;
+    for (let i = from; i < to; i++) {
+      const [c, v] = pairs[i];
+      if (c === 0) { cur = { type: v.toUpperCase(), g: [] }; recs.push(cur); }
+      else if (cur) cur.g.push([c, v]);
+    }
+    return recs;
+  }
+  const num = (g, code, def = 0) => { for (const [c, v] of g) if (c === code) return parseFloat(v); return def; };
+  const str = (g, code, def = '') => { for (const [c, v] of g) if (c === code) return v; return def; };
+  const all = (g, code) => g.filter(p => p[0] === code).map(p => parseFloat(p[1]));
+
+  function parseDXF(text) {
+    if (/^AutoCAD Binary DXF/.test(text)) throw new Error('This is a binary DXF. Please export it again as an ASCII (text) DXF.');
+    const pairs = readPairs(text);
+    let insunits = 0, section = null, secStart = 0;
+    const sections = {};
+    for (let i = 0; i < pairs.length; i++) {
+      const [c, v] = pairs[i];
+      if (c === 0 && v === 'SECTION' && pairs[i + 1] && pairs[i + 1][0] === 2) { section = pairs[i + 1][1]; secStart = i + 2; i++; continue; }
+      if (c === 0 && v === 'ENDSEC') { if (section) sections[section] = [secStart, i]; section = null; continue; }
+      if (section === 'HEADER' && c === 9 && v === '$INSUNITS') { const n = pairs[i + 1]; if (n) insunits = parseInt(n[1], 10) || 0; }
+    }
+    if (!sections.ENTITIES) {
+      if (pairs.length < 4) throw new Error('This file is empty or is not a DXF drawing.');
+      // some exporters omit sections: treat whole file as entities
+      sections.ENTITIES = [0, pairs.length];
+    }
+    // blocks
+    const blocks = {};
+    if (sections.BLOCKS) {
+      const recs = toRecords(pairs, sections.BLOCKS[0], sections.BLOCKS[1]);
+      let cur = null;
+      for (const r of recs) {
+        if (r.type === 'BLOCK') { cur = { name: str(r.g, 2), base: [num(r.g, 10), num(r.g, 20)], ents: [] }; blocks[cur.name] = cur; }
+        else if (r.type === 'ENDBLK') cur = null;
+        else if (cur) cur.ents.push(r);
+      }
+    }
+    const ents = toRecords(pairs, sections.ENTITIES[0], sections.ENTITIES[1]);
+    return { insunits, blocks, ents };
+  }
+
+  /* ---------------- Flattening entities into polylines ---------------- */
+  function arcSteps(r, sweep, tol) {
+    if (r <= 0) return 1;
+    const a = r > tol ? 2 * Math.acos(Math.max(-1, 1 - tol / r)) : Math.PI / 4;
+    return Math.max(2, Math.ceil(Math.abs(sweep) / Math.min(a, Math.PI / 18)));
+  }
+  function arcPts(cx, cy, r, a0, sweep, tol, out) {
+    const n = arcSteps(r, sweep, tol);
+    for (let i = 0; i <= n; i++) { const a = a0 + sweep * i / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return out;
+  }
+  function bulgeSeg(p, q, bulge, tol, out) { // appends points after p up to q
+    if (Math.abs(bulge) < 1e-9) { out.push([q[0], q[1]]); return; }
+    const sweep = 4 * Math.atan(bulge);
+    const dx = q[0] - p[0], dy = q[1] - p[1], chord = Math.hypot(dx, dy);
+    if (chord < 1e-12) return;
+    const r = chord / (2 * Math.sin(Math.abs(sweep) / 2));
+    const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+    const h = r * Math.cos(Math.abs(sweep) / 2); // centre distance from chord
+    const s = Math.sign(sweep);
+    const cx = mx - s * h * dy / chord, cy = my + s * h * dx / chord;
+    const a0 = Math.atan2(p[1] - cy, p[0] - cx);
+    const tmp = arcPts(cx, cy, r, a0, sweep, tol, []);
+    for (let i = 1; i < tmp.length; i++) out.push(tmp[i]);
+    out[out.length - 1] = [q[0], q[1]];
+  }
+  function nurbs(deg, knots, ctrl, weights, samples) {
+    const n = ctrl.length;
+    if (n < 2) return ctrl.slice();
+    if (!knots || knots.length !== n + deg + 1) { // build clamped uniform
+      knots = [];
+      for (let i = 0; i <= deg; i++) knots.push(0);
+      for (let i = 1; i < n - deg; i++) knots.push(i);
+      for (let i = 0; i <= deg; i++) knots.push(Math.max(1, n - deg));
+    }
+    const w = weights && weights.length === n ? weights : ctrl.map(() => 1);
+    const t0 = knots[deg], t1 = knots[n];
+    const out = [];
+    for (let s = 0; s <= samples; s++) {
+      let t = t0 + (t1 - t0) * s / samples;
+      if (s === samples) t = t1 - 1e-10 * (t1 - t0);
+      let k = deg; while (k < n - 1 && t >= knots[k + 1]) k++;
+      const d = [];
+      for (let j = 0; j <= deg; j++) { const c = ctrl[k - deg + j], ww = w[k - deg + j]; d.push([c[0] * ww, c[1] * ww, ww]); }
+      for (let r = 1; r <= deg; r++) for (let j = deg; j >= r; j--) {
+        const i = k - deg + j, den = knots[i + deg - r + 1] - knots[i];
+        const a = den === 0 ? 0 : (t - knots[i]) / den;
+        for (let m = 0; m < 3; m++) d[j][m] = (1 - a) * d[j - 1][m] + a * d[j][m];
+      }
+      out.push([d[deg][0] / d[deg][2], d[deg][1] / d[deg][2]]);
+    }
+    return out;
+  }
+
+  // returns {paths:[{pts,closed}], skipped:{TYPE:count}}
+  function flatten(doc, scale, tol) {
+    const paths = [], skipped = {};
+    const tolD = tol / scale;
+    const emit = (pts, closed, xf) => {
+      if (pts.length < 2) return;
+      paths.push({ pts: pts.map(p => xf(p)), closed });
+    };
+    const ident = p => [p[0] * scale, p[1] * scale];
+    function doEnts(ents, xf, depth) {
+      for (let i = 0; i < ents.length; i++) {
+        const e = ents[i], g = e.g;
+        const ext = num(g, 230, 1);
+        const xfo = ext < 0 ? (p => xf([-p[0], p[1]])) : xf;
+        switch (e.type) {
+          case 'LINE': emit([[num(g, 10), num(g, 20)], [num(g, 11), num(g, 21)]], false, xf); break;
+          case 'CIRCLE': {
+            const r = num(g, 40); if (r <= 0) break;
+            const p = arcPts(num(g, 10), num(g, 20), r, 0, TAU, tolD, []); p.pop();
+            emit(p, true, xfo); break;
+          }
+          case 'ARC': {
+            const r = num(g, 40); let a0 = num(g, 50), a1 = num(g, 51);
+            while (a1 <= a0) a1 += 360;
+            emit(arcPts(num(g, 10), num(g, 20), r, a0 * Math.PI / 180, (a1 - a0) * Math.PI / 180, tolD, []), false, xfo); break;
+          }
+          case 'ELLIPSE': {
+            const cx = num(g, 10), cy = num(g, 20), mx = num(g, 11), my = num(g, 21), ratio = num(g, 40, 1);
+            let t0 = num(g, 41, 0), t1 = num(g, 42, TAU);
+            while (t1 <= t0) t1 += TAU;
+            const full = Math.abs(t1 - t0 - TAU) < 1e-6;
+            const R = Math.hypot(mx, my), n = arcSteps(R, t1 - t0, tolD);
+            const pts = [];
+            for (let k = 0; k <= n; k++) {
+              const t = t0 + (t1 - t0) * k / n, c = Math.cos(t), s = Math.sin(t) * ratio;
+              pts.push([cx + mx * c - my * s, cy + my * c + mx * s]);
+            }
+            if (full) pts.pop();
+            emit(pts, full, ext < 0 ? xfo : xf); break;
+          }
+          case 'LWPOLYLINE': {
+            const verts = []; let cur = null;
+            for (const [c, v] of g) {
+              if (c === 10) { cur = [parseFloat(v), 0, 0]; verts.push(cur); }
+              else if (c === 20 && cur) cur[1] = parseFloat(v);
+              else if (c === 42 && cur) cur[2] = parseFloat(v);
+            }
+            const closed = (num(g, 70) & 1) === 1;
+            polyFromVerts(verts, closed, xfo); break;
+          }
+          case 'POLYLINE': {
+            const flags = num(g, 70);
+            const verts = []; let j = i + 1;
+            for (; j < ents.length && ents[j].type === 'VERTEX'; j++) {
+              const vg = ents[j].g; if (num(vg, 70) & 16) continue; // spline frame control point
+              verts.push([num(vg, 10), num(vg, 20), num(vg, 42)]);
+            }
+            if (j < ents.length && ents[j].type === 'SEQEND') j++;
+            i = j - 1;
+            if (flags & (16 | 64)) { skipped['3D MESH'] = (skipped['3D MESH'] || 0) + 1; break; }
+            polyFromVerts(verts, (flags & 1) === 1, xfo); break;
+          }
+          case 'SPLINE': {
+            const deg = num(g, 71, 3), flags = num(g, 70);
+            const knots = all(g, 40), xs = all(g, 10), ys = all(g, 20), wts = all(g, 41);
+            const fx = all(g, 11), fy = all(g, 21);
+            let pts;
+            if (xs.length >= 2) {
+              const ctrl = xs.map((x, k) => [x, ys[k] || 0]);
+              let size = 0; for (let k = 1; k < ctrl.length; k++) size += Math.hypot(ctrl[k][0] - ctrl[k - 1][0], ctrl[k][1] - ctrl[k - 1][1]);
+              const samples = Math.min(4000, Math.max(ctrl.length * 12, Math.ceil(size / Math.max(tolD * 20, 1e-6))));
+              pts = nurbs(deg, knots, ctrl, wts, samples);
+            } else pts = fx.map((x, k) => [x, fy[k] || 0]);
+            let closed = (flags & 1) === 1;
+            if (pts.length > 2) {
+              const a = pts[0], b = pts[pts.length - 1];
+              if (Math.hypot(a[0] - b[0], a[1] - b[1]) < tolD) { closed = true; pts.pop(); }
+            }
+            emit(pts, closed, xfo); break;
+          }
+          case 'INSERT': {
+            const b = doc.blocks[str(g, 2)];
+            if (!b || depth > 8) break;
+            const ix = num(g, 10), iy = num(g, 20), sx = num(g, 41, 1), sy = num(g, 42, 1), rot = num(g, 50) * Math.PI / 180;
+            const cs = Math.cos(rot), sn = Math.sin(rot);
+            const cols = Math.max(1, num(g, 70, 1)), rows = Math.max(1, num(g, 71, 1)), dcx = num(g, 44), dry = num(g, 45);
+            for (let rr = 0; rr < rows; rr++) for (let cc = 0; cc < cols; cc++) {
+              const ox = cc * dcx, oy = rr * dry;
+              const bx = p => {
+                const x = (p[0] - b.base[0]) * sx + ox, y = (p[1] - b.base[1]) * sy + oy;
+                return xfo([ix + x * cs - y * sn, iy + x * sn + y * cs]);
+              };
+              doEnts(b.ents, bx, depth + 1);
+            }
+            break;
+          }
+          case 'POINT': case 'VERTEX': case 'SEQEND': case 'ATTRIB': case 'ATTDEF': case 'VIEWPORT': break;
+          case 'DIMENSION': case 'HATCH': case 'SOLID': case 'LEADER': case 'MLEADER':
+            skipped[e.type] = (skipped[e.type] || 0) + 1; break;
+          default: skipped[e.type] = (skipped[e.type] || 0) + 1;
+        }
+      }
+      function polyFromVerts(verts, closed, xfx) {
+        if (verts.length < 2) return;
+        const pts = [[verts[0][0], verts[0][1]]];
+        const n = verts.length;
+        for (let k = 0; k < (closed ? n : n - 1); k++) {
+          const p = verts[k], q = verts[(k + 1) % n];
+          bulgeSeg([pts[pts.length - 1][0], pts[pts.length - 1][1]], q, p[2], tolD, pts);
+        }
+        if (closed) pts.pop();
+        emit(pts, closed, xfx);
+      }
+    }
+    doEnts(doc.ents, ident, 0);
+    return { paths, skipped };
+  }
+
+  /* ---------------- Basic geometry ---------------- */
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function area(pts) { let s = 0; for (let i = 0, n = pts.length; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; }
+  function bbox(pts) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of pts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return [x0, y0, x1, y1]; }
+  function pathLen(pts, closed) { let s = 0; for (let i = 1; i < pts.length; i++) s += dist(pts[i - 1], pts[i]); if (closed && pts.length > 1) s += dist(pts[pts.length - 1], pts[0]); return s; }
+  function inside(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+  function cleanPts(pts, closed, eps = 1e-4) {
+    const out = [];
+    for (const p of pts) if (!out.length || dist(out[out.length - 1], p) > eps) out.push(p);
+    if (closed) while (out.length > 1 && dist(out[0], out[out.length - 1]) <= eps) out.pop();
+    // drop collinear points
+    let changed = true;
+    while (changed && out.length > (closed ? 3 : 2)) {
+      changed = false;
+      for (let i = closed ? 0 : 1; i < (closed ? out.length : out.length - 1); i++) {
+        const a = out[(i - 1 + out.length) % out.length], b = out[i], c = out[(i + 1) % out.length];
+        const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        const L = dist(a, c);
+        if (L > 0 && Math.abs(cr) / L < 1e-5 && ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) >= 0) { out.splice(i, 1); changed = true; i--; if (out.length <= (closed ? 3 : 2)) break; }
+      }
+    }
+    return out;
+  }
+
+  /* ---------------- Join loose lines into shapes ---------------- */
+  function buildShapes(paths, joinTol, nearTol) {
+    const notes = [];
+    // remove exact duplicates (very common in school CAD exports)
+    const seen = new Set(), uniq = [];
+    let dups = 0;
+    for (const p of paths) {
+      const pts = cleanPts(p.pts, p.closed);
+      if (pts.length < 2 || (p.closed && pts.length < 3)) continue;
+      const r = q => q.map(v => (Math.round(v[0] * 100) / 100) + ',' + (Math.round(v[1] * 100) / 100));
+      let k1 = r(pts), k2 = r(pts.slice().reverse());
+      const key = (p.closed ? 'c' : 'o') + [k1.slice().sort().join(';'), k1.length].join('|');
+      const keyO = p.closed ? key : 'o' + (k1.join(';') < k2.join(';') ? k1.join(';') : k2.join(';'));
+      if (seen.has(keyO)) { dups++; continue; }
+      seen.add(keyO); uniq.push({ pts, closed: p.closed });
+    }
+    if (dups) notes.push({ level: 'info', text: `Removed ${dups} duplicate line${dups > 1 ? 's' : ''} drawn on top of each other.` });
+    const closed = uniq.filter(p => p.closed), open = uniq.filter(p => !p.closed).map(p => p.pts);
+    // chain open pieces end-to-end
+    const used = new Array(open.length).fill(false);
+    const cell = Math.max(joinTol, 1e-3) * 2;
+    const grid = new Map();
+    const gk = (x, y) => Math.floor(x / cell) + ':' + Math.floor(y / cell);
+    open.forEach((pts, i) => {
+      for (const end of [0, 1]) {
+        const p = end ? pts[pts.length - 1] : pts[0];
+        const k = gk(p[0], p[1]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push([i, end]);
+      }
+    });
+    function findNear(p) {
+      const cx = Math.floor(p[0] / cell), cy = Math.floor(p[1] / cell);
+      let best = null, bd = joinTol;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const l = grid.get((cx + dx) + ':' + (cy + dy)); if (!l) continue;
+        for (const [i, end] of l) {
+          if (used[i]) continue;
+          const pts = open[i], q = end ? pts[pts.length - 1] : pts[0];
+          const d = dist(p, q); if (d <= bd) { bd = d; best = [i, end]; }
+        }
+      }
+      return best;
+    }
+    const chains = [];
+    for (let i = 0; i < open.length; i++) {
+      if (used[i]) continue;
+      used[i] = true;
+      let chain = open[i].slice();
+      for (let dir = 0; dir < 2; dir++) {
+        for (;;) {
+          const tail = chain[chain.length - 1];
+          if (chain.length > 2 && dist(tail, chain[0]) <= joinTol) break;
+          const f = findNear(tail); if (!f) break;
+          used[f[0]] = true;
+          const add = f[1] === 0 ? open[f[0]] : open[f[0]].slice().reverse();
+          chain = chain.concat(add.slice(1));
+        }
+        chain.reverse();
+      }
+      chains.push(chain);
+    }
+    const shapes = closed.map(c => ({ pts: c.pts, closed: true }));
+    let joined = 0, nearly = 0;
+    for (const c of chains) {
+      const gap = dist(c[0], c[c.length - 1]);
+      if (c.length > 2 && gap <= joinTol) { shapes.push({ pts: cleanPts(c, true), closed: true }); joined++; }
+      else if (c.length > 2 && gap <= nearTol && pathLen(c, false) > gap * 20) { shapes.push({ pts: cleanPts(c, true), closed: true, fixed: gap }); nearly++; }
+      else shapes.push({ pts: cleanPts(c, false), closed: false });
+    }
+    if (nearly) notes.push({ level: 'warn', text: `${nearly} shape${nearly > 1 ? 's were' : ' was'} not quite closed (small gap). CoreCAM closed ${nearly > 1 ? 'them' : 'it'} for you. Check the preview looks right.` });
+    const final = shapes.filter(s => s.pts.length >= (s.closed ? 3 : 2) && (s.closed ? Math.abs(area(s.pts)) > 1e-4 : pathLen(s.pts, false) > 1e-3));
+    // orient closed CCW
+    for (const s of final) if (s.closed && area(s.pts) < 0) s.pts.reverse();
+    // nesting
+    const cl = final.filter(s => s.closed);
+    for (const s of final) { s.area = s.closed ? area(s.pts) : 0; s.bb = bbox(s.pts); s.len = pathLen(s.pts, s.closed); }
+    for (const s of final) {
+      let best = null;
+      const probe = s.closed ? s.pts[0] : s.pts[Math.floor(s.pts.length / 2)];
+      for (const o of cl) {
+        if (o === s || o.area <= s.area) continue;
+        const b = o.bb; if (s.bb[0] < b[0] - 1e-6 || s.bb[1] < b[1] - 1e-6 || s.bb[2] > b[2] + 1e-6 || s.bb[3] > b[3] + 1e-6) continue;
+        if (inside(probe, o.pts) && (!best || o.area < best.area)) best = o;
+      }
+      s.parent = best;
+    }
+    for (const s of final) { let d = 0, p = s.parent; while (p) { d++; p = p.parent; } s.depth = d; }
+    final.forEach((s, i) => s.id = i);
+    for (const s of final) s.parentId = s.parent ? s.parent.id : -1;
+    for (const s of final) delete s.parent;
+    const openCount = final.filter(s => !s.closed).length;
+    if (openCount) notes.push({ level: 'info', text: `${openCount} line${openCount > 1 ? 's are' : ' is'} not a closed shape, so ${openCount > 1 ? 'they' : 'it'} can only be engraved along the line.` });
+    return { shapes: final, notes };
+  }
+
+  /* ---------------- Polygon offsetting ---------------- */
+  // raw offset of one loop: positive d moves to the right of travel (outward for CCW)
+  function rawOffset(loop, d, tol) {
+    const n = loop.length, out = [];
+    const ad = Math.abs(d);
+    const step = ad > tol ? Math.min(2 * Math.acos(1 - tol / ad), Math.PI / 12) : Math.PI / 4;
+    for (let i = 0; i < n; i++) {
+      const a = loop[i], b = loop[(i + 1) % n], c = loop[(i + 2) % n];
+      let ux = b[0] - a[0], uy = b[1] - a[1], L1 = Math.hypot(ux, uy);
+      let vx = c[0] - b[0], vy = c[1] - b[1], L2 = Math.hypot(vx, vy);
+      if (L1 < 1e-12 || L2 < 1e-12) continue;
+      ux /= L1; uy /= L1; vx /= L2; vy /= L2;
+      const n1 = [uy * d, -ux * d], n2 = [vy * d, -vx * d];
+      out.push([b[0] + n1[0], b[1] + n1[1]]);
+      const cr = ux * vy - uy * vx, dt = ux * vx + uy * vy;
+      if (Math.abs(cr) < 1e-9 && dt > 0) continue;
+      if (cr * d > 0) {
+        const a0 = Math.atan2(n1[1], n1[0]);
+        const sw = Math.atan2(n1[0] * n2[1] - n1[1] * n2[0], n1[0] * n2[0] + n1[1] * n2[1]);
+        const k = Math.ceil(Math.abs(sw) / step);
+        for (let j = 1; j < k; j++) { const t = a0 + sw * j / k; out.push([b[0] + ad * Math.cos(t), b[1] + ad * Math.sin(t)]); }
+      } else out.push([b[0], b[1]]);
+      out.push([b[0] + n2[0], b[1] + n2[1]]);
+    }
+    return out;
+  }
+
+  // Keep the boundary of the area where the winding number of all loops is > 0
+  function unionPositive(loops) {
+    const segs = [];
+    for (const L of loops) for (let i = 0; i < L.length; i++) {
+      const a = L[i], b = L[(i + 1) % L.length];
+      if (a[0] === b[0] && a[1] === b[1]) continue;
+      segs.push({ a, b, cuts: [] });
+    }
+    if (!segs.length) return [];
+    // y-bucket index for winding queries
+    let y0 = Infinity, y1 = -Infinity;
+    for (const s of segs) { y0 = Math.min(y0, s.a[1], s.b[1]); y1 = Math.max(y1, s.a[1], s.b[1]); }
+    const NB = Math.max(1, Math.min(1024, Math.floor(segs.length / 4))), bh = (y1 - y0) / NB || 1;
+    const buckets = Array.from({ length: NB }, () => []);
+    for (const s of segs) {
+      const lo = Math.max(0, Math.floor((Math.min(s.a[1], s.b[1]) - y0) / bh)), hi = Math.min(NB - 1, Math.floor((Math.max(s.a[1], s.b[1]) - y0) / bh));
+      for (let k = lo; k <= hi; k++) buckets[k].push(s);
+    }
+    function winding(px, py) {
+      const k = Math.floor((py - y0) / bh); if (k < 0 || k >= NB) return 0;
+      let w = 0;
+      for (const s of buckets[k]) {
+        const a = s.a, b = s.b;
+        if (a[1] <= py) { if (b[1] > py && (b[0] - a[0]) * (py - a[1]) - (px - a[0]) * (b[1] - a[1]) > 0) w++; }
+        else if (b[1] <= py && (b[0] - a[0]) * (py - a[1]) - (px - a[0]) * (b[1] - a[1]) < 0) w--;
+      }
+      return w;
+    }
+    // intersections: segments are binned into a uniform grid and only segments sharing a cell are tested.
+    // Each pair is tested once, in the cell holding the lower-left corner of the overlap of their boxes.
+    let x0 = Infinity, x1 = -Infinity;
+    for (const s of segs) { s.bx0 = Math.min(s.a[0], s.b[0]); s.bx1 = Math.max(s.a[0], s.b[0]); s.by0 = Math.min(s.a[1], s.b[1]); s.by1 = Math.max(s.a[1], s.b[1]); if (s.bx0 < x0) x0 = s.bx0; if (s.bx1 > x1) x1 = s.bx1; }
+    const G = Math.max(1, Math.min(256, Math.ceil(Math.sqrt(segs.length)))), cw = (x1 - x0) / G || 1, ch = (y1 - y0) / G || 1;
+    const cx = x => Math.min(G - 1, Math.max(0, Math.floor((x - x0) / cw))), cy = y => Math.min(G - 1, Math.max(0, Math.floor((y - y0) / ch)));
+    const grid = new Map();
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i], i0 = cx(s.bx0), i1 = cx(s.bx1), j0 = cy(s.by0), j1 = cy(s.by1);
+      for (let gx = i0; gx <= i1; gx++) for (let gy = j0; gy <= j1; gy++) { const k = gy * G + gx; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(i); }
+    }
+    const E = 1e-10;
+    for (const [k, cell] of grid) {
+      const gx = k % G, gy = (k - gx) / G;
+      for (let p = 0; p < cell.length; p++) {
+        const s = segs[cell[p]];
+        for (let q = p + 1; q < cell.length; q++) {
+          const t = segs[cell[q]];
+          if (t.bx0 > s.bx1 || t.bx1 < s.bx0 || t.by0 > s.by1 || t.by1 < s.by0) continue;
+          if (cx(Math.max(s.bx0, t.bx0)) !== gx || cy(Math.max(s.by0, t.by0)) !== gy) continue;
+          // keep the original pair order (by left edge) so cut points are identical to a sweep
+          const [S1, T1] = s.bx0 < t.bx0 || (s.bx0 === t.bx0 && cell[p] < cell[q]) ? [s, t] : [t, s];
+          const rx = S1.b[0] - S1.a[0], ry = S1.b[1] - S1.a[1], qx = T1.b[0] - T1.a[0], qy = T1.b[1] - T1.a[1];
+          const den = rx * qy - ry * qx;
+          if (Math.abs(den) < 1e-14) continue;
+          const wx = T1.a[0] - S1.a[0], wy = T1.a[1] - S1.a[1];
+          const u = (wx * qy - wy * qx) / den, v = (wx * ry - wy * rx) / den;
+          if (u < -E || u > 1 + E || v < -E || v > 1 + E) continue;
+          const uEnd = u < E || u > 1 - E, vEnd = v < E || v > 1 - E;
+          if (uEnd && vEnd) continue; // shared/touching endpoints
+          let P;
+          if (uEnd) P = u < 0.5 ? S1.a : S1.b; else if (vEnd) P = v < 0.5 ? T1.a : T1.b; else P = [S1.a[0] + rx * u, S1.a[1] + ry * u];
+          if (!uEnd) S1.cuts.push([u, P]);
+          if (!vEnd) T1.cuts.push([v, P]);
+        }
+      }
+    }
+    // split and classify
+    const kept = [];
+    for (const s of segs) {
+      s.cuts.sort((p, q) => p[0] - q[0]);
+      const pts = [s.a]; for (const c of s.cuts) if (c[1] !== pts[pts.length - 1]) pts.push(c[1]); pts.push(s.b);
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const p = pts[i], q = pts[i + 1];
+        const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy);
+        if (L < 1e-9) continue;
+        const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, e = Math.min(1e-4, L * 0.01);
+        const nx = dy / L * e, ny = -dx / L * e; // right
+        const wr = winding(mx + nx, my + ny), wl = winding(mx - nx, my - ny);
+        if (wl > 0 && wr <= 0) kept.push([p, q]);
+      }
+    }
+    // chain into loops (endpoints share identical point objects or values)
+    const key = p => p[0].toFixed(7) + ',' + p[1].toFixed(7);
+    const starts = new Map();
+    kept.forEach((s, i) => { const k = key(s[0]); if (!starts.has(k)) starts.set(k, []); starts.get(k).push(i); });
+    const usedK = new Array(kept.length).fill(false), result = [];
+    for (let i = 0; i < kept.length; i++) {
+      if (usedK[i]) continue;
+      const loop = []; let cur = i; const startKey = key(kept[i][0]);
+      let guard = 0;
+      while (cur !== -1 && !usedK[cur] && guard++ < kept.length + 5) {
+        usedK[cur] = true; loop.push(kept[cur][0]);
+        const ek = key(kept[cur][1]);
+        if (ek === startKey) { cur = -2; break; }
+        const cand = (starts.get(ek) || []).filter(j => !usedK[j]);
+        if (!cand.length) { cur = -1; break; }
+        if (cand.length > 1) { // pick sharpest right turn to keep loops simple
+          const s0 = kept[cur], dx0 = s0[1][0] - s0[0][0], dy0 = s0[1][1] - s0[0][1];
+          let best = cand[0], ba = Infinity;
+          for (const j of cand) { const s1 = kept[j], dx1 = s1[1][0] - s1[0][0], dy1 = s1[1][1] - s1[0][1]; const ang = Math.atan2(dx0 * dy1 - dy0 * dx1, dx0 * dx1 + dy0 * dy1); if (ang < ba) { ba = ang; best = j; } }
+          cur = best;
+        } else cur = cand[0];
+      }
+      if (cur === -2 && loop.length >= 3) {
+        const c = cleanPts(loop, true, 1e-5);
+        if (c.length >= 3 && Math.abs(area(c)) > 1e-6) result.push(c);
+      }
+    }
+    return result;
+  }
+
+  // region = list of loops with outer CCW, holes CW. d>0 grows, d<0 shrinks
+  function offsetRegion(region, d, tol = 0.01) {
+    if (Math.abs(d) < 1e-9) return region.map(l => l.slice());
+    if (d < 0 && region.length) { // nothing is left once the shrink is more than half the narrowest width of the outline
+      let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity;
+      for (const p of region[0]) { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; if (p[1] < c) c = p[1]; if (p[1] > e) e = p[1]; }
+      if (-d >= Math.min(b - a, e - c) / 2) return [];
+    }
+    const raws = region.map(l => rawOffset(l, d, tol)).filter(r => r.length >= 3);
+    return unionPositive(raws);
+  }
+
+  /* ---------------- Toolpath planning ---------------- */
+  const OPS = { outside: 'Profile outside', inside: 'Profile inside', engrave: 'Engrave', pocket: 'Pocket', chamfer: 'Chamfer', vcarve: 'V-carve', none: 'Ignore' };
+
+  // geometry of a cone-shaped bit: returns depth needed for a given width etc.
+  function chamferGeom(job, width) {
+    const tanA = Math.tan(job.angle * Math.PI / 360), tipR = (job.tipD || 0) / 2;
+    const clear = 0.5 * tanA; // tip sits this far outside the edge
+    const o = tipR + clear;
+    const maxW = job.toolD / 2 - tipR - clear;
+    const w = Math.min(width, Math.max(0, maxW));
+    return { o, depth: (w + clear) / tanA, w, maxW };
+  }
+
+  function planToolpaths(shapes, ops, job) {
+    // job: {bitType, toolD, tipD, angle, thickness, through, stepdown, stepover, tabs, conventional}
+    const r = job.toolD / 2, warnings = [], groups = [];
+    const conv = job.conventional !== false;
+    const cone = job.bitType === 'vbit' || job.bitType === 'chamfer';
+    const full = job.thickness + job.through;
+    const leave = job.finish && job.finish.on ? Math.max(0, job.finish.leave || 0) : 0;
+    for (const s of shapes) {
+      const op = ops[s.id]; if (!op || op.type === 'none') continue;
+      let depth = op.type === 'outside' || op.type === 'inside' ? full : Math.min(op.depth || 1, full);
+      const g = { shapeId: s.id, type: op.type, depth, loops: [], nest: s.depth, tabs: false };
+      const isHole = s.depth % 2 === 1;
+      if (op.type === 'engrave') {
+        if (cone) {
+          const maxD = (job.toolD / 2 - (job.tipD || 0) / 2) / Math.tan(job.angle * Math.PI / 360);
+          if (depth > maxD + 1e-6) { warnings.push({ level: 'warn', shape: s.id, text: `Engrave depth on shape ${s.id + 1} reduced to ${maxD.toFixed(2)} mm, the deepest this bit can cut.` }); g.depth = depth = maxD; }
+        }
+        g.loops.push({ pts: s.pts.slice(), closed: s.closed });
+      } else if (op.type === 'chamfer') {
+        if (!s.closed) continue;
+        const cg = chamferGeom(job, op.width || 1);
+        if (cg.maxW <= 0.05) { warnings.push({ level: 'error', shape: s.id, text: 'This chamfer bit is too small to cut a chamfer.' }); continue; }
+        if (cg.w < (op.width || 1) - 1e-6) warnings.push({ level: 'warn', shape: s.id, text: `Chamfer on shape ${s.id + 1} reduced to ${cg.w.toFixed(2)} mm wide, the most this bit can cut.` });
+        g.depth = depth = Math.min(cg.depth, full);
+        const res = offsetRegion([s.pts], isHole ? -cg.o : cg.o);
+        if (!res.length) warnings.push({ level: 'error', shape: s.id, text: `Shape ${s.id + 1} is too small to chamfer with this bit.` });
+        for (const L of res) g.loops.push({ pts: (isHole ? conv : !conv) ? L.slice().reverse() : L, closed: true });
+        g.chamferW = cg.w;
+      } else if (op.type === 'vcarve') {
+        // V-carving: the V-bit follows rings inset from the outline. A ring inset by d is cut at the depth where
+        // the bit's cone is d wide (radius), so walls slope at the bit's angle and narrow strokes stay shallow.
+        // Below the maximum depth the floor is cleared flat with overlapping rings.
+        if (!s.closed || !cone) continue;
+        const tanA = Math.tan(job.angle * Math.PI / 360), tipR = (job.tipD || 0) / 2;
+        const bitMax = (job.toolD / 2 - tipR) / tanA;
+        let maxZ = Math.min(op.depth || 1, full, bitMax);
+        if ((op.depth || 1) > bitMax + 1e-6) warnings.push({ level: 'warn', shape: s.id, text: `V-carve depth on shape ${s.id + 1} limited to ${bitMax.toFixed(2)} mm, the deepest this bit can cut.` });
+        const islands = shapes.filter(o => o.parentId === s.id && o.closed && (ops[o.id] || {}).type !== 'vcarve').map(o => o.pts.slice().reverse());
+        const region = [s.pts, ...islands];
+        const dMax = tipR + maxZ * tanA, step = Math.max(0.05, Math.min(0.2, job.toolD * 0.03));
+        const flatStep = Math.max(step, dMax * 0.9);
+        const rings = [];
+        let d = Math.max(step, tipR > 0 ? tipR : step) * 0.999;
+        for (let k = 0; k < 4000; k++) {
+          const res = offsetRegion(region, -d);
+          if (!res.length) break;
+          const z = Math.min(maxZ, Math.max(0, d - tipR) / tanA);
+          if (z > 0.01) rings.push({ z, loops: res.map(L => conv ? L.slice().reverse() : L) });
+          d += d < dMax - 1e-9 ? Math.min(step, Math.max(1e-3, dMax - d)) : flatStep;
+        }
+        if (!rings.length) { warnings.push({ level: 'error', shape: s.id, text: `Shape ${s.id + 1} is too small to V-carve with this bit.` }); continue; }
+        g.depth = depth = Math.max(...rings.map(q => q.z));
+        g.vrings = rings;
+        for (const q of rings) for (const L of q.loops) g.loops.push({ pts: L, closed: true });
+      } else if (op.type === 'outside') {
+        const res = offsetRegion([s.pts], r + leave);
+        for (const L of res) if (L.length) g.loops.push({ pts: conv ? L : L.slice().reverse(), closed: true });
+        if (leave > 0) g.finish = offsetRegion([s.pts], r).map(L => ({ pts: conv ? L : L.slice().reverse(), closed: true }));
+        g.tabs = !!(job.tabs && job.tabs.on);
+      } else if (op.type === 'inside') {
+        let res = offsetRegion([s.pts], -(r + leave));
+        const fin = leave > 0 ? offsetRegion([s.pts], -r) : null;
+        if (!res.length && fin && fin.length) res = fin; // too narrow to leave stock: single profile
+        else if (fin) g.finish = fin.map(L => ({ pts: conv ? L.slice().reverse() : L, closed: true }));
+        if (!res.length) warnings.push({ level: 'error', shape: s.id, text: `Shape ${s.id + 1} (${fmtSize(s.bb)}) is too small for a Ø${job.toolD} mm bit and will be skipped. Use a smaller bit or enlarge the feature.` });
+        for (const L of res) g.loops.push({ pts: conv ? L.slice().reverse() : L, closed: true });
+      } else if (op.type === 'pocket') {
+        const islands = shapes.filter(o => o.parentId === s.id && o.closed && (ops[o.id] || {}).type !== 'pocket').map(o => o.pts.slice().reverse());
+        const region = [s.pts, ...islands];
+        g.islands = islands.length > 0;
+        const rings = [];
+        for (let k = 0; k < 2000; k++) {
+          const res = offsetRegion(region, -(r + leave + k * job.stepover));
+          if (!res.length) break;
+          rings.push(res);
+        }
+        if (!rings.length) warnings.push({ level: 'error', shape: s.id, text: `Pocket on shape ${s.id + 1} (${fmtSize(s.bb)}) is too small for a Ø${job.toolD} mm bit and will be skipped.` });
+        for (let k = rings.length - 1; k >= 0; k--) for (const L of rings[k]) g.loops.push({ pts: conv ? L.slice().reverse() : L, closed: true });
+        g.clear = rings.length ? rings[0] : [];
+        if (leave > 0 && rings.length) g.finish = offsetRegion(region, -r).map(L => ({ pts: conv ? L.slice().reverse() : L, closed: true }));
+      }
+      if (g.loops.length) groups.push(g);
+    }
+    // engrave, chamfer and pockets first, then profiles from innermost to outermost
+    const rank = g => (g.type === 'outside' || g.type === 'inside' ? 1 : 0) * 1000 + (100 - g.nest);
+    groups.sort((a, b) => rank(a) - rank(b));
+    const out = []; let pos = [0, 0];
+    let i = 0;
+    while (i < groups.length) {
+      let j = i; while (j < groups.length && rank(groups[j]) === rank(groups[i])) j++;
+      const band = groups.slice(i, j);
+      while (band.length) {
+        let bi = 0, bd = Infinity;
+        band.forEach((g, k) => { const d = dist(pos, g.loops[0].pts[0]); if (d < bd) { bd = d; bi = k; } });
+        const g = band.splice(bi, 1)[0];
+        if (g.type !== 'pocket' && g.type !== 'vcarve') for (const L of g.loops) if (L.closed) L.pts = rotateToNearest(L.pts, pos);
+        if (g.finish) for (const L of g.finish) L.pts = rotateToNearest(L.pts, g.loops.length ? g.loops[g.loops.length - 1].pts[0] : pos);
+        out.push(g); const last = g.loops[g.loops.length - 1]; pos = last.pts[last.closed ? 0 : last.pts.length - 1];
+      }
+      i = j;
+    }
+    return { groups: out, warnings };
+  }
+  function rotateToNearest(pts, p) {
+    let bi = 0, bd = Infinity;
+    pts.forEach((q, k) => { const d = dist(p, q); if (d < bd) { bd = d; bi = k; } });
+    return pts.slice(bi).concat(pts.slice(0, bi));
+  }
+  function fmtSize(bb) { return `${(bb[2] - bb[0]).toFixed(1)} × ${(bb[3] - bb[1]).toFixed(1)} mm`; }
+
+  /* ---------------- G-code ---------------- */
+  function passDepths(depth, stepdown) {
+    const n = Math.max(1, Math.ceil(depth / stepdown - 1e-9));
+    return Array.from({ length: n }, (_, i) => depth * (i + 1) / n);
+  }
+  // true if the straight move a-b stays inside the cleared region bounded by loops (outer CCW, holes CW)
+  function segInside(loops, a, b) {
+    if (!loops || !loops.length) return false;
+    const wind = p => loops.reduce((w, L) => w + (inside(p, L) ? (area(L) > 0 ? 1 : -1) : 0), 0);
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) if (wind([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) <= 0) return false;
+    for (const L of loops) for (let i = 0; i < L.length; i++) {
+      const p = L[i], q = L[(i + 1) % L.length];
+      const d = (b[0] - a[0]) * (q[1] - p[1]) - (b[1] - a[1]) * (q[0] - p[0]);
+      if (Math.abs(d) < 1e-12) continue;
+      const u = ((p[0] - a[0]) * (q[1] - p[1]) - (p[1] - a[1]) * (q[0] - p[0])) / d, v = ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / d;
+      if (u > 1e-6 && u < 1 - 1e-6 && v >= 0 && v <= 1) return false;
+    }
+    return true;
+  }
+  function loopGeom(pts) {
+    const P = pts.concat([pts[0]]), cum = [0];
+    for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + dist(P[i - 1], P[i]));
+    return { P, cum, L: cum[cum.length - 1] };
+  }
+  function pointAt(G, s) {
+    s = ((s % G.L) + G.L) % G.L;
+    let lo = 0, hi = G.cum.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (G.cum[m] <= s) lo = m; else hi = m; }
+    const seg = G.cum[hi] - G.cum[lo], t = seg > 0 ? (s - G.cum[lo]) / seg : 0;
+    return [G.P[lo][0] + (G.P[hi][0] - G.P[lo][0]) * t, G.P[lo][1] + (G.P[hi][1] - G.P[lo][1]) * t];
+  }
+  function tabIntervals(L, count, len) {
+    const n = Math.min(count, Math.floor(L / (len * 3)));
+    const ivs = [];
+    for (let k = 0; k < n; k++) { const c = L * (k + 0.5) / n; ivs.push([c - len / 2, c + len / 2]); }
+    return ivs;
+  }
+
+  function generate(plan, job, machine, meta) {
+    const f = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace(/\.?0+$/, '') || '0';
+    const lines = [], moves = [];
+    let X = 0, Y = 0, Z = machine.safeZ, F = null;
+    const ox = job.offsetX, oy = job.offsetY;
+    const safe = machine.safeZ, clear = Math.min(1, safe);
+    function mv(cmd, x, y, z, fr) {
+      let s = cmd;
+      if (x !== undefined && Math.abs(x + ox - X) > 1e-6) { s += ' X' + f(x + ox); X = x + ox; }
+      if (y !== undefined && Math.abs(y + oy - Y) > 1e-6) { s += ' Y' + f(y + oy); Y = y + oy; }
+      if (z !== undefined && Math.abs(z - Z) > 1e-6) { s += ' Z' + f(z); Z = z; }
+      if (s === cmd) return;
+      if (cmd === 'G1' && fr !== F) { s += ' F' + Math.round(fr); F = fr; }
+      lines.push(s); moves.push({ x: X, y: Y, z: Z, rapid: cmd === 'G0', feed: fr });
+    }
+    const rapid = (x, y, z) => mv('G0', x, y, z);
+    const feed = (x, y, z, fr) => mv('G1', x, y, z, fr);
+    const fz = job.plungeFeed, fxy = job.feed, fr = Math.round(job.feed * 0.7);
+    const rampTan = Math.tan(Math.max(1, Math.min(45, job.rampAngle || 5)) * Math.PI / 180);
+    const useRamp = job.ramp !== false;
+
+    // cut a closed loop starting at distance s0, going from zFrom down to zTo and then one full lap
+    function cutLoop(G, s0, zFrom, zTo, ivs, tabZ, plungeOnly, airTop = 0) {
+      // move through air straight down to the top of the material before ramping
+      if (zFrom > airTop + 1e-6 && zTo < airTop) { feed(undefined, undefined, airTop, fz); zFrom = airTop; }
+      const drop = zFrom - zTo;
+      let rampLen = 0;
+      if (drop > 1e-6) {
+        // in small loops (tight holes) limit the helix to two turns per pass
+        if (useRamp && !plungeOnly) rampLen = Math.min(drop / rampTan, 2 * G.L);
+        else { feed(undefined, undefined, zTo, fz); zFrom = zTo; }
+      }
+      const total = rampLen + G.L;
+      const s0m = ((s0 % G.L) + G.L) % G.L;
+      const bp = [0, total];
+      if (rampLen > 0) bp.push(rampLen);
+      const laps = Math.ceil(total / G.L) + 1;
+      for (let k = 0; k <= laps; k++) {
+        for (const c of G.cum) { const rel = c - s0m + k * G.L; if (rel > 1e-9 && rel < total - 1e-9) bp.push(rel); }
+        if (ivs) for (const [a, b] of ivs) for (const e of [a, b]) { const rel = e - s0m + k * G.L; if (rel > 1e-9 && rel < total - 1e-9) bp.push(rel); }
+      }
+      bp.sort((a, b) => a - b);
+      const zR = rel => rampLen > 0 && rel < rampLen ? zFrom - drop * rel / rampLen : zTo;
+      const inTab = rel => { if (!ivs || !ivs.length) return false; const s = ((s0m + rel) % G.L + G.L) % G.L; return ivs.some(([a, b]) => s > a && s < b); };
+      for (let i = 1; i < bp.length; i++) {
+        const r0 = bp[i - 1], r1 = bp[i];
+        if (r1 - r0 < 1e-7) continue;
+        const tab = inTab((r0 + r1) / 2);
+        const zs = tab ? Math.max(zR(r0), tabZ) : zR(r0), ze = tab ? Math.max(zR(r1), tabZ) : zR(r1);
+        if (Math.abs(Z - zs) > 1e-6) feed(undefined, undefined, zs, fz);
+        const p = pointAt(G, s0m + r1);
+        feed(p[0], p[1], ze, r1 <= rampLen + 1e-9 ? fr : fxy);
+      }
+      return (s0m + total) % G.L;
+    }
+
+    // GRBL (Genmitsu) or DDCS Expert (Warco DNC18). DDCS: no G94, dwell P in milliseconds, M30 at the end,
+    // and a clean modal state (no cutter or length compensation, no canned cycle, work offset G54)
+    const ddcs = machine.post === 'ddcs';
+    lines.push(ddcs ? '(CoreCAM - G-code for DDCS Expert)' : '(CoreCAM - GRBL G-code)');
+    for (const m of meta) lines.push('(' + String(m).replace(/[()]/g, '').replace(/[^\x20-\x7E]/g, '') + ')');
+    lines.push(ddcs ? 'G21 G90 G17 G40 G49 G80' : 'G21 G90 G94 G17');
+    if (ddcs) lines.push('G54');
+    lines.push('G0 Z' + f(safe));
+    if (machine.spindleControl) { const sp = machine.spinupSec || 3; lines.push('M3 S' + Math.round(job.rpm)); lines.push('G4 P' + (ddcs ? Math.round(sp * 1000) : sp)); }
+    Z = safe;
+    let tabsUsed = 0;
+    const tabZ = -Math.max(0.2, job.thickness - (job.tabs ? job.tabs.height : 0));
+    const groupStarts = [];
+    // one lap at full depth along the finished wall; only a thin sliver of material remains, so a plunge entry is used
+    function emitFinish(g, withTabs) {
+      if (!g.finish || !g.finish.length) return;
+      lines.push(`(Finishing pass - shape ${g.shapeId + 1})`);
+      for (const L of g.finish) {
+        const G = loopGeom(L.pts);
+        let ivs = null;
+        if (withTabs) { ivs = tabIntervals(G.L, job.tabs.count, job.tabs.width + job.toolD); if (!ivs.length) ivs = null; }
+        rapid(undefined, undefined, safe);
+        rapid(L.pts[0][0], L.pts[0][1]);
+        rapid(undefined, undefined, 0.5);
+        const inTab0 = ivs && ivs.some(([a, b]) => 0 > a && 0 < b);
+        cutLoop(G, 0, 0.5, inTab0 ? tabZ : -g.depth, ivs, tabZ, true);
+        rapid(undefined, undefined, safe);
+      }
+    }
+    for (const g of plan.groups) {
+      groupStarts.push(moves.length);
+      const depths = passDepths(g.depth, job.stepdown);
+      lines.push(`(${OPS[g.type]} - shape ${g.shapeId + 1} - depth ${f(g.depth)} mm)`);
+      if (g.type === 'pocket' && g.loops.length === 1) {
+        // a single ring (small pocket or hole): cut continuously like a profile
+        const L = g.loops[0], G = loopGeom(L.pts);
+        rapid(undefined, undefined, safe); rapid(L.pts[0][0], L.pts[0][1]); rapid(undefined, undefined, 0.5);
+        let s2 = 0, zPrev = 0.5;
+        for (const d of depths) { s2 = cutLoop(G, s2, zPrev, -d, null, 0); zPrev = -d; }
+        emitFinish(g, null);
+        rapid(undefined, undefined, safe);
+        continue;
+      }
+      if (g.type === 'vcarve') {
+        // each pass goes no deeper than the depth per pass below the previous one; rings shallower than the
+        // previous pass are finished already. Between rings of one shape the bit lifts just clear of the top.
+        const low = Math.min(safe, 1);
+        let prev = 0;
+        for (const lev of depths) {
+          for (const q of g.vrings) {
+            if (q.z <= prev + 1e-6) continue;
+            const z = Math.min(q.z, lev);
+            for (const pts of q.loops) {
+              const G = loopGeom(pts);
+              rapid(undefined, undefined, low); rapid(pts[0][0], pts[0][1]);
+              if (prev > 0.2) rapid(undefined, undefined, -prev + 0.2); // the groove above is already cut
+              feed(undefined, undefined, -z, fz);
+              for (let i = 1; i < G.P.length; i++) feed(G.P[i][0], G.P[i][1], undefined, fxy);
+            }
+          }
+          prev = lev;
+        }
+        rapid(undefined, undefined, safe);
+        continue;
+      }
+      if (g.type === 'pocket') {
+        for (let di = 0; di < depths.length; di++) {
+          const top = di === 0 ? 0 : -depths[di - 1];
+          for (const L of g.loops) {
+            const G = loopGeom(L.pts);
+            // inside the pocket the previous level is already clear, so only lift just above it (unless islands stand up)
+            const here = [X - ox, Y - oy], low = Math.min(safe, top + 1);
+            const stayLow = !g.islands && !(di === 0 && L === g.loops[0]) && low < safe && segInside(g.clear, here, L.pts[0]);
+            rapid(undefined, undefined, stayLow ? low : safe);
+            rapid(L.pts[0][0], L.pts[0][1]);
+            rapid(undefined, undefined, top + 0.5);
+            cutLoop(G, 0, top + 0.5, -depths[di], null, 0, false, top);
+          }
+        }
+        emitFinish(g, null);
+        rapid(undefined, undefined, safe);
+        continue;
+      }
+      for (const L of g.loops) {
+        rapid(undefined, undefined, safe);
+        rapid(L.pts[0][0], L.pts[0][1]);
+        rapid(undefined, undefined, 0.5);
+        if (!L.closed) {
+          let forward = true;
+          for (let pi = 0; pi < depths.length; pi++) {
+            const seq = forward ? L.pts : L.pts.slice().reverse();
+            feed(undefined, undefined, -depths[pi], fz);
+            for (let i = 1; i < seq.length; i++) feed(seq[i][0], seq[i][1], undefined, fxy);
+            forward = !forward;
+          }
+          rapid(undefined, undefined, safe);
+          continue;
+        }
+        const G = loopGeom(L.pts);
+        let ivs = null;
+        if (g.tabs) { ivs = tabIntervals(G.L, job.tabs.count, job.tabs.width + job.toolD); if (ivs.length) tabsUsed += ivs.length; else ivs = null; }
+        let s = 0, zPrev = 0.5;
+        for (const d of depths) { s = cutLoop(G, s, zPrev, -d, ivs, tabZ); zPrev = -d; }
+        rapid(undefined, undefined, safe);
+      }
+      emitFinish(g, g.tabs);
+    }
+    rapid(undefined, undefined, safe);
+    if (machine.spindleControl) lines.push('M5');
+    lines.push('G0 X0 Y0');
+    moves.push({ x: 0, y: 0, z: Z, rapid: true });
+    lines.push(ddcs ? 'M30' : 'M2');
+    const est = estimateTime(moves, [0, 0, safe], { rapid: machine.rapid || 2000, accel: machine.accel || 20, jd: machine.jd || 0.01 });
+    const dwell = machine.spindleControl ? (machine.spinupSec || 3) / 60 : 0;
+    const perGroup = plan.groups.map((g, i) => {
+      const a = groupStarts[i], b = i + 1 < groupStarts.length ? groupStarts[i + 1] : moves.length;
+      return (est.cum[b - 1] - (a > 0 ? est.cum[a - 1] : 0));
+    });
+    const total = est.total + dwell;
+    const mm = Math.floor(total), ss = Math.round((total - mm) * 60);
+    lines.splice(1, 0, `(Estimated run time ${mm} min ${ss} s, cutting ${est.cut.toFixed(1)} min)`);
+    return { gcode: lines.join('\n') + '\n', moves, minutes: total, cutMinutes: est.cut, rapidMinutes: est.rapid, cum: est.cum, dwell, perGroup, cutLen: est.cutLen, tabsUsed };
+  }
+
+  // GRBL-style time estimate: junction deviation cornering + trapezoidal acceleration
+  // Time estimate that follows GRBL 1.1's planner: per-axis rate and acceleration limits, junction
+  // deviation cornering, and look-ahead limited to the 15-block planner buffer (the machine must always be
+  // able to stop by the end of what it has received, which slows long runs of very short moves).
+  function estimateTime(moves, start, o) {
+    const ax = v => Array.isArray(v) ? v : [v, v, v];
+    const R = ax(o.rapid || 2000), A = ax(o.accel || 20), jd = o.jd || 0.01, W = o.buffer || 15;
+    const lim = (V, u) => { let v = Infinity; for (let i = 0; i < 3; i++) if (Math.abs(u[i]) > 1e-9) v = Math.min(v, V[i] / Math.abs(u[i])); return v; };
+    const seg = [], cum = [];
+    let p = start;
+    for (const m of moves) {
+      const d = [m.x - p[0], m.y - p[1], m.z - p[2]], L = Math.hypot(...d), u = L > 0 ? d.map(v => v / L) : [0, 0, 0];
+      seg.push({ L, u, vmax: Math.min(m.rapid ? Infinity : m.feed, lim(R, u)) / 60, acc: lim(A, u), rapid: m.rapid });
+      p = [m.x, m.y, m.z];
+    }
+    const blocks = seg.map((s, i) => i).filter(i => seg[i].L > 1e-9), n = blocks.length;
+    const B = blocks.map(i => seg[i]);
+    const vj = new Array(n + 1).fill(0); // highest speed allowed at the junction before block k
+    for (let k = 1; k < n; k++) {
+      const P = B[k - 1], C = B[k], cos = -(P.u[0] * C.u[0] + P.u[1] * C.u[1] + P.u[2] * C.u[2]);
+      let v = 0;
+      if (cos < -0.999999) v = Infinity;
+      else if (cos <= 0.999999) {
+        const ju = C.u.map((x, i) => x - P.u[i]), jl = Math.hypot(...ju), ja = jl > 0 ? lim(A, ju.map(x => x / jl)) : C.acc, sh = Math.sqrt(0.5 * (1 - cos));
+        v = Math.sqrt(ja * jd * sh / (1 - sh));
+      }
+      vj[k] = Math.min(v, P.vmax, C.vmax);
+    }
+    const ent = new Array(n + 1).fill(0);
+    const dtOf = new Array(n).fill(0);
+    for (let k = 0; k < n; k++) {
+      // fastest exit that still lets the machine stop by the end of the blocks it has buffered
+      let v = 0;
+      for (let j = Math.min(n - 1, k + W - 1); j > k; j--) v = Math.min(vj[j], Math.sqrt(v * v + 2 * B[j].acc * B[j].L));
+      const { L, vmax, acc } = B[k], v0 = ent[k], v1 = Math.min(v, Math.sqrt(v0 * v0 + 2 * acc * L));
+      ent[k + 1] = v1;
+      const vp = Math.sqrt((2 * acc * L + v0 * v0 + v1 * v1) / 2);
+      let dt;
+      if (vp <= vmax) dt = Math.max(0, (vp - v0) / acc) + Math.max(0, (vp - v1) / acc);
+      else { const da = (vmax * vmax - v0 * v0) / (2 * acc), dd = (vmax * vmax - v1 * v1) / (2 * acc); dt = Math.max(0, vmax - v0) / acc + Math.max(0, vmax - v1) / acc + Math.max(0, L - da - dd) / vmax; }
+      dtOf[k] = dt / 60;
+    }
+    let t = 0, cut = 0, rap = 0, cutLen = 0, k = 0;
+    for (let i = 0; i < seg.length; i++) {
+      let dt = 0;
+      if (k < n && blocks[k] === i) dt = dtOf[k++];
+      t += dt; cum.push(t);
+      if (seg[i].rapid) rap += dt; else { cut += dt; cutLen += seg[i].L; }
+    }
+    return { total: t, cut, rapid: rap, cum, cutLen };
+  }
+
+  return { estimateTime, parseDXF, flatten, buildShapes, offsetRegion, planToolpaths, generate, chamferGeom, area, bbox, pathLen, inside, passDepths, OPS };
+})();
+if (typeof module !== 'undefined') module.exports = CNC;
+
+</script>
+<script>
+const SAMPLES = {"keyring":"0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n8\n70\n1\n10\n8.0000\n20\n0.0000\n10\n82.0000\n20\n0.0000\n42\n0.41421356237309503\n10\n90.0000\n20\n8.0000\n10\n90.0000\n20\n32.0000\n42\n0.41421356237309503\n10\n82.0000\n20\n40.0000\n10\n8.0000\n20\n40.0000\n42\n0.41421356237309503\n10\n0.0000\n20\n32.0000\n10\n0.0000\n20\n8.0000\n42\n0.41421356237309503\n0\nCIRCLE\n8\nCUT\n10\n11\n20\n20\n40\n4.5\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n10\n70\n1\n10\n70.0000\n20\n33.0000\n10\n66.1794\n20\n24.2586\n10\n56.6852\n20\n23.3262\n10\n63.8181\n20\n16.9914\n10\n61.7710\n20\n7.6738\n10\n70.0000\n20\n12.5000\n10\n78.2290\n20\n7.6738\n10\n76.1819\n20\n16.9914\n10\n83.3148\n20\n23.3262\n10\n73.8206\n20\n24.2586\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n5\n70\n0\n10\n24.0000\n20\n20.0000\n42\n1\n10\n31.0000\n20\n20.0000\n42\n-1\n10\n38.0000\n20\n20.0000\n42\n1\n10\n45.0000\n20\n20.0000\n42\n-1\n10\n52.0000\n20\n20.0000\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n2\n70\n0\n10\n24.0000\n20\n12.0000\n10\n52.0000\n20\n12.0000\n0\nENDSEC\n0\nEOF","bracket":"0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n8\n70\n1\n10\n6.0000\n20\n0.0000\n10\n114.0000\n20\n0.0000\n42\n0.41421356237309503\n10\n120.0000\n20\n6.0000\n10\n120.0000\n20\n54.0000\n42\n0.41421356237309503\n10\n114.0000\n20\n60.0000\n10\n6.0000\n20\n60.0000\n42\n0.41421356237309503\n10\n0.0000\n20\n54.0000\n10\n0.0000\n20\n6.0000\n42\n0.41421356237309503\n0\nCIRCLE\n8\nCUT\n10\n10\n20\n10\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n110\n20\n10\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n10\n20\n50\n40\n4\n0\nCIRCLE\n8\nCUT\n10\n110\n20\n50\n40\n4\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n4\n70\n1\n10\n40.0000\n20\n25.0000\n10\n80.0000\n20\n25.0000\n42\n1\n10\n80.0000\n20\n35.0000\n10\n40.0000\n20\n35.0000\n42\n1\n0\nCIRCLE\n8\nCUT\n10\n98\n20\n30\n40\n11\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n2\n70\n0\n10\n24.0000\n20\n46.0000\n10\n70.0000\n20\n46.0000\n0\nLWPOLYLINE\n8\nCUT\n100\nAcDbPolyline\n90\n3\n70\n0\n10\n64.0000\n20\n49.0000\n10\n70.0000\n20\n46.0000\n10\n64.0000\n20\n43.0000\n0\nENDSEC\n0\nEOF"};
+"use strict";
+const APP_VERSION = "2.0.0";
+/* ---- data.js ---- */
+/* ================= reference data: materials, machines, default cutters ================= */
+// Chip loads (mm per tooth) for 3 mm and 6 mm cutters, depth per pass as a fraction of the cutter diameter
+// (with an absolute cap `doc`), pocket stepover as a fraction of the diameter, ramp angle, feed and plunge caps.
+// `mill` replaces values on the Warco DNC18, which is far more rigid but slower-spinning than the router.
+// `vc` is the cutting speed (m/min) for HSS and carbide cutters, used where the spindle is slow enough to matter.
+const MATKEYS = ['c3', 'c6', 'doc', 'depth', 'so', 'ramp', 'maxF', 'maxP'];
+const MATERIALS = [
+  { id: 'wood', name: 'Wood', sub: 'Plywood, MDF, solid timber', c3: 0.035, c6: 0.07, doc: 1.0, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300, leave: 0.2, vc: { hss: 300, carbide: 600 },
+    mill: { c3: 0.05, c6: 0.1, doc: 2, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300 }, finish: false,
+    col: ['#e9d3a6', '#8a6532'], note: 'MDF and some hardwoods make fine, harmful dust: always run the extraction.' },
+  { id: 'acrylic', name: 'Acrylic', sub: 'Perspex (cast is best)', c3: 0.035, c6: 0.07, doc: 0.5, depth: 0.3, so: 0.4, ramp: 5, maxF: 1200, maxP: 250, leave: 0.2, vc: { hss: 200, carbide: 400 },
+    mill: { c3: 0.04, c6: 0.08, doc: 1, depth: 0.3, so: 0.4, ramp: 5, maxF: 1200, maxP: 250 }, finish: true,
+    col: ['#d9ecfb', '#3f6c93'], note: 'Leave the protective film on. Melted, gummy edges mean the cutter is rubbing: tell a technician.' },
+  { id: 'hdpe', name: 'HDPE plastic', sub: 'Polyethylene, polypropylene', c3: 0.05, c6: 0.1, doc: 1.0, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300, leave: 0.2, vc: { hss: 300, carbide: 500 },
+    mill: { c3: 0.06, c6: 0.12, doc: 2, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300 }, finish: false,
+    col: ['#f4f5f7', '#5b6270'], note: 'Soft and stringy: if swarf wraps round the cutter, pause and clear it with the spindle stopped.' },
+  { id: 'alu', name: 'Aluminium', sub: '6061 / 6082 sheet and plate', c3: 0.012, c6: 0.025, doc: 0.3, depth: 0.1, so: 0.2, ramp: 2, maxF: 600, maxP: 100, leave: 0.15, vc: { hss: 90, carbide: 250 },
+    mill: { c3: 0.02, c6: 0.04, doc: 1.5, depth: 0.25, so: 0.3, ramp: 3, maxF: 800, maxP: 120 }, finish: true,
+    col: ['#e2e6ec', '#4c5563'], note: 'Chips can stick to the cutter: use an air blast or coolant as your technician shows you. Edges are sharp afterwards.' },
+  { id: 'brass', name: 'Brass', sub: 'CZ121 free-machining brass', millOnly: true, c3: 0.015, c6: 0.03, doc: 1.0, depth: 0.2, so: 0.3, ramp: 3, maxF: 600, maxP: 80, leave: 0.15, vc: { hss: 60, carbide: 150 }, finish: true,
+    col: ['#ecd58c', '#6b5418'], note: 'Brass can grab the cutter: it must be held very firmly. Chips are hot and sharp.' },
+  { id: 'steel', name: 'Mild steel', sub: 'EN1A / EN3 bright mild steel', millOnly: true, c3: 0.01, c6: 0.02, doc: 0.5, depth: 0.1, so: 0.25, ramp: 2, maxF: 300, maxP: 40, leave: 0.1, vc: { hss: 25, carbide: 90 }, finish: true,
+    col: ['#d6d9de', '#3a3f46'], note: 'Slow is normal for steel. Use cutting fluid. Edges have sharp burrs: file them before handling.' }
+];
+
+// Cut types, in the order students see them. `cutter` is the kind of cutter the cut needs.
+const CUTS = {
+  outside: { name: 'Cut out', short: 'Cut out', cutter: 'flat', closed: true, through: true, tip: 'Cuts all the way through, around the outside of the line. The part comes free (small tabs hold it until you snap it out).' },
+  inside: { name: 'Cut hole', short: 'Hole', cutter: 'flat', closed: true, through: true, tip: 'Cuts all the way through, inside the line: holes and windows.' },
+  pocket: { name: 'Pocket', short: 'Pocket', cutter: 'flat', closed: true, depth: true, tip: 'Clears the area inside the shape to a set depth, leaving a flat floor. Not through.' },
+  engrave: { name: 'Engrave', short: 'Engrave', cutter: 'any', closed: false, depth: true, tip: 'Cuts a shallow groove along the line itself. Good for lines and outlines of text.' },
+  vcarve: { name: 'V-carve', short: 'V-carve', cutter: 'vbit', closed: true, depth: true, tip: 'A V-shaped cutter carves the inside of the shape with sloping walls: sharp, crisp lettering and logos.' },
+  chamfer: { name: 'Chamfer', short: 'Chamfer', cutter: 'vbit', closed: true, width: true, tip: 'Bevels the top edge of the shape at the cutter\'s angle. Use it with a cut-out or hole.' },
+  none: { name: 'Skip', short: 'Skip', cutter: null, closed: false, tip: 'Leave this line out: it will not be cut.' }
+};
+const CUT_ORDER = ['outside', 'inside', 'pocket', 'engrave', 'vcarve', 'chamfer', 'none'];
+
+// The two machines. `over` holds their defaults; everything here can be changed in the technician area.
+const MACHINE_DEFAULTS = {
+  bedX: 400, bedY: 400, bedZ: 78, maxFeed: 2000, maxPlunge: 400, rapid: 2000, accel: 20, jd: 0.01,
+  spindleControl: false, minRpm: 6500, maxRpm: 30000, dial: [6500, 10000, 14000, 18000, 26000, 30000], spinup: 4,
+  safeZ: 5, through: 0.5, margin: 15, clampClear: 15, clampPad: 10, tabCount: 4, tabWidth: 6, tabHeight: 2, finish: 'auto', conventional: true, joinTol: 0.1,
+  sender: 'Candle'
+};
+const MACHINES = {
+  genmitsu: {
+    id: 'genmitsu', name: 'Genmitsu 4040-PRO MAX', kind: 'router', post: 'grbl', ext: '.nc',
+    blurb: 'CNC router. Best for wood, plastics and thin aluminium.', run: 'Run the files with Candle (or your workshop\'s G-code sender) on the computer next to the machine.',
+    over: {},
+    cutters: [
+      { id: 'g1', type: 'flat', dia: 3.175, flutes: 2, len: 12, cm: 'carbide', on: true, name: '' },
+      { id: 'g2', type: 'flat', dia: 2, flutes: 2, len: 8, cm: 'carbide', on: true, name: '' },
+      { id: 'g3', type: 'flat', dia: 1, flutes: 2, len: 4, cm: 'carbide', on: false, name: '' },
+      { id: 'g4', type: 'flat', dia: 6, flutes: 2, len: 22, cm: 'carbide', on: false, name: 'Needs the 6 mm collet' },
+      { id: 'g5', type: 'vbit', dia: 3.175, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: true, name: '' },
+      { id: 'g6', type: 'vbit', dia: 6, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: true, name: '' }
+    ]
+  },
+  dnc18: {
+    id: 'dnc18', name: 'Warco DNC18', kind: 'mill', post: 'ddcs', ext: '.nc',
+    blurb: 'CNC milling machine. For aluminium, brass, mild steel and plastics.', run: 'Copy the files to a USB stick and run them from the mill\'s DDCS Expert controller.',
+    over: { bedX: 520, bedY: 200, bedZ: 260, maxFeed: 2000, maxPlunge: 300, rapid: 3000, accel: 150, spindleControl: true, minRpm: 100, maxRpm: 4500, dial: [], spinup: 3, margin: 10, sender: 'DDCS Expert' },
+    cutters: [
+      { id: 'd1', type: 'flat', dia: 3, flutes: 2, len: 8, cm: 'hss', on: true, name: '' },
+      { id: 'd2', type: 'flat', dia: 6, flutes: 2, len: 13, cm: 'hss', on: true, name: '' },
+      { id: 'd3', type: 'flat', dia: 10, flutes: 2, len: 22, cm: 'hss', on: true, name: '' },
+      { id: 'd4', type: 'flat', dia: 6, flutes: 3, len: 13, cm: 'carbide', on: false, name: '' },
+      { id: 'd5', type: 'vbit', dia: 10, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'hss', on: true, name: 'Chamfer / spot drill' },
+      { id: 'd6', type: 'vbit', dia: 6, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: '' }
+    ]
+  }
+};
+// sensible ranges for technician settings: anything outside them would break toolpaths or estimates
+const SET_LIMITS = {
+  bedX: [50, 3000], bedY: [50, 3000], bedZ: [10, 500], maxFeed: [50, 20000], maxPlunge: [10, 5000], rapid: [100, 30000], accel: [1, 2000],
+  minRpm: [50, 60000], maxRpm: [100, 60000], spinup: [0, 60], safeZ: [1, 50], through: [0, 5], margin: [0, 200], clampClear: [0, 100], clampPad: [0, 60],
+  tabCount: [0, 12], tabWidth: [1, 50], tabHeight: [0.2, 20]
+};
+const CUTTER_LIMITS = { dia: [0.2, 30], flutes: [1, 6], len: [0.5, 100], angle: [15, 150], tipD: [0, 10] };
+const MAT_LIMITS = { c3: [0.002, 0.3], c6: [0.002, 0.5], doc: [0.05, 10], depth: [0.02, 2], so: [0.05, 0.9], ramp: [1, 45], maxF: [20, 20000], maxP: [10, 5000] };
+
+/* ---- settings.js ---- */
+/* ================= settings: technician-controlled, stored per computer =================
+   Students never see these. A technician changes them behind a PIN. IT can deploy one settings file to every
+   PC (Windows: C:\ProgramData\CoreCAM\settings.json, Mac: /Library/Application Support/CoreCAM/settings.json);
+   a newer deployed file replaces the local settings when CoreCAM starts. */
+const KEY = 'corecam.v2';
+const DEFAULT_PIN = '1234';
+const pinHash = p => { let h = 5381; for (const c of 'corecam:' + String(p)) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+const clampNum = (v, L) => { v = typeof v === 'string' ? parseFloat(v) : v; return Number.isFinite(v) ? Math.min(L[1], Math.max(L[0], v)) : null; };
+
+function machineDefaults(id) {
+  const M = MACHINES[id], mill = M.kind === 'mill';
+  const o = JSON.parse(JSON.stringify(Object.assign({}, MACHINE_DEFAULTS, M.over)));
+  o.materials = {};
+  for (const m of MATERIALS) {
+    if (m.millOnly && !mill) continue;
+    const v = mill ? Object.assign({}, m, m.mill) : m;
+    o.materials[m.id] = Object.assign({ on: true }, Object.fromEntries(MATKEYS.map(k => [k, v[k]])));
+  }
+  o.cutters = JSON.parse(JSON.stringify(M.cutters));
+  return o;
+}
+function normMachine(id, s) {
+  const d = machineDefaults(id), o = Object.assign({}, d, s || {});
+  for (const k in SET_LIMITS) { const v = clampNum(o[k], SET_LIMITS[k]); o[k] = v === null ? d[k] : v; }
+  o.tabCount = Math.round(o.tabCount);
+  if (!Array.isArray(o.dial)) o.dial = String(o.dial || '').split(/[,;\s]+/).map(Number).filter(v => v > 0);
+  o.dial = o.dial.map(Number).filter(v => v >= 1000 && v <= 100000).sort((a, b) => a - b);
+  if (o.minRpm > o.maxRpm) o.minRpm = o.maxRpm;
+  if (!['auto', 'on', 'off'].includes(o.finish)) o.finish = 'auto';
+  o.materials = {};
+  for (const k in d.materials) {
+    const v = Object.assign({}, d.materials[k], ((s && s.materials) || {})[k] || {});
+    for (const q in MAT_LIMITS) { const n = clampNum(v[q], MAT_LIMITS[q]); v[q] = n === null ? d.materials[k][q] : n; }
+    v.on = v.on !== false; o.materials[k] = v;
+  }
+  const cs = Array.isArray(s && s.cutters) ? s.cutters : d.cutters;
+  o.cutters = cs.filter(c => c && (c.type === 'flat' || c.type === 'vbit')).map((c, i) => {
+    const q = Object.assign({ id: 'c' + i + '_' + Math.random().toString(36).slice(2, 6), flutes: 2, len: 10, angle: 90, tipD: 0, cm: 'carbide', on: true, name: '' }, c);
+    for (const k in CUTTER_LIMITS) { const n = clampNum(q[k], CUTTER_LIMITS[k]); q[k] = n === null ? 1 : n; }
+    q.flutes = Math.round(q.flutes); q.cm = q.cm === 'hss' ? 'hss' : 'carbide'; q.on = q.on !== false; q.name = String(q.name || '').slice(0, 60);
+    if (q.type === 'vbit' && q.tipD >= q.dia) q.tipD = 0;
+    return q;
+  });
+  return o;
+}
+function normSettings(s) {
+  const o = { v: 2, pin: (s && s.pin) || pinHash(DEFAULT_PIN), pinSet: !!(s && s.pinSet), site: (s && s.site) || 0, last: s && MACHINES[s.last] ? s.last : null, machines: {} };
+  for (const id in MACHINES) o.machines[id] = normMachine(id, s && s.machines && s.machines[id]);
+  return o;
+}
+const nativeBridge = () => { try { return window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cc ? window.webkit.messageHandlers.cc : null; } catch (e) { return null; } };
+const nativeCall = msg => { const b = nativeBridge(); return b ? Promise.resolve(b.postMessage(msg)) : Promise.reject(new Error('no bridge')); };
+const isWinApp = () => { try { return new URLSearchParams(location.search).has('ccwin'); } catch (e) { return false; } };
+
+let SET = null;
+function loadSettings() {
+  let raw = null;
+  try { if (window.__ccNative && window.__ccNative.settings) raw = window.__ccNative.settings; } catch (e) {}
+  try { if (!raw) raw = localStorage.getItem(KEY); } catch (e) {}
+  let s = null; try { s = JSON.parse(raw || 'null'); } catch (e) {}
+  SET = normSettings(s && s.v === 2 ? s : null);
+}
+function saveSettings() {
+  const j = JSON.stringify(SET);
+  try { localStorage.setItem(KEY, j); } catch (e) {}
+  if (nativeBridge()) nativeCall({ action: 'storeSettings', data: j }).catch(() => {});
+}
+// a deployed settings file (from IT) replaces local settings when it is newer than the last one applied
+async function applySiteSettings() {
+  let site = null;
+  try { if (window.__ccSite) site = typeof window.__ccSite === 'string' ? JSON.parse(window.__ccSite) : window.__ccSite; } catch (e) {}
+  if (!site && isWinApp()) {
+    try { const r = await Promise.race([fetch('/site-settings.json', { cache: 'no-store' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 1500))]); if (r.ok) site = await r.json(); } catch (e) {}
+  }
+  if (!site || site.v !== 2 || !(site.stamp > 0) || site.stamp <= SET.site) return false;
+  const keepLast = SET.last;
+  SET = normSettings(site); SET.site = site.stamp; SET.last = keepLast;
+  saveSettings();
+  return true;
+}
+// settings as a file a technician can hand to IT for deployment
+function exportSettings() {
+  const o = JSON.parse(JSON.stringify(SET)); delete o.last; delete o.site; o.stamp = Date.now();
+  return JSON.stringify(o, null, 2);
+}
+function importSettings(text) {
+  const s = JSON.parse(text);
+  if (!s || s.v !== 2 || !s.machines) throw new Error('This is not a CoreCAM settings file.');
+  const keepLast = SET.last; SET = normSettings(s); SET.last = keepLast; saveSettings();
+}
+const checkPin = p => pinHash(p) === SET.pin;
+function setPin(p) { SET.pin = pinHash(p); SET.pinSet = true; saveSettings(); }
+function resetMachine(id) { SET.machines[id] = normMachine(id, null); saveSettings(); }
+
+/* ---- feeds.js ---- */
+/* ================= speeds and feeds =================
+   Router (hand-set dial): pick the dial position that gives the fastest feed whose chip is still at least 75 % of
+   the target chip load (thinner chips rub and melt plastics). Mill: spindle speed from the cutter's surface speed
+   (HSS or carbide), up to the spindle maximum. Depth per pass and stepover come from the material. */
+function matFor(mid, matId) {
+  const base = MATERIALS.find(m => m.id === matId) || MATERIALS[0], M = MACHINES[mid];
+  const v = Object.assign({}, base, M.kind === 'mill' ? base.mill || {} : {}, SET.machines[mid].materials[matId] || {});
+  return v;
+}
+function feedsFor(mid, matId, c) {
+  const ms = SET.machines[mid], M = MACHINES[mid], m = matFor(mid, matId), fl = Math.max(1, c.flutes), cone = c.type === 'vbit';
+  const D = cone ? Math.max(1, Math.min(c.dia, 6) / 2) : c.dia;
+  let chip = D <= 3 ? m.c3 * D / 3 : D >= 6 ? m.c6 * Math.min(D / 6, 1.3) : m.c3 + (m.c6 - m.c3) * (D - 3) / 3;
+  chip = Math.max(chip, 0.004);
+  const cap = Math.min(ms.maxFeed, m.maxF || ms.maxFeed);
+  let rpm, feed, dial = -1;
+  if (!ms.spindleControl && ms.dial.length) {
+    const opts = ms.dial.map((r, i) => { const f = Math.min(cap, r * fl * chip); return { r, i, f, c: f / (r * fl) }; });
+    const ok = opts.filter(o => o.c >= chip * 0.75);
+    const best = ok.length ? ok.reduce((a, b) => b.f > a.f + 1e-6 ? b : a) : opts[0];
+    rpm = best.r; dial = best.i; feed = Math.floor(best.f / 10) * 10;
+  } else if (M.kind === 'mill') {
+    const vc = (m.vc || {})[c.cm === 'hss' ? 'hss' : 'carbide'] || 100, Dv = cone ? Math.max(1, c.dia * 0.6) : c.dia;
+    rpm = Math.min(ms.maxRpm, Math.max(ms.minRpm, vc * 1000 / (Math.PI * Dv)));
+    feed = rpm * fl * chip;
+    if (feed > cap) { feed = cap; rpm = Math.max(ms.minRpm, feed / (fl * chip)); }
+    rpm = Math.max(ms.minRpm, Math.round(rpm / 50) * 50); feed = Math.round(feed / 10) * 10;
+  } else {
+    rpm = ms.maxRpm; feed = rpm * fl * chip;
+    if (feed > cap) { feed = cap; rpm = Math.max(ms.minRpm, Math.min(ms.maxRpm, feed / (fl * chip))); }
+    rpm = Math.round(rpm / 500) * 500; feed = Math.round(feed / 10) * 10;
+  }
+  feed = Math.max(60, feed);
+  const plunge = Math.round(Math.max(30, Math.min(ms.maxPlunge, m.maxP || ms.maxPlunge, feed * 0.35)) / 10) * 10;
+  let stepdown = cone ? Math.min(m.doc, 1) : Math.min(m.doc, c.dia * Math.max(0.05, m.depth), c.len * 0.9);
+  stepdown = Math.max(0.05, Math.round(stepdown * 100) / 100);
+  const stepover = Math.round(c.dia * m.so * 100) / 100;
+  return { rpm, feed, plunge, stepdown, stepover, ramp: m.ramp, chip, dial };
+}
+// how to set the speed: "dial 3 (about 14,000 rpm)" on a hand-set router, otherwise the rpm
+function speedText(mid, f) {
+  const ms = SET.machines[mid], n = Math.round(f.rpm).toLocaleString('en-GB');
+  if (ms.spindleControl || f.dial < 0) return `${n} rpm`;
+  return `dial ${f.dial + 1} (about ${n} rpm)`;
+}
+
+/* ---- pics.js ---- */
+/* ================= small pictures used to explain things ================= */
+const ICON = {
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>',
+  error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
+  good: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-7M9 14l3-3 3 3"/></svg>'
+};
+const msg = (kind, html) => `<div class="msg ${kind}">${ICON[kind === 'error' ? 'error' : kind === 'warn' ? 'warn' : kind === 'good' ? 'good' : 'info']}<div>${html}</div></div>`;
+
+// cross-sections showing what each cut does to the material
+function cutPic(type) {
+  const col = `var(--c-${type})`, blk = (d) => `<path d="${d}" fill="#e7dcc6" stroke="#9c8a66" stroke-width="1"/>`;
+  const P = {
+    outside: blk('M4 16H46V40H4Z') + blk('M54 16H70V40H54Z') + `<path d="M46 12V43M54 12V43" stroke="${col}" stroke-width="1.6" stroke-dasharray="2 2"/><text x="22" y="10" font-size="8" fill="${col}" text-anchor="middle" font-weight="700">part</text>`,
+    inside: blk('M4 16H28V40H4Z') + blk('M46 16H70V40H46Z') + `<text x="37" y="31" font-size="8" fill="${col}" text-anchor="middle" font-weight="700">hole</text>`,
+    pocket: blk('M4 16H22V28H52V16H70V40H4Z') + `<path d="M22 28H52" stroke="${col}" stroke-width="2.4"/>`,
+    engrave: blk('M4 16H35V19H39V16H70V40H4Z') + `<path d="M35 19H39" stroke="${col}" stroke-width="2.4"/>`,
+    vcarve: blk('M4 16H27L37 30L47 16H70V40H4Z') + `<path d="M27 16L37 30L47 16" fill="none" stroke="${col}" stroke-width="2.4"/>`,
+    chamfer: blk('M4 16H40L48 24V40H4Z') + `<path d="M40 16L48 24" stroke="${col}" stroke-width="2.6"/>`,
+    none: blk('M4 16H70V40H4Z') + `<path d="M10 10L64 44M64 10L10 44" stroke="#a3aab6" stroke-width="1.4"/>`
+  };
+  return `<svg viewBox="0 0 74 46">${P[type] || P.none}</svg>`;
+}
+// tiny glyphs for the cut buttons
+function cutGlyph(type) {
+  const G = {
+    outside: '<rect x="3" y="3" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 1.6"/>',
+    inside: '<rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2.6" fill="currentColor"/>',
+    pocket: '<rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="currentColor" opacity=".45"/><rect x="2.5" y="2.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+    engrave: '<path d="M2 11c3-6 5 2 8-3s3-3 4-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    vcarve: '<path d="M3 3l5 10 5-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    chamfer: '<path d="M2 14V8l6-6h6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+    none: '<path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+  };
+  return `<svg viewBox="0 0 16 16">${G[type]}</svg>`;
+}
+// side view of a cutter
+function cutterPic(c, h = 72) {
+  const s = h / 72, w = 46 * s;
+  const shank = `<rect x="${15 * s}" y="0" width="${16 * s}" height="${30 * s}" rx="${2 * s}" fill="#c7ccd5" stroke="#8b93a1"/>`;
+  if (c.type === 'vbit') {
+    const a = Math.max(20, Math.min(150, c.angle)) * Math.PI / 360, half = 16 * s / 2 + 4 * s, len = Math.min(38 * s, half / Math.tan(a));
+    return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${shank}<path d="M${23 * s - half} ${30 * s} H${23 * s + half} L${23 * s} ${30 * s + len} Z" fill="#aeb5c1" stroke="#7a8290"/><text x="${23 * s}" y="${h - 1}" font-size="${10 * s}" text-anchor="middle" fill="#5d6778" font-weight="700">${fmt(c.angle, 0)}°</text></svg>`;
+  }
+  const cw = Math.max(8, Math.min(30, 6 + c.dia * 2.4)) * s, fl = 32 * s;
+  let helix = ''; for (let y = 32 * s; y < 30 * s + fl; y += 7 * s) helix += `<path d="M${23 * s - cw / 2} ${y} L${23 * s + cw / 2} ${y + 4 * s}" stroke="#7a8290" stroke-width="1"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${shank}<rect x="${23 * s - cw / 2}" y="${30 * s}" width="${cw}" height="${fl}" rx="${1.5 * s}" fill="#aeb5c1" stroke="#7a8290"/>${helix}<text x="${23 * s}" y="${h - 1}" font-size="${10 * s}" text-anchor="middle" fill="#5d6778" font-weight="700">Ø${fmt(c.dia, 2)}</text></svg>`;
+}
+const machinePic = {
+  genmitsu: `<svg viewBox="0 0 240 170"><rect x="20" y="118" width="200" height="16" rx="3" fill="#56606f"/><rect x="34" y="104" width="172" height="16" rx="2" fill="#d8c49c" stroke="#a48d60"/>
+    <rect x="30" y="34" width="14" height="86" rx="3" fill="#3d4552"/><rect x="196" y="34" width="14" height="86" rx="3" fill="#3d4552"/><rect x="26" y="30" width="188" height="20" rx="4" fill="#2f3743"/>
+    <rect x="104" y="22" width="34" height="46" rx="5" fill="#2457d6"/><rect x="111" y="66" width="20" height="22" rx="3" fill="#c7ccd5"/><path d="M117 88h8l-4 12z" fill="#8b93a1"/>
+    <rect x="60" y="96" width="22" height="9" rx="2" fill="#f59e0b"/><rect x="158" y="96" width="22" height="9" rx="2" fill="#f59e0b"/></svg>`,
+  dnc18: `<svg viewBox="0 0 240 170"><rect x="40" y="150" width="160" height="14" rx="3" fill="#56606f"/><rect x="146" y="20" width="40" height="132" rx="4" fill="#4a5361"/>
+    <rect x="70" y="22" width="96" height="48" rx="6" fill="#2b8a57"/><rect x="88" y="70" width="26" height="22" rx="3" fill="#3a434f"/><rect x="95" y="92" width="12" height="18" rx="2" fill="#c7ccd5"/><path d="M98 110h6v10h-6z" fill="#8b93a1"/>
+    <rect x="46" y="128" width="120" height="14" rx="3" fill="#6b7482"/><rect x="72" y="114" width="58" height="14" rx="2" fill="#3a434f"/><rect x="84" y="118" width="34" height="8" fill="#cfd5dd"/>
+    <rect x="190" y="44" width="34" height="46" rx="4" fill="#1f2630"/><rect x="194" y="48" width="26" height="18" rx="2" fill="#5fb3ff"/></svg>`
+};
+function originPic(kind) {
+  const dot = kind === 'center' ? [40, 26] : [14, 44];
+  return `<svg viewBox="0 0 80 54" width="80" height="54"><rect x="14" y="8" width="52" height="36" rx="5" fill="#e7dcc6" stroke="#9c8a66"/><circle cx="34" cy="26" r="6" fill="#fbfbfd" stroke="#9c8a66"/>
+    <path d="M${dot[0]} ${dot[1]}h16" stroke="#e4572e" stroke-width="2.2"/><path d="M${dot[0]} ${dot[1]}v-16" stroke="#17914a" stroke-width="2.2"/><circle cx="${dot[0]}" cy="${dot[1]}" r="4.2" fill="#fff" stroke="#18202e" stroke-width="2"/><circle cx="${dot[0]}" cy="${dot[1]}" r="1.6" fill="#18202e"/></svg>`;
+}
+function holdPic(kind) {
+  const base = '<rect x="6" y="36" width="68" height="8" rx="2" fill="#56606f"/><rect x="16" y="26" width="48" height="10" rx="1.5" fill="#d8c49c" stroke="#a48d60"/>';
+  const P = {
+    clamps: base + '<rect x="8" y="20" width="16" height="7" rx="1.5" fill="#f59e0b"/><rect x="56" y="20" width="16" height="7" rx="1.5" fill="#f59e0b"/><path d="M12 20v16M68 20v16" stroke="#3d4552" stroke-width="2.4"/>',
+    tape: base + '<path d="M20 35h40" stroke="#5fa8ff" stroke-width="2.6" stroke-dasharray="5 3"/>',
+    vice: '<rect x="6" y="38" width="68" height="8" rx="2" fill="#56606f"/><rect x="8" y="14" width="12" height="24" rx="2" fill="#3a434f"/><rect x="60" y="14" width="12" height="24" rx="2" fill="#3a434f"/><rect x="22" y="30" width="36" height="5" fill="#9aa3b1"/><rect x="20" y="18" width="40" height="12" rx="1" fill="#d6d9de" stroke="#8b93a1"/>'
+  };
+  return `<svg viewBox="0 0 80 50" width="80" height="50">${P[kind]}</svg>`;
+}
+
+/* ---- job.js ---- */
+/* ================= the student's job: drawing, material, cuts, cutters, toolpaths ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('en-GB', { maximumFractionDigits: d });
+const fmtT = min => { const sec = Math.round(min * 60); if (sec < 60) return sec + ' s'; const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return h ? `${h} h ${m} min` : s && m < 10 ? `${m} min ${s} s` : `${m} min`; };
+const UNITS = { mm: 1, cm: 10, in: 25.4 };
+const UNIT_FROM_INS = { 1: 'in', 4: 'mm', 5: 'cm' };
+const STEPS = ['Machine', 'Drawing', 'Material', 'Cuts', 'Cutters', 'Preview', 'Save'];
+
+const S = {
+  step: 0, maxStep: 0, mid: null, fileName: '', doc: null, unit: 'mm', unitFromFile: false, shapes: [], notes: [], skipped: {}, size: [0, 0], loadError: null,
+  origin: 'bl', material: null, thickness: null, hold: 'clamps', ops: {}, sel: null, results: [], warnings: [], stale: true, checks: {}, err: null
+};
+const MS = () => SET.machines[S.mid];                 // technician settings for the chosen machine
+const MD = () => MACHINES[S.mid];                     // fixed facts about it
+const isMill = () => MD() && MD().kind === 'mill';
+const mat = () => matFor(S.mid, S.material);
+const cutDepth = () => (S.thickness || 0) + MS().through;
+const lib = () => MS().cutters.filter(c => c.on);
+const cutterById = id => MS().cutters.find(c => c.id === id);
+const cutterName = c => c.type === 'vbit' ? `${fmt(c.angle, 0)}° V-bit` : `${fmt(c.dia, 3)} mm end mill`;
+const cutterDesc = c => c.type === 'vbit' ? `${fmt(c.angle, 0)}° V-bit, ${fmt(c.dia, 3)} mm wide${c.tipD > 0 ? `, ${fmt(c.tipD, 2)} mm flat tip` : ''}` : `${fmt(c.dia, 3)} mm flat end mill, ${c.flutes} flute${c.flutes > 1 ? 's' : ''}, ${fmt(c.len, 1)} mm cutting length${isMill() ? `, ${c.cm === 'hss' ? 'HSS' : 'carbide'}` : ''}`;
+const matsAvail = () => MATERIALS.filter(m => MS().materials[m.id] && MS().materials[m.id].on);
+
+/* ---------- drawing ---------- */
+function loadText(text, name) {
+  S.fileName = String(name || 'part').replace(/\.dxf$/i, '');
+  try {
+    S.doc = CNC.parseDXF(text);
+    S.unitFromFile = !!UNIT_FROM_INS[S.doc.insunits];
+    S.unit = UNIT_FROM_INS[S.doc.insunits] || 'mm';
+    rebuildShapes();
+    // no units in the file and the drawing is tiny: it was almost certainly drawn in inches
+    if (!S.unitFromFile && S.shapes.length && Math.max(...S.size) < 25) { S.unit = 'in'; rebuildShapes(); }
+    S.loadError = null;
+  } catch (e) { S.doc = null; S.shapes = []; S.size = [0, 0]; S.loadError = e.message || 'This file could not be read.'; }
+  S.ops = {}; S.sel = null; S.checks = {}; S.maxStep = Math.min(S.maxStep, 1); invalidate(); ensureOps();
+}
+function rebuildShapes() {
+  const fl = CNC.flatten(S.doc, UNITS[S.unit], 0.01);
+  S.skipped = fl.skipped;
+  const res = CNC.buildShapes(fl.paths, MS().joinTol, 1);
+  S.notes = res.notes;
+  const shapes = res.shapes;
+  if (!shapes.length) { S.shapes = []; S.size = [0, 0]; return; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of shapes) { x0 = Math.min(x0, s.bb[0]); y0 = Math.min(y0, s.bb[1]); x1 = Math.max(x1, s.bb[2]); y1 = Math.max(y1, s.bb[3]); }
+  for (const s of shapes) { s.pts = s.pts.map(p => [p[0] - x0, p[1] - y0]); s.bb = CNC.bbox(s.pts); s.fit = {}; s.area = s.closed ? Math.abs(CNC.area(s.pts)) : 0; }
+  S.shapes = shapes; S.size = [x1 - x0, y1 - y0]; GC.shapes = null;
+}
+function setUnit(u) { if (!S.doc || !UNITS[u]) return; S.unit = u; const old = S.ops; rebuildShapes(); S.ops = {}; for (const s of S.shapes) if (old[s.id]) S.ops[s.id] = old[s.id]; ensureOps(); invalidate(); }
+// work origin (X0 Y0): bottom-left corner of the part, or its centre
+const partOff = () => S.origin === 'center' ? [-S.size[0] / 2, -S.size[1] / 2] : [0, 0];
+const originText = () => S.origin === 'center' ? 'the centre of the part' : 'the bottom-left (front-left) corner of the part';
+
+/* ---------- identical shapes are shown and edited together ---------- */
+let GC = { shapes: null, g: [] };
+function cutGroups() {
+  if (GC.shapes === S.shapes) return GC.g;
+  const m = new Map();
+  for (const s of S.shapes) {
+    const w = s.bb[2] - s.bb[0], h = s.bb[3] - s.bb[1];
+    const k = [s.closed ? 1 : 0, s.closed ? s.depth % 2 : 0, w.toFixed(2), h.toFixed(2), s.closed ? s.area.toFixed(0) : 0].join('|');
+    if (!m.has(k)) m.set(k, { ids: [], s, w, h });
+    m.get(k).ids.push(s.id);
+  }
+  const g = [...m.values()].sort((a, b) => (a.s.closed ? a.s.depth % 2 : 2) - (b.s.closed ? b.s.depth % 2 : 2) || b.w * b.h - a.w * a.h);
+  g.forEach((x, i) => { x.i = i; });
+  GC = { shapes: S.shapes, g };
+  return g;
+}
+const groupOf = id => cutGroups().find(g => g.ids.includes(id));
+const kindOf = s => !s.closed ? 'Line' : s.depth % 2 ? (s.w < 1e9 && Math.abs((s.bb[2] - s.bb[0]) - (s.bb[3] - s.bb[1])) < 0.02 && Math.abs(s.area - Math.PI * ((s.bb[2] - s.bb[0]) / 2) ** 2) < 0.02 * s.area ? 'Round hole' : 'Inner shape') : 'Outline';
+const isCircle = s => s.closed && Math.abs((s.bb[2] - s.bb[0]) - (s.bb[3] - s.bb[1])) < 0.02 && Math.abs(s.area - Math.PI * ((s.bb[2] - s.bb[0]) / 2) ** 2) < 0.02 * s.area;
+function groupLabel(g) {
+  const s = g.s, n = g.ids.length;
+  if (!s.closed) return `${n > 1 ? n + ' × ' : ''}line ${fmt(CNC.pathLen(s.pts, false), 0)} mm long`;
+  if (isCircle(s)) return `${n > 1 ? n + ' × ' : ''}circle Ø${fmt(Math.sqrt(4 * s.area / Math.PI), 1)} mm`;
+  return `${n > 1 ? n + ' × ' : ''}${s.depth % 2 ? 'inner shape' : 'outline'} ${fmt(g.w, 1)} × ${fmt(g.h, 1)} mm`;
+}
+
+/* ---------- cuts ---------- */
+function defaultCut(s) { return !s.closed ? 'engrave' : s.depth % 2 ? 'inside' : 'outside'; }
+const cutsFor = s => CUT_ORDER.filter(k => s.closed || !CUTS[k].closed);
+function defaultDepth(type) {
+  const T = S.thickness || 6;
+  if (type === 'pocket') return Math.round(Math.min(T / 2, 5) * 10) / 10;
+  if (type === 'engrave') return Math.min(0.5, T / 4);
+  if (type === 'vcarve') return Math.round(Math.min(2, T / 2) * 10) / 10;
+  return 0;
+}
+function ensureOps() {
+  for (const s of S.shapes) {
+    let o = S.ops[s.id];
+    if (!o) o = S.ops[s.id] = { type: defaultCut(s), depth: defaultDepth(defaultCut(s)), width: 1, cutter: null };
+    if (!cutsFor(s).includes(o.type)) { o.type = defaultCut(s); o.depth = defaultDepth(o.type); }
+    if (o.cutter && (!cutterById(o.cutter) || !cutterById(o.cutter).on || !cutterSuits(cutterById(o.cutter), o.type))) o.cutter = null;
+  }
+}
+function setGroupCut(g, type) {
+  for (const id of g.ids) { const o = S.ops[id]; if (o.type !== type) { o.type = type; o.depth = defaultDepth(type); o.cutter = null; } }
+  invalidate();
+}
+const cutterSuits = (c, type) => type === 'none' ? false : CUTS[type].cutter === 'any' || CUTS[type].cutter === c.type;
+
+/* ---------- choosing cutters automatically ---------- */
+// can a flat cutter get inside this closed shape at all?
+function fits(s, c) { const k = c.dia.toFixed(3); if (!(k in s.fit)) s.fit[k] = CNC.offsetRegion([s.pts], -c.dia / 2).length > 0; return s.fit[k]; }
+// Through cuts and pockets use the largest flat cutter that fits; if one cutter can do all of them it is used for
+// all, so most jobs need only one. Engraving prefers a V-bit; V-carve and chamfer need one.
+function autoCutters() {
+  const flats = lib().filter(c => c.type === 'flat').sort((a, b) => b.dia - a.dia), vbits = lib().filter(c => c.type === 'vbit');
+  const need = S.shapes.filter(s => ['outside', 'inside', 'pocket'].includes(S.ops[s.id].type));
+  const longEnough = (c, s) => S.ops[s.id].type === 'pocket' ? c.len >= Math.min(S.ops[s.id].depth, cutDepth()) : c.len >= cutDepth();
+  const okFor = (c, s) => (S.ops[s.id].type === 'outside' || fits(s, c)) && longEnough(c, s);
+  const main = flats.find(c => need.every(s => okFor(c, s)));
+  const pick = {};
+  for (const s of S.shapes) {
+    const o = S.ops[s.id];
+    if (o.type === 'none') { pick[s.id] = null; continue; }
+    if (o.cutter) { pick[s.id] = o.cutter; continue; }
+    let c = null;
+    if (o.type === 'outside' || o.type === 'inside' || o.type === 'pocket') c = main || flats.find(c => okFor(c, s)) || flats.find(c => o.type === 'outside' || fits(s, c));
+    else if (o.type === 'engrave') c = vbits.slice().sort((a, b) => a.angle - b.angle)[0] || flats[flats.length - 1];
+    else if (o.type === 'vcarve') c = vbits.slice().sort((a, b) => Math.abs(a.angle - 60) - Math.abs(b.angle - 60))[0];
+    else if (o.type === 'chamfer') c = vbits.slice().sort((a, b) => Math.abs(a.angle - 90) - Math.abs(b.angle - 90))[0];
+    pick[s.id] = c ? c.id : null;
+  }
+  return pick;
+}
+
+/* ---------- material, clamps and the size of stock needed ---------- */
+function border() { const big = Math.max(0, ...Object.values(autoCutters()).filter(Boolean).map(id => cutterById(id).dia / 2)); return Math.max(MS().margin, big + 2); }
+function clampPlan() {
+  const ms = MS(), base = border(), [W, H] = S.size, [ox, oy] = partOff();
+  if (S.hold === 'tape') return { mode: 'none', rect: [ox - base, oy - base, ox + W + base, oy + H + base], pads: [] };
+  const need = Math.max(base, base + ms.clampClear + ms.clampPad - ms.margin);
+  // a vice grips the front and back edges, which sit on parallels: keep every cut clear of both
+  const mode = S.hold === 'vice' ? 'fb' : (W + 2 * need) * (H + 2 * base) <= (W + 2 * base) * (H + 2 * need) ? 'lr' : 'fb';
+  const bx = mode === 'lr' ? need : base, by = mode === 'fb' ? need : base;
+  const r = [ox - bx, oy - by, ox + W + bx, oy + H + by];
+  const pads = [], wPad = 20, d = ms.clampPad;
+  if (S.hold === 'vice') return { mode, rect: r, jaws: true, pads: [[r[0] - 6, r[1] - 8, r[2] + 6, r[1]], [r[0] - 6, r[3], r[2] + 6, r[3] + 8]] };
+  const along = (a0, a1) => { const L = a1 - a0; return (L >= 140 ? [0.2, 0.8] : L >= 70 ? [0.25, 0.75] : [0.5]).map(f => a0 + L * f); };
+  if (mode === 'lr') for (const y of along(r[1], r[3])) { pads.push([r[0], y - wPad / 2, r[0] + d, y + wPad / 2]); pads.push([r[2] - d, y - wPad / 2, r[2], y + wPad / 2]); }
+  else for (const x of along(r[0], r[2])) { pads.push([x - wPad / 2, r[1], x + wPad / 2, r[1] + d]); pads.push([x - wPad / 2, r[3] - d, x + wPad / 2, r[3]]); }
+  return { mode, rect: r, pads };
+}
+const stockSize = () => { const r = clampPlan().rect; return [r[2] - r[0], r[3] - r[1]]; };
+function holdText() {
+  const c = clampPlan();
+  if (S.hold === 'vice') return 'in the machine vice, gripping the front and back edges, on parallels';
+  if (c.mode === 'none') return 'with double-sided tape, or screws in the waste area well away from every cut';
+  return `with ${c.pads.length} clamps on the ${c.mode === 'lr' ? 'left and right ends' : 'front and back edges'}, where the orange blocks are`;
+}
+const throughCuts = () => S.shapes.some(s => ['outside', 'inside'].includes((S.ops[s.id] || {}).type));
+
+/* ---------- checks: errors stop the student moving on, warnings explain ---------- */
+function problems(step = S.step) {
+  const p = [], ms = MS();
+  if (!S.mid) return p;
+  if (step >= 1 && !S.doc) p.push(['error', 'nodoc', 'Open your DXF drawing to carry on.']);
+  if (step >= 1 && S.doc && !S.shapes.length) p.push(['error', 'drawing', 'No lines or shapes were found that can be cut.']);
+  if (step >= 1 && S.shapes.length) {
+    const [w, h] = stockSize();
+    if (Math.min(w, h) > Math.min(ms.bedX, ms.bedY) || Math.max(w, h) > Math.max(ms.bedX, ms.bedY)) p.push(['error', 'drawing', `The part needs ${fmt(w, 0)} × ${fmt(h, 0)} mm of material, but the ${MD().name} can only reach ${ms.bedX} × ${ms.bedY} mm. Check the units, or make the drawing smaller.`]);
+    else if (w > ms.bedX || h > ms.bedY) p.push(['warn', 'drawing', `The part only fits if the material is turned round 90° on the machine. Ask a technician, or rotate the drawing.`]);
+  }
+  if (step >= 2) {
+    if (!S.material) p.push(['error', 'material', 'Choose the material.']);
+    if (!(S.thickness > 0)) p.push(['error', 'thick', 'Measure the material and type its thickness.']);
+    else if (S.thickness > ms.bedZ * 0.6) p.push(['warn', 'thick', 'This is very thick for the machine. Check with a technician before cutting.']);
+  }
+  if (step >= 3 && S.shapes.length) {
+    if (!S.shapes.some(s => S.ops[s.id].type !== 'none')) p.push(['error', 'cuts', 'Every shape is set to Skip: choose at least one cut.']);
+    for (const g of cutGroups()) {
+      const o = S.ops[g.ids[0]];
+      if (CUTS[o.type].depth && !(o.depth > 0)) p.push(['error', 'g' + g.i, `${groupLabel(g)}: enter a depth.`]);
+      if (o.type === 'pocket' && o.depth >= S.thickness) p.push(['error', 'g' + g.i, `${groupLabel(g)}: a pocket must be shallower than the material (${fmt(S.thickness, 2)} mm). To go through, choose Cut hole.`]);
+      if (o.type === 'engrave' && o.depth > S.thickness / 2) p.push(['warn', 'g' + g.i, `${groupLabel(g)}: deep engraving. Is that what you meant?`]);
+      if (o.type === 'chamfer' && !(o.width > 0)) p.push(['error', 'g' + g.i, `${groupLabel(g)}: enter a chamfer width.`]);
+    }
+  }
+  if (step >= 4 && S.shapes.length && !p.some(x => x[0] === 'error')) {
+    compute();
+    const pick = autoCutters();
+    for (const g of cutGroups()) {
+      const o = S.ops[g.ids[0]], s = g.s; if (o.type === 'none') continue;
+      const c = cutterById(pick[s.id]);
+      if (!c) { p.push(['error', 'g' + g.i, `${groupLabel(g)}: the workshop has no ${CUTS[o.type].cutter === 'vbit' ? 'V-bit' : 'suitable cutter'} set up for ${CUTS[o.type].name.toLowerCase()}. Choose a different cut, or ask a technician.`]); continue; }
+      if (c.type === 'flat' && (o.type === 'inside' || o.type === 'pocket') && !fits(s, c)) p.push(['error', 'g' + g.i, `${groupLabel(g)}: too small for any cutter the workshop has (the smallest is ${fmt(Math.min(...lib().filter(x => x.type === 'flat').map(x => x.dia)), 2)} mm). Make it bigger in your drawing, choose Engrave, or Skip it.`]);
+      if (c.type === 'flat' && (o.type === 'outside' || o.type === 'inside') && c.len < cutDepth()) p.push(['error', 'g' + g.i, `${groupLabel(g)}: no cutter is long enough to cut through ${fmt(S.thickness, 2)} mm. Use thinner material, or ask a technician.`]);
+    }
+    if (isMill() && throughCuts()) p.push(['warn', 'under', `Through-cuts go ${fmt(MS().through, 2)} mm below the material. It must sit on parallels or a scrap plate so the cutter never reaches the vice or table.`]);
+    for (const w of S.warnings || []) p.push([w.level === 'error' ? 'error' : 'warn', 'plan', w.text]);
+  }
+  return p;
+}
+const blocking = step => problems(step).filter(x => x[0] === 'error');
+
+/* ---------- toolpaths and files ---------- */
+const RANK = { engrave: 0, vcarve: 0, chamfer: 0, pocket: 1, inside: 2, outside: 3 };
+function finishOn() { const f = MS().finish; return f === 'on' || (f === 'auto' && !!(MATERIALS.find(m => m.id === S.material) || {}).finish); }
+function jobFor(c) {
+  const f = feedsFor(S.mid, S.material, c), ms = MS(), [ox, oy] = partOff();
+  return {
+    bitType: c.type, toolD: c.dia, tipD: c.type === 'vbit' ? c.tipD : 0, angle: c.angle, thickness: S.thickness, through: ms.through,
+    stepdown: f.stepdown, stepover: f.stepover, feed: f.feed, plungeFeed: f.plunge, rpm: f.rpm, rampAngle: f.ramp, ramp: true,
+    tabs: { on: ms.tabCount > 0, count: ms.tabCount, height: Math.min(ms.tabHeight, S.thickness / 2), width: ms.tabWidth },
+    finish: { on: finishOn() && c.type === 'flat', leave: mat().leave || 0.15 }, offsetX: ox, offsetY: oy, conventional: ms.conventional, f
+  };
+}
+function invalidate() { S.stale = true; S.results = []; S.warnings = []; }
+function compute() {
+  if (!S.stale) return;
+  S.err = null; S.warnings = [];
+  try {
+    ensureOps();
+    const pick = autoCutters(), ms = MS(), byCutter = new Map();
+    for (const s of S.shapes) { const id = pick[s.id]; if (!id || S.ops[s.id].type === 'none') continue; if (!byCutter.has(id)) byCutter.set(id, {}); byCutter.get(id)[s.id] = S.ops[s.id]; }
+    const res = [];
+    for (const [id, ops] of byCutter) {
+      const c = cutterById(id), j = jobFor(c), plan = CNC.planToolpaths(S.shapes, ops, j);
+      S.warnings.push(...plan.warnings);
+      if (plan.groups.length) res.push({ cutter: c, plan, job: j, rank: Math.max(...plan.groups.map(g => RANK[g.type])) });
+    }
+    res.sort((a, b) => a.rank - b.rank || a.cutter.dia - b.cutter.dia);
+    const m = mat(), [sw, sh] = stockSize();
+    res.forEach((r, i) => {
+      const j = r.job;
+      const meta = [`File ${i + 1} of ${res.length}: ${cutterDesc(r.cutter)}`, `Part: ${S.fileName}`, `Machine: ${MD().name}`, `Material: ${m.name}, ${S.thickness} mm thick`,
+        `Speed: ${speedText(S.mid, j.f)}. Feed ${j.feed} mm/min, plunge ${j.plungeFeed} mm/min, depth per pass ${j.stepdown} mm`,
+        `Zero: X0 Y0 = ${originText()}. Z0 = top of the material. Material at least ${fmt(sw, 0)} x ${fmt(sh, 0)} mm`];
+      if (res.length > 1) meta.push(i === 0 ? 'Keep the same X/Y zero for every file of this job' : 'Fit this cutter and set Z zero again on the top of the material. Do not change X or Y zero');
+      r.out = CNC.generate(r.plan, j, { post: MD().post, safeZ: ms.safeZ, spindleControl: ms.spindleControl, spinupSec: ms.spinup, rapid: ms.rapid, accel: ms.accel, jd: ms.jd }, meta);
+      r.index = i;
+    });
+    S.results = res; S.stale = false;
+  } catch (e) { console.error(e); S.err = 'The toolpaths could not be worked out: ' + e.message; S.results = []; S.stale = false; }
+}
+const totals = () => S.results.reduce((a, r) => a + r.out.minutes, 0);
+function safeName(s) { return String(s || 'part').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 24) || 'part'; }
+function fileName(r) {
+  const n = S.results.length, c = r.cutter;
+  const tool = c.type === 'vbit' ? `V${fmt(c.angle, 0)}` : `${String(fmt(c.dia, 2)).replace('.', 'p')}mm`;
+  return `${safeName(S.fileName)}_${r.index + 1}of${n}_${tool}${MD().ext}`;
+}
+const fileList = () => S.results.map(r => ({ filename: fileName(r), data: r.out.gcode }));
+
+/* ---- view.js ---- */
+/* ================= viewport: 2D plan view, toolpaths, 3D material preview ================= */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const V = { s: 1, x: 0, y: 0, key: '', mode: '3d', hover: null };          // 2D view transform
+const cam = { yaw: -0.55, el: 0.85, k: 1, px: 0, py: 0, zx: 1, key: '' };   // 3D camera
+const CUTCOL = { outside: '#2457d6', inside: '#7c3aed', pocket: '#0e9488', engrave: '#d97706', vcarve: '#db2777', chamfer: '#16a34a', none: '#a3aab6' };
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const matColor = (k) => { const m = MATERIALS.find(x => x.id === S.material) || MATERIALS[0]; const a = hexRGB(m.col[0]), b = hexRGB(m.col[1]); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`; };
+
+function viewRect() {
+  if (!S.shapes.length) return [0, 0, 100, 100];
+  if (S.step <= 1 || !S.material) { const [ox, oy] = partOff(); return [ox, oy, ox + S.size[0], oy + S.size[1]]; }
+  const cp = clampPlan(), r = cp.rect;
+  return cp.jaws ? [r[0] - 6, r[1] - 10, r[2] + 6, r[3] + 10] : r;
+}
+function fitView() {
+  const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+  const b = viewRect(), padX = W < 500 ? 34 : 70, top = 70, bot = S.step === 5 ? 96 : 46;
+  const s = Math.min((W - padX * 2) / Math.max(1, b[2] - b[0]), (H - top - bot) / Math.max(1, b[3] - b[1]));
+  V.s = s; V.x = (W - (b[2] - b[0]) * s) / 2 - b[0] * s; V.y = top + (H - top - bot + (b[3] - b[1]) * s) / 2 + b[1] * s;
+}
+function fit3() {
+  const W = cv.clientWidth, H = cv.clientHeight, b = viewRect();
+  const size = Math.max(b[2] - b[0], b[3] - b[1], (S.thickness || 5) * 3);
+  cam.k = Math.min(W, H - 140) / size * 0.8; cam.px = 0; cam.py = 10; cam.yaw = -0.55; cam.el = 0.85;
+}
+const tx = (x, y) => [x * V.s + V.x, -y * V.s + V.y];
+function resize() {
+  const d = window.devicePixelRatio || 1;
+  cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d); ctx.setTransform(d, 0, 0, d, 0, 0);
+  V.key = ''; cam.key = ''; draw();
+}
+new ResizeObserver(resize).observe(cv);
+// refit when what is being shown changes size (not on every redraw, so zoom and pan stay put)
+function autoFit() {
+  const b = viewRect(), k = [S.step <= 1 || !S.material ? 'p' : 's', ...b.map(v => v.toFixed(2)), cv.clientWidth, cv.clientHeight, S.step === 5].join(',');
+  if (k !== V.key) { V.key = k; fitView(); }
+  if (k !== cam.key) { cam.key = k; fit3(); }
+}
+
+/* ---------- material removal (height map drawn with WebGL) ---------- */
+function stockProfile(c, d) { if (c.type !== 'vbit') return 0; const tipR = (c.tipD || 0) / 2; return d <= tipR ? 0 : (d - tipR) / Math.tan(c.angle * Math.PI / 360); }
+function blurHeights(H, nx, ny, r) {
+  const T = new Float32Array(H.length), O = new Float32Array(H.length), w = 2 * r + 1;
+  for (let j = 0; j < ny; j++) { const row = j * nx; for (let i = 0; i < nx; i++) { let sum = 0; for (let k = -r; k <= r; k++) sum += H[row + Math.min(nx - 1, Math.max(0, i + k))]; T[row + i] = sum / w; } }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { let sum = 0; for (let k = -r; k <= r; k++) sum += T[Math.min(ny - 1, Math.max(0, j + k)) * nx + i]; O[j * nx + i] = sum / w; }
+  return O;
+}
+function makeStockSim(canvas, maxCells = 640) {
+  const K = { H: null }, G = {};
+  function ensure(rect, T, through) {
+    const w = rect[2] - rect[0], h = rect[3] - rect[1];
+    if (K.H && K.w === w && K.h === h && K.x0 === rect[0] && K.y0 === rect[1] && K.T === T && K.through === through) return false;
+    const cell = Math.max(0.06, Math.max(w, h) / maxCells);
+    Object.assign(K, { cell, w, h, x0: rect[0], y0: rect[1], T, through, nx: Math.ceil(w / cell) + 1, ny: Math.ceil(h / cell) + 1 });
+    K.H = new Float32Array(K.nx * K.ny); K.dirty = true; K.geomDirty = true; K.sent = false; K.d0 = 0; K.d1 = K.ny - 1;
+    return true;
+  }
+  function reset() { if (K.H) { K.H.fill(0); K.dirty = true; K.d0 = 0; K.d1 = K.ny - 1; } }
+  function carve(t, ax, ay, az, bx, by, bz) {
+    if (!K.H || (az >= 0 && bz >= 0)) return;
+    ax -= K.x0; bx -= K.x0; ay -= K.y0; by -= K.y0;
+    const r = t.dia / 2, c = K.cell, nx = K.nx, ny = K.ny, H = K.H, floor = -(K.T + 2);
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r) / c)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + r) / c));
+    const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r) / c)), j1 = Math.min(ny - 1, Math.ceil((Math.max(ay, by) + r) / c));
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy, rr = r + c * 0.5, r2 = rr * rr, rin = r - c * 0.5;
+    for (let j = j0; j <= j1; j++) {
+      const y = j * c;
+      for (let i = i0; i <= i1; i++) {
+        const x = i * c;
+        let u = L2 > 1e-12 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        const px = ax + dx * u - x, py = ay + dy * u - y, d2 = px * px + py * py;
+        if (d2 > r2) continue;
+        const d = Math.sqrt(d2);
+        let z = (L2 <= 1e-12 ? Math.min(az, bz) : az + (bz - az) * u) + stockProfile(t, Math.min(d, r));
+        if (z < floor) z = floor;
+        const k = j * nx + i;
+        if (d > rin) { const f = (d - rin) / c; z = z + (H[k] - z) * f; }
+        if (z < H[k]) { H[k] = z; K.dirty = true; if (j < K.d0) K.d0 = j; if (j > K.d1) K.d1 = j; }
+      }
+    }
+  }
+  function glOK() {
+    if (G.gl !== undefined) return !!G.gl;
+    let gl = null;
+    try { gl = canvas.getContext('webgl2', { antialias: true }) || canvas.getContext('webgl', { antialias: true }); } catch (e) {}
+    G.gl = gl;
+    if (!gl) return false;
+    G.u32 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext ? true : !!gl.getExtension('OES_element_index_uint');
+    const vs = `attribute vec3 aPos; attribute vec3 aN;
+      uniform vec3 uC; uniform vec4 uCam; uniform vec4 uView; uniform float uD;
+      varying vec3 vN; varying float vZ; varying vec2 vXY;
+      void main(){ vec3 p = vec3(aPos.xy - uC.xy, (aPos.z - uC.z) * uCam.w);
+        float cy = cos(uCam.x), sy = sin(uCam.x), ce = cos(uCam.y), se = sin(uCam.y);
+        float x1 = p.x * cy - p.y * sy, y1 = p.x * sy + p.y * cy;
+        float up = y1 * se + p.z * ce, tw = p.z * se - y1 * ce;
+        float w = max(uD * 0.2, uD - tw) / uD;
+        gl_Position = vec4((uView.x * w + x1 * uCam.z) / (uView.z * 0.5), (-uView.y * w + up * uCam.z) / (uView.w * 0.5), (-tw / (4.0 * uD)) * w, w);
+        vN = aN; vZ = aPos.z; vXY = aPos.xy; }`;
+    const fs = `precision mediump float;
+      uniform vec3 uTop; uniform vec3 uDeep; uniform float uT; uniform float uMode;
+      varying vec3 vN; varying float vZ; varying vec2 vXY;
+      void main(){
+        vec3 n = normalize(vN);
+        float l = 0.42 + 0.5 * max(dot(n, normalize(vec3(-0.35, -0.55, 0.8))), 0.0) + 0.18 * max(dot(n, normalize(vec3(0.6, 0.4, 0.5))), 0.0);
+        if (uMode > 2.5) { gl_FragColor = vec4(vec3(0.96, 0.62, 0.04) * l, 1.0); return; }
+        if (uMode > 1.5) { vec2 g = abs(fract(vXY / 10.0 - 0.5) - 0.5) * 10.0; float line = 1.0 - smoothstep(0.0, 0.25, min(g.x, g.y)); gl_FragColor = vec4(mix(vec3(0.80, 0.83, 0.88), vec3(0.62, 0.66, 0.74), line), 1.0); return; }
+        if (uMode < 0.5 && vZ < -uT + 0.002) discard;
+        float d = clamp(-vZ / uT, 0.0, 1.0);
+        vec3 base = mix(uTop, uDeep, uMode > 0.5 ? 0.35 : d * 0.55);
+        gl_FragColor = vec4(base * l, 1.0); }`;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    try {
+      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      G.p = p; G.aPos = gl.getAttribLocation(p, 'aPos'); G.aN = gl.getAttribLocation(p, 'aN');
+      for (const u of ['uC', 'uCam', 'uView', 'uD', 'uTop', 'uDeep', 'uT', 'uMode']) G[u] = gl.getUniformLocation(p, u);
+      G.pos = gl.createBuffer(); G.nrm = gl.createBuffer(); G.idx = gl.createBuffer(); G.xpos = gl.createBuffer(); G.xnrm = gl.createBuffer(); G.cpos = gl.createBuffer(); G.cnrm = gl.createBuffer();
+    } catch (e) { console.error(e); G.gl = null; return false; }
+    return true;
+  }
+  function upload(zx) {
+    const gl = G.gl, nx = K.nx, ny = K.ny, c = K.cell, H = K.H;
+    if (!K.posArr || K.posArr.length !== nx * ny * 3) { K.posArr = new Float32Array(nx * ny * 3); K.nArr = new Float32Array(nx * ny * 3); K.geomDirty = true; }
+    const full = K.geomDirty || K.zxUp !== zx || !K.sent;
+    const r0 = full ? 0 : Math.max(0, K.d0 - 3), r1 = full ? ny - 1 : Math.min(ny - 1, K.d1 + 3);
+    K.d0 = Infinity; K.d1 = -Infinity;
+    if (r1 < r0) { K.dirty = false; return; }
+    const P = K.posArr, N = K.nArr;
+    const b0 = Math.max(0, r0 - 3), b1 = Math.min(ny - 1, r1 + 3), sub = H.subarray(b0 * nx, (b1 + 1) * nx);
+    const B = blurHeights(sub, nx, b1 - b0 + 1, 2);
+    for (let j = r0; j <= r1; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i, q = k * 3, z = H[k], kb = k - b0 * nx;
+      P[q] = K.x0 + Math.min(i * c, K.w); P[q + 1] = K.y0 + Math.min(j * c, K.h); P[q + 2] = z;
+      const il = i > 0 ? 1 : 0, ir = i < nx - 1 ? 1 : 0, jd = j > 0 ? nx : 0, ju = j < ny - 1 ? nx : 0;
+      const zl = B[kb - il], zr = B[kb + ir], zd = B[kb - jd], zu = B[kb + ju];
+      const ny2 = (jd ? 1 : 0) + (ju ? 1 : 0) || 1;
+      const ax = -(zr - zl) * zx / ((il + ir || 1) * c), ay = -(zu - zd) * zx / (ny2 * c);
+      const len = Math.hypot(ax, ay, 1); N[q] = ax / len; N[q + 1] = ay / len; N[q + 2] = 1 / len;
+    }
+    if (full) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.pos); gl.bufferData(gl.ARRAY_BUFFER, P, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.nrm); gl.bufferData(gl.ARRAY_BUFFER, N, gl.DYNAMIC_DRAW);
+      K.sent = true;
+    } else {
+      const o = r0 * nx * 3, e = (r1 + 1) * nx * 3;
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.pos); gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, P.subarray(o, e));
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.nrm); gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, N.subarray(o, e));
+    }
+    if (K.geomDirty) {
+      const cells = (nx - 1) * (ny - 1), I = G.u32 ? new Uint32Array(cells * 6) : new Uint16Array(cells * 6);
+      let o = 0;
+      for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1; if ((i + j) & 1) { I[o++] = a; I[o++] = b; I[o++] = e; I[o++] = a; I[o++] = e; I[o++] = d; } else { I[o++] = a; I[o++] = b; I[o++] = d; I[o++] = b; I[o++] = e; I[o++] = d; } }
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); K.nIdx = o;
+      const T = -K.T, w = K.w, h = K.h, bz = T - K.through - 0.8, pad = 25, X = [], NN = [];
+      const quad = (pts, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { X.push(pts[k][0] + K.x0, pts[k][1] + K.y0, pts[k][2]); NN.push(...n); } };
+      quad([[-pad, -pad, bz], [w + pad, -pad, bz], [w + pad, h + pad, bz], [-pad, h + pad, bz]], [0, 0, 1]);
+      K.bedCount = 6;
+      quad([[0, 0, 0], [w, 0, 0], [w, 0, T], [0, 0, T]], [0, -1, 0]);
+      quad([[w, 0, 0], [w, h, 0], [w, h, T], [w, 0, T]], [1, 0, 0]);
+      quad([[w, h, 0], [0, h, 0], [0, h, T], [w, h, T]], [0, 1, 0]);
+      quad([[0, h, 0], [0, 0, 0], [0, 0, T], [0, h, T]], [-1, 0, 0]);
+      K.xCount = X.length / 3;
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.xpos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(X), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.xnrm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NN), gl.STATIC_DRAW);
+      K.geomDirty = false;
+    }
+    K.dirty = false; K.zxUp = zx;
+  }
+  function setClamps(list) {
+    const gl = G.gl, X = [], NN = [];
+    for (const c of list || []) {
+      const [x0, y0, x1, y1] = c, z0 = 0, z1 = 8;
+      const q = (pts, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { X.push(...pts[k]); NN.push(...n); } };
+      q([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1]);
+      q([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0]);
+      q([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], [1, 0, 0]);
+      q([[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]], [0, 1, 0]);
+      q([[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], [-1, 0, 0]);
+    }
+    G.cCount = X.length / 3;
+    if (!G.cCount) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.cpos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(X), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, G.cnrm); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NN), gl.STATIC_DRAW);
+  }
+  function draw(v) {
+    const gl = G.gl, dpr = window.devicePixelRatio || 1;
+    canvas.style.visibility = 'visible';
+    if (canvas.width !== Math.round(v.W * dpr) || canvas.height !== Math.round(v.H * dpr)) { canvas.width = Math.round(v.W * dpr); canvas.height = Math.round(v.H * dpr); G.vk = ''; }
+    let changed = false;
+    if (K.geomDirty || K.zxUp !== v.zx || K.dirty) { upload(v.zx); changed = true; }
+    const ck = JSON.stringify(v.clamps || []); if (ck !== G.ck) { G.ck = ck; setClamps(v.clamps); changed = true; }
+    const vk = [v.yaw, v.el, v.k, v.zx, v.px, v.py, v.W, v.H, ...v.center, v.D, ...v.top].join(',');
+    if (!changed && vk === G.vk) return;
+    G.vk = vk;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(G.p);
+    gl.uniform3f(G.uC, ...v.center); gl.uniform4f(G.uCam, v.yaw, v.el, v.k, v.zx); gl.uniform4f(G.uView, v.px, v.py, v.W, v.H); gl.uniform1f(G.uD, v.D);
+    gl.uniform3f(G.uTop, ...v.top); gl.uniform3f(G.uDeep, ...v.deep); gl.uniform1f(G.uT, K.T);
+    const attrib = (buf, loc) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0); };
+    attrib(G.xpos, G.aPos); attrib(G.xnrm, G.aN);
+    gl.uniform1f(G.uMode, 2); gl.drawArrays(gl.TRIANGLES, 0, K.bedCount);
+    gl.uniform1f(G.uMode, 1); gl.drawArrays(gl.TRIANGLES, K.bedCount, K.xCount - K.bedCount);
+    if (G.cCount) { attrib(G.cpos, G.aPos); attrib(G.cnrm, G.aN); gl.uniform1f(G.uMode, 3); gl.drawArrays(gl.TRIANGLES, 0, G.cCount); }
+    attrib(G.pos, G.aPos); attrib(G.nrm, G.aN);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.idx);
+    gl.uniform1f(G.uMode, 0); gl.drawElements(gl.TRIANGLES, K.nIdx, G.u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+  }
+  const hide = () => { canvas.style.visibility = 'hidden'; };
+  return { K, ensure, reset, carve, glOK, draw, hide };
+}
+const SS = makeStockSim($('#gl'));
+
+/* ---------- the simulated run: every move of the chosen files, with times ---------- */
+let SIM = null;
+const P = { t: 1, playing: false, speed: 20, file: 'all', last: 0, upTo: 0 };
+function buildSim() {
+  const list = P.file === 'all' ? S.results : S.results.filter(r => r.index === +P.file);
+  const moves = [], cum = [], tool = [], file = [];
+  let off = 0;
+  for (const r of list) {
+    for (let i = 0; i < r.out.moves.length; i++) { moves.push(r.out.moves[i]); cum.push(off + r.out.cum[i]); tool.push(r.cutter); file.push(r.index); }
+    off += r.out.cum[r.out.cum.length - 1] || 0;
+  }
+  SIM = { moves, cum, tool, file, total: off || 1e-6, key: S.results };
+  P.upTo = 0; SS.reset();
+}
+function simIndex() {
+  const cum = SIM.cum, tNow = P.t * SIM.total;
+  if (P.t >= 1) return SIM.moves.length;
+  let lo = 0, hi = cum.length; while (lo < hi) { const md = (lo + hi) >> 1; if (cum[md] <= tNow) lo = md + 1; else hi = md; }
+  return lo;
+}
+function stockAdvance(n) {
+  const ms = MS();
+  if (SS.ensure(clampPlan().rect, S.thickness, ms.through)) P.upTo = 0;
+  if (n < P.upTo) { SS.reset(); P.upTo = 0; }
+  const mv = SIM.moves;
+  for (let i = P.upTo; i < n; i++) {
+    const a = i > 0 && SIM.file[i - 1] === SIM.file[i] ? mv[i - 1] : { x: 0, y: 0, z: ms.safeZ }, b = mv[i];
+    if (!b.rapid) SS.carve(SIM.tool[i], a.x, a.y, a.z, b.x, b.y, b.z);
+  }
+  P.upTo = n;
+}
+
+/* ---------- drawing ---------- */
+const showSim = () => S.step >= 5 && S.results.length && !S.stale && SIM;
+let rafDraw = 0;
+const draw = () => { if (!rafDraw) rafDraw = requestAnimationFrame(() => { rafDraw = 0; drawNow(); }); };
+function drawNow() {
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  autoFit();
+  ctx.clearRect(0, 0, W, H);
+  $('#empty').innerHTML = S.shapes.length ? '' : S.step >= 1 ? '<div><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">' + ICON.upload.replace(/<\/?svg[^>]*>/g, '') + '</svg><p>Your drawing will appear here</p></div>' : '';
+  if (!S.shapes.length) { SS.hide(); return; }
+  if (showSim() && V.mode === '3d') return draw3();
+  SS.hide();
+  draw2();
+}
+function pathOf(pts, closed, ox = 0, oy = 0) { const p = new Path2D(); pts.forEach((q, i) => { const [a, b] = tx(q[0] + ox, q[1] + oy); i ? p.lineTo(a, b) : p.moveTo(a, b); }); if (closed) p.closePath(); return p; }
+function grid(b) {
+  const W = cv.clientWidth, H = cv.clientHeight, step = V.s > 3 ? 10 : V.s > 0.8 ? 50 : 100;
+  ctx.lineWidth = 1;
+  for (const [st, col] of [[step / (V.s > 3 ? 10 : 5), '#f1f3f7'], [step, '#e3e7ee']]) {
+    if (st * V.s < 6) continue;
+    ctx.strokeStyle = col; ctx.beginPath();
+    const x0 = Math.floor((-V.x) / V.s / st) * st, x1 = (W - V.x) / V.s, y0 = Math.floor(((V.y - H) / V.s) / st) * st, y1 = V.y / V.s;
+    for (let x = x0; x <= x1; x += st) { const [a] = tx(x, 0); ctx.moveTo(Math.round(a) + .5, 0); ctx.lineTo(Math.round(a) + .5, H); }
+    for (let y = y0; y <= y1; y += st) { const [, c] = tx(0, y); ctx.moveTo(0, Math.round(c) + .5); ctx.lineTo(W, Math.round(c) + .5); }
+    ctx.stroke();
+  }
+}
+function dimLine(x0, y0, x1, y1, text, side) {
+  ctx.save(); ctx.strokeStyle = '#8a93a3'; ctx.fillStyle = '#5d6778'; ctx.lineWidth = 1; ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
+  const [a, b] = tx(x0, y0), [c, d] = tx(x1, y1);
+  ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d);
+  const hz = Math.abs(b - d) < 1;
+  if (hz) { ctx.moveTo(a, b - 5); ctx.lineTo(a, b + 5); ctx.moveTo(c, d - 5); ctx.lineTo(c, d + 5); } else { ctx.moveTo(a - 5, b); ctx.lineTo(a + 5, b); ctx.moveTo(c - 5, d); ctx.lineTo(c + 5, d); }
+  ctx.stroke();
+  const tw = ctx.measureText(text).width + 10;
+  if (hz) { ctx.fillStyle = '#fbfbfd'; ctx.fillRect((a + c) / 2 - tw / 2, b - 9, tw, 18); ctx.fillStyle = '#5d6778'; ctx.textAlign = 'center'; ctx.fillText(text, (a + c) / 2, b + 4); }
+  else { ctx.translate(a, (b + d) / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#fbfbfd'; ctx.fillRect(-tw / 2, -9, tw, 18); ctx.fillStyle = '#5d6778'; ctx.textAlign = 'center'; ctx.fillText(text, 0, 4); }
+  ctx.restore();
+}
+function originMark() {
+  const [a, b] = tx(0, 0);
+  ctx.save(); ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#e4572e'; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a + 34, b); ctx.stroke();
+  ctx.strokeStyle = '#17914a'; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a, b - 34); ctx.stroke();
+  ctx.font = '700 12px "Segoe UI", system-ui, sans-serif'; ctx.fillStyle = '#e4572e'; ctx.fillText('X', a + 37, b + 4); ctx.fillStyle = '#17914a'; ctx.fillText('Y', a - 4, b - 38);
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#18202e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a, b, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#18202e'; ctx.beginPath(); ctx.arc(a, b, 2.2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#18202e'; ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif'; ctx.fillText('ZERO', a + 8, b + 17);
+  ctx.restore();
+}
+function draw2() {
+  const [ox, oy] = partOff(), [W, Hh] = S.size, st = S.step;
+  const showStock = st >= 2 && S.material;
+  grid();
+  if (showStock) {
+    const cp = clampPlan(), r = cp.rect;
+    const [a, b] = tx(r[0], r[3]), [c, d] = tx(r[2], r[1]);
+    ctx.fillStyle = matColor(0.05); ctx.strokeStyle = matColor(0.75); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.rect(a, b, c - a, d - b); ctx.fill(); ctx.stroke();
+    for (const p of cp.pads) { const [e, f] = tx(p[0], p[3]), [g, h] = tx(p[2], p[1]); ctx.fillStyle = cp.jaws ? 'rgba(90,99,114,.8)' : 'rgba(245,158,11,.85)'; ctx.strokeStyle = cp.jaws ? '#3a434f' : '#b45309'; ctx.beginPath(); ctx.rect(e, f, g - e, h - f); ctx.fill(); ctx.stroke(); }
+    if (st === 2) { const jd = cp.jaws ? 8 : 0; dimLine(r[0], r[1] - jd - 14 / V.s * 1.6, r[2], r[1] - jd - 14 / V.s * 1.6, `${fmt(r[2] - r[0], 0)} mm`); dimLine(r[0] - 6 * !!cp.jaws - 22 / V.s, r[1], r[0] - 6 * !!cp.jaws - 22 / V.s, r[3], `${fmt(r[3] - r[1], 0)} mm`); }
+  }
+  // finished results: toolpath view during preview
+  if (showSim()) return drawPaths2();
+  const sel = st === 3 && S.sel !== null ? new Set((groupOf(S.sel) || { ids: [] }).ids) : new Set();
+  const hov = st === 3 && V.hover !== null ? new Set((groupOf(V.hover) || { ids: [] }).ids) : new Set();
+  // planned toolpaths (Cutters step)
+  if (st === 4 && S.results.length) {
+    ctx.lineWidth = 1; ctx.globalAlpha = .55;
+    for (const r of S.results) { ctx.strokeStyle = FILECOL[r.index % FILECOL.length]; for (const g of r.plan.groups) for (const L of g.loops) ctx.stroke(pathOf(L.pts, L.closed, ox, oy)); }
+    ctx.globalAlpha = 1;
+  }
+  for (const s of S.shapes) {
+    const o = S.ops[s.id] || { type: defaultCut(s) }, p = pathOf(s.pts, s.closed, ox, oy);
+    const col = st >= 3 ? CUTCOL[o.type] : '#18202e';
+    if (st >= 3 && s.closed && o.type === 'pocket') { ctx.fillStyle = col + '33'; ctx.fill(p, 'evenodd'); }
+    if (st >= 3 && s.closed && o.type === 'vcarve') { ctx.fillStyle = col + '26'; ctx.fill(p); }
+    if (sel.has(s.id) || hov.has(s.id)) { ctx.strokeStyle = sel.has(s.id) ? 'rgba(36,87,214,.28)' : 'rgba(36,87,214,.16)'; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.stroke(p); }
+    ctx.strokeStyle = col; ctx.lineWidth = sel.has(s.id) ? 2.6 : 1.7; ctx.setLineDash(o.type === 'none' && st >= 3 ? [4, 4] : []);
+    ctx.stroke(p); ctx.setLineDash([]);
+  }
+  if (st === 1) { dimLine(ox, oy - 18 / V.s, ox + W, oy - 18 / V.s, `${fmt(W, 1)} mm`); dimLine(ox - 22 / V.s, oy, ox - 22 / V.s, oy + Hh, `${fmt(Hh, 1)} mm`); }
+  originMark();
+}
+const FILECOL = ['#2457d6', '#db2777', '#0e9488', '#d97706', '#7c3aed', '#16a34a'];
+// preview in plan view: cut so far drawn at the cutter's width, darker where deeper
+function drawPaths2() {
+  const mv = SIM.moves, n = simIndex(), NB = 6, done = Array.from({ length: NB }, () => new Path2D()), ahead = new Path2D(), safe = MS().safeZ, T = cutDepth() || 1;
+  const widths = new Map();
+  let px = 0, py = 0, pz = safe;
+  for (let i = 0; i < mv.length; i++) {
+    const q = mv[i];
+    if (i > 0 && SIM.file[i - 1] !== SIM.file[i]) { px = 0; py = 0; pz = safe; }
+    if (!q.rapid && (q.z < 0 || pz < 0)) {
+      const [a1, b1] = tx(px, py), [a2, b2] = tx(q.x, q.y);
+      if (i < n) {
+        const c = SIM.tool[i], z = Math.min(q.z, pz), wdt = c.type === 'vbit' ? Math.min(c.dia, (c.tipD || 0) + 2 * -z * Math.tan(c.angle * Math.PI / 360)) : c.dia;
+        const bi = Math.max(0, Math.min(NB - 1, Math.floor(-z / T * NB)));
+        const key = bi + ':' + wdt.toFixed(2); if (!widths.has(key)) widths.set(key, { bi, w: wdt, p: new Path2D() });
+        const e = widths.get(key).p; e.moveTo(a1, b1); e.lineTo(a2, b2);
+      } else { ahead.moveTo(a1, b1); ahead.lineTo(a2, b2); }
+    }
+    px = q.x; py = q.y; pz = q.z;
+  }
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const e of [...widths.values()].sort((a, b) => a.bi - b.bi)) { ctx.strokeStyle = matColor(0.35 + 0.65 * (e.bi + 1) / NB); ctx.lineWidth = Math.max(1, e.w * V.s); ctx.stroke(e.p); }
+  ctx.lineCap = 'butt'; ctx.strokeStyle = '#2457d6'; ctx.globalAlpha = .35; ctx.lineWidth = 1; ctx.stroke(ahead); ctx.globalAlpha = 1;
+  originMark();
+  const k = Math.max(0, n - 1), q = mv[k];
+  if (q && P.t < 1) {
+    const c = SIM.tool[k], [a, b] = tx(q.x, q.y);
+    ctx.fillStyle = q.z < 0 ? 'rgba(228,87,46,.35)' : 'rgba(141,149,165,.35)'; ctx.strokeStyle = '#e4572e'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(a, b, Math.max(4, c.dia / 2 * V.s), 0, 7); ctx.fill(); ctx.stroke();
+  }
+  playLabel(q, k);
+}
+function proj3() {
+  const W = cv.clientWidth, H = cv.clientHeight, b = viewRect();
+  const tx0 = (b[0] + b[2]) / 2, ty0 = (b[1] + b[3]) / 2, tz0 = -S.thickness / 2;
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), ce = Math.cos(cam.el), se = Math.sin(cam.el);
+  const D = Math.max(b[2] - b[0], b[3] - b[1]) * 3;
+  return (x, y, z) => {
+    const X = x - tx0, Y = y - ty0, Z = (z - tz0) * cam.zx;
+    const x1 = X * cy - Y * sy, y1 = X * sy + Y * cy;
+    const up = y1 * se + Z * ce, tw = Z * se - y1 * ce;
+    const p = D / Math.max(D * 0.2, D - tw);
+    return [W / 2 + cam.px + x1 * cam.k * p, H / 2 + cam.py - up * cam.k * p];
+  };
+}
+function draw3() {
+  const W = cv.clientWidth, H = cv.clientHeight, n = simIndex(), b = viewRect(), mv = SIM.moves, safe = MS().safeZ;
+  const Pj = proj3();
+  if (SS.glOK()) {
+    stockAdvance(n);
+    const m = MATERIALS.find(x => x.id === S.material) || MATERIALS[0];
+    SS.draw({ yaw: cam.yaw, el: cam.el, k: cam.k, zx: cam.zx, px: cam.px, py: cam.py, W, H, center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, -S.thickness / 2], D: Math.max(b[2] - b[0], b[3] - b[1]) * 3,
+      top: hexRGB(m.col[0]).map(v => v / 255), deep: hexRGB(m.col[1]).map(v => v / 255), clamps: clampPlan().jaws ? [] : clampPlan().pads });
+  } else {
+    // no WebGL: outline of the block and the toolpath as lines
+    SS.hide();
+    const T = -S.thickness, C = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+    const poly = (pts, fill, a) => { ctx.beginPath(); pts.forEach((q, i) => { const [x, y] = Pj(...q); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.globalAlpha = a; ctx.fillStyle = fill; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = '#8a93a3'; ctx.stroke(); };
+    poly(C.map(c => [c[0], c[1], T]), matColor(.3), .4);
+    for (let i = 0; i < 4; i++) { const a = C[i], c = C[(i + 1) % 4]; poly([[a[0], a[1], 0], [c[0], c[1], 0], [c[0], c[1], T], [a[0], a[1], T]], matColor(.3), .2); }
+    const done = new Path2D(); let px = 0, py = 0, pz = safe;
+    for (let i = 0; i < n; i++) { const q = mv[i]; if (i > 0 && SIM.file[i - 1] !== SIM.file[i]) { px = 0; py = 0; pz = safe; } if (!q.rapid) { const [a1, b1] = Pj(px, py, pz), [a2, b2] = Pj(q.x, q.y, q.z); done.moveTo(a1, b1); done.lineTo(a2, b2); } px = q.x; py = q.y; pz = q.z; }
+    ctx.strokeStyle = matColor(1); ctx.lineWidth = 1.4; ctx.stroke(done);
+  }
+  // remaining path, axes and the cutter on top
+  const ahead = new Path2D(); let px = 0, py = 0, pz = safe;
+  for (let i = 0; i < mv.length; i++) { const q = mv[i]; if (i > 0 && SIM.file[i - 1] !== SIM.file[i]) { px = 0; py = 0; pz = safe; } if (i >= n && !q.rapid) { const [a1, b1] = Pj(px, py, pz), [a2, b2] = Pj(q.x, q.y, q.z); ahead.moveTo(a1, b1); ahead.lineTo(a2, b2); } px = q.x; py = q.y; pz = q.z; }
+  ctx.strokeStyle = '#2457d6'; ctx.globalAlpha = .3; ctx.lineWidth = 1; ctx.stroke(ahead); ctx.globalAlpha = 1;
+  const [ox, oy] = Pj(0, 0, 0);
+  for (const [v, col, l] of [[[25, 0, 0], '#e4572e', 'X'], [[0, 25, 0], '#17914a', 'Y'], [[0, 0, 25 / cam.zx], '#1240e0', 'Z']]) {
+    const [a, c2] = Pj(...v); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(a, c2); ctx.stroke(); ctx.fillStyle = col; ctx.font = '700 12px "Segoe UI", system-ui, sans-serif'; ctx.fillText(l, a + 4, c2 + 4);
+  }
+  const k = Math.max(0, n - 1), q = mv[k];
+  if (q && P.t < 1) {
+    const c = SIM.tool[k], [a1, b1] = Pj(q.x, q.y, q.z), [a2, b2] = Pj(q.x, q.y, q.z + 30 / cam.zx);
+    ctx.strokeStyle = '#9aa3b5'; ctx.lineWidth = Math.max(3, c.dia * cam.k * 0.9); ctx.globalAlpha = .9; ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#e4572e'; ctx.beginPath(); ctx.arc(a1, b1, 4, 0, 7); ctx.fill();
+  }
+  playLabel(q, k);
+}
+const clock = min => { const s = Math.max(0, Math.round(min * 60)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
+function playLabel(q, k) {
+  const el = $('#ptime'); if (!el) return;
+  const fileTxt = S.results.length > 1 && SIM.file[k] !== undefined ? `File ${SIM.file[k] + 1} · ` : '';
+  el.textContent = P.t >= 1 ? `Finished · machine time about ${fmtT(SIM.total)}` : `${fileTxt}${clock(P.t * SIM.total)} of ${clock(SIM.total)}${q ? ` · depth ${fmt(Math.max(0, -q.z), 2)} mm` : ''}`;
+  $('#scrub').value = Math.round(P.t * 1000);
+}
+
+/* ---------- playback ---------- */
+const SPEEDS = [1, 2, 5, 10, 20, 50, 100, 200];
+function setupPlayback() {
+  if (!SIM || SIM.key !== S.results) buildSim();
+  const sel = $('#pspeed');
+  sel.innerHTML = SPEEDS.map(s => `<option value="${s}">${s === 1 ? 'Real speed' : s + '× faster'}</option>`).join('');
+  // pick a speed that shows the whole job in about a minute
+  P.speed = SPEEDS.find(s => SIM.total * 60 / s <= 60) || 200; sel.value = P.speed;
+  setPlay(false);
+}
+function setPlay(on) { P.playing = on; $('#pbtn').innerHTML = on ? ICON.pause : ICON.play; if (on) { if (P.t >= 1) P.t = 0; P.last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  if (!P.playing || S.step !== 5) return;
+  const dt = Math.min(0.1, (now - P.last) / 1000); P.last = now;
+  P.t = Math.min(1, P.t + dt * P.speed / 60 / SIM.total);
+  if (P.t >= 1) setPlay(false);
+  drawNow();
+  if (P.playing) requestAnimationFrame(tick);
+}
+$('#pbtn').onclick = () => setPlay(!P.playing);
+$('#scrub').oninput = e => { P.t = e.target.value / 1000; if (P.playing) setPlay(false); draw(); };
+$('#pspeed').onchange = e => { P.speed = +e.target.value; };
+
+/* ---------- mouse: select shapes, pan, zoom, orbit ---------- */
+function worldAt(ev) { const rc = cv.getBoundingClientRect(), [ox, oy] = partOff(); return [(ev.clientX - rc.left - V.x) / V.s - ox, -(ev.clientY - rc.top - V.y) / V.s - oy]; }
+function hitShape(p) {
+  let best = null, bd = 8 / V.s;
+  for (const s of S.shapes) for (let i = 0; i < s.pts.length - (s.closed ? 0 : 1); i++) {
+    const a = s.pts[i], b = s.pts[(i + 1) % s.pts.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
+    const d = Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (best) return best;
+  let inner = null;
+  for (const s of S.shapes) if (s.closed && CNC.inside(p, s.pts) && (!inner || s.area < inner.area)) inner = s;
+  return inner;
+}
+let drag = null;
+const is3 = () => showSim() && V.mode === '3d';
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: false, btn: e.button, shift: e.shiftKey }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!drag) {
+    if (S.step === 3 && S.shapes.length) { const h = hitShape(worldAt(e)); const id = h ? h.id : null; if (id !== V.hover) { V.hover = id; cv.style.cursor = h ? 'pointer' : 'default'; draw(); } }
+    return;
+  }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  drag.moved = true; drag.x = e.clientX; drag.y = e.clientY;
+  if (is3() && drag.btn === 0 && !drag.shift) { cam.yaw += dx * 0.008; cam.el = Math.max(0.05, Math.min(1.55, cam.el + dy * 0.006)); }
+  else if (is3()) { cam.px += dx; cam.py += dy; }
+  else { V.x += dx; V.y += dy; }
+  draw();
+});
+cv.addEventListener('pointerup', e => {
+  if (drag && !drag.moved && S.step === 3) { const h = hitShape(worldAt(e)); if (h) selectShape(h.id); }
+  drag = null;
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const f = Math.exp(-e.deltaY * 0.0015), rc = cv.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top;
+  if (is3()) { const W = cv.clientWidth, H = cv.clientHeight; cam.k *= f; cam.px = (cam.px - (mx - W / 2)) * f + (mx - W / 2); cam.py = (cam.py - (my - H / 2)) * f + (my - H / 2); }
+  else { V.x = mx - (mx - V.x) * f; V.y = my - (my - V.y) * f; V.s *= f; }
+  draw();
+}, { passive: false });
+cv.addEventListener('dblclick', () => { fitView(); fit3(); draw(); });
+
+/* ---- ui.js ---- */
+/* ================= the guided steps ================= */
+const panel = $('#panel');
+const STEP_HINT = [
+  'Choose the machine you will use.',
+  'Open your DXF drawing and check its size.',
+  'Choose your material and measure it.',
+  'Check how each shape will be cut.',
+  'These are the cutters you need, in order.',
+  'Watch the job being cut. Check it does what you expect.',
+  'Save the files and print your job sheet.'
+];
+function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
+const probList = (ps, keys) => ps.filter(p => !keys || keys.includes(p[1]) || keys.some(k => k.endsWith('*') && p[1].startsWith(k.slice(0, -1)))).map(p => msg(p[0], esc(p[2]))).join('');
+
+function go(step) {
+  step = Math.max(0, Math.min(STEPS.length - 1, step));
+  if (step > S.step) for (let k = S.step; k < step; k++) if (blocking(k).length) { step = k; break; }
+  if (step >= 4) compute();
+  if (step >= 5 && (!S.results.length || S.err)) step = Math.min(step, 4);
+  S.step = step; S.maxStep = Math.max(S.maxStep, step);
+  if (step === 5) { P.t = 0; P.file = 'all'; setupPlayback(); }
+  if (step !== 5) setPlay(false);
+  V.key = ''; cam.key = '';
+  render();
+  panel.scrollTop = 0;
+}
+function render() {
+  $('#main').classList.toggle('wide', S.step === 0);
+  $('#mpill').textContent = S.mid ? MD().name : '';
+  // step bar
+  let h = '';
+  STEPS.forEach((n, i) => {
+    if (i) h += '<span class="bar"></span>';
+    const can = i <= S.maxStep && S.mid;
+    h += `<button data-step="${i}" class="${i === S.step ? 'on' : i < S.maxStep || (i <= S.maxStep && i !== S.step) ? 'done' : ''}" ${can ? '' : 'disabled'}><i>${i < S.step ? '✓' : i + 1}</i>${n}</button>`;
+  });
+  $('#steps').innerHTML = h;
+  panel.innerHTML = [stepMachine, stepDrawing, stepMaterial, stepCuts, stepCutters, stepPreview, stepSave][S.step]();
+  renderView();
+  renderFoot();
+}
+function renderFoot() {
+  const b = blocking(S.step);
+  $('#back').style.visibility = S.step ? 'visible' : 'hidden';
+  const nx = $('#next');
+  nx.style.display = S.step === 0 || S.step === 6 ? 'none' : '';
+  nx.disabled = !!b.length || (S.step === 4 && (!S.results.length || !!S.err));
+  nx.textContent = S.step === 5 ? 'Looks right: save ›' : `Next: ${STEPS[S.step + 1]} ›`;
+  const hint = $('#hint');
+  hint.className = b.length ? 'bad' : '';
+  hint.textContent = b.length ? b[0][2] : S.step === 1 && !S.shapes.length ? 'Open your DXF file to carry on.' : STEP_HINT[S.step];
+}
+// after a change that doesn't need the whole panel rebuilt (typing a number)
+function refresh(parts) {
+  for (const id of parts || []) { const el = document.getElementById(id); if (el) el.innerHTML = PARTS[id](); }
+  renderView(); renderFoot();
+}
+const PARTS = {
+  'p-need': () => needCard(),
+  'p-probs': () => probList(problems(S.step).filter(p => p[1] !== 'nodoc' && (p[1] !== 'drawing' || S.step === 1))),
+  'p-files': () => filesHTML()
+};
+function renderView() {
+  const st = S.step;
+  let top = '';
+  if (st === 3) top = `<div class="legend">${CUT_ORDER.filter(k => S.shapes.some(s => S.ops[s.id] && S.ops[s.id].type === k)).map(k => `<span><b style="background:${CUTCOL[k]}"></b>${CUTS[k].name}</span>`).join('')}</div>`;
+  if (st === 2 && S.material && clampPlan().pads.length) top = `<div class="legend"><span><b class="pad" ${clampPlan().jaws ? 'style="background:#5a6372"' : ''}></b>${clampPlan().jaws ? 'Vice jaws' : 'Clamp here'}</span><span><b style="background:#18202e"></b>Your part</span></div>`;
+  if (st === 4 && S.results.length) top = `<div class="legend">${S.results.map(r => `<span><b style="background:${FILECOL[r.index % FILECOL.length]}"></b>File ${r.index + 1}: ${cutterName(r.cutter)}</span>`).join('')}</div>`;
+  if (st === 5 && S.results.length) {
+    top = `<div class="seg" id="vmode"><button data-v="3d" class="${V.mode === '3d' ? 'on' : ''}">3D</button><button data-v="2d" class="${V.mode === '2d' ? 'on' : ''}">From above</button></div>`;
+    if (S.results.length > 1) top += `<div class="seg" id="vfile"><button data-f="all" class="${P.file === 'all' ? 'on' : ''}">All files</button>${S.results.map(r => `<button data-f="${r.index}" class="${P.file === String(r.index) ? 'on' : ''}">File ${r.index + 1}</button>`).join('')}</div>`;
+  }
+  $('#vtop').innerHTML = top;
+  $('#play').classList.toggle('show', st === 5 && S.results.length > 0);
+  $('#vhint').textContent = !S.shapes.length ? '' : st === 5 && V.mode === '3d' ? 'Drag to turn · Shift-drag to move · Scroll to zoom · Double-click to reset' : st === 3 ? 'Click a shape to choose its cut · Scroll to zoom · Double-click to reset' : 'Drag to move · Scroll to zoom · Double-click to reset';
+  draw();
+}
+
+/* ---------- step 1: machine ---------- */
+function stepMachine() {
+  const card = id => { const M = MACHINES[id], ms = SET.machines[id];
+    return `<button class="choice mcard ${S.mid === id ? 'on' : ''}" data-act="machine" data-id="${id}"><div class="pic">${machinePic[id]}</div><div class="body"><div class="t">${M.name}</div><div class="s">${M.blurb}</div>
+      <ul><li>Cuts: ${MATERIALS.filter(m => ms.materials[m.id] && ms.materials[m.id].on).map(m => m.name.toLowerCase()).join(', ')}</li><li>Largest part: about ${ms.bedX - 2 * ms.margin} × ${ms.bedY - 2 * ms.margin} mm</li><li>${M.run}</li></ul></div></button>`; };
+  return `<h2>Welcome to CoreCAM</h2><p class="lead">CoreCAM turns your drawing into the files a CNC machine needs to cut it out. It takes you through it one step at a time, so you don't need to have done this before. <b>First, which machine are you using?</b></p>
+    <div class="choices two">${card('genmitsu')}${card('dnc18')}</div>
+    <div class="how">${STEPS.map((n, i) => `<div><b>${i + 1}. ${n}</b>${['Pick the machine', 'Open your DXF', 'What it\'s made of', 'How each line is cut', 'Which cutters to use', 'Watch it being cut', 'Files and job sheet'][i]}</div>`).join('')}</div>
+    ${msg('info', 'Not sure which machine? Wood, plastic and thin aluminium usually go on the <b>Genmitsu</b>. Metal parts (aluminium, brass, steel) go on the <b>Warco DNC18</b>. Ask a technician if you are unsure.')}`;
+}
+// a DXF opened from outside the page (Mac: Dock icon, Open With, File > Open)
+let pendingDXF = null;
+window.__ccOpen = (text, name) => {
+  if (!S.mid) { pendingDXF = [text, name]; toast('Choose your machine, then your drawing will open.', 3500); return; }
+  loadText(text, name); S.step = 1; render();
+};
+function chooseMachine(id) {
+  if (pendingDXF) { const [t, n] = pendingDXF; pendingDXF = null; S.mid = id; SET.last = id; saveSettings(); S.hold = isMill() ? 'vice' : 'clamps'; loadText(t, n); go(1); return; }
+  if (S.mid !== id) {
+    S.mid = id; SET.last = id; saveSettings();
+    if (S.material && !(MS().materials[S.material] || {}).on) S.material = null;
+    S.hold = isMill() ? 'vice' : 'clamps';
+    for (const k in S.ops) S.ops[k].cutter = null;
+    if (S.doc) rebuildShapes();
+    invalidate();
+  }
+  go(1);
+}
+
+/* ---------- step 2: drawing ---------- */
+function stepDrawing() {
+  let h = `<h2>Open your drawing</h2><p class="lead">Use a <b>DXF</b> file of the outline you want to cut, drawn to full size. Export it from your CAD program (Fusion, Onshape, SolidWorks, Inkscape, 2D Design and others can all save DXF).</p>`;
+  if (!S.doc) {
+    h += `<div class="drop" id="drop">${ICON.upload}<p><b>Drag your DXF file here</b></p><button class="btn pri" data-act="open">Choose DXF file…</button><p class="small mute" style="margin-top:12px">No drawing yet? Try a sample: <button class="linkb" data-act="sample" data-id="keyring">key ring</button> or <button class="linkb" data-act="sample" data-id="bracket">bracket</button></p></div>`;
+    if (S.loadError) h += msg('error', `<b>That file could not be opened.</b> ${esc(S.loadError)} Check it is a DXF file (not DWG, SVG or PDF), then try saving it again from your CAD program.`);
+    h += `<div class="card" style="margin-top:16px"><h3>Getting a good DXF</h3><ul class="small mute" style="padding-left:18px;margin:0;line-height:1.6"><li>Draw in <b>millimetres</b>, full size.</li><li>Only include the lines you want cut: no borders, title blocks or dimensions.</li><li>Outlines should be closed shapes (no gaps).</li><li>Text must be turned into outlines/curves first.</li></ul></div>`;
+    return h;
+  }
+  const notes = (S.notes || []).map(n => msg(n.level === 'warn' ? 'warn' : 'info', esc(n.text))).join('');
+  const sk = Object.entries(S.skipped || {}).filter(([k]) => k !== 'POINT');
+  const skTxt = sk.length ? msg('warn', `Some things in the file can't be cut and were left out: ${sk.map(([k, n]) => `${n} × ${esc(k.toLowerCase())}`).join(', ')}.${sk.some(([k]) => /TEXT/.test(k)) ? ' <b>Text must be converted to outlines in your CAD program</b> before it can be cut.' : ''}`) : '';
+  h += `<div class="card"><div class="field"><div style="flex:1"><div class="mute small">Drawing</div><div style="font-weight:650;font-size:16px;word-break:break-all">${esc(S.fileName)}.dxf</div></div><button class="btn" data-act="open">Change…</button></div></div>`;
+  if (!S.shapes.length) return h + skTxt + `<div id="p-probs">${PARTS['p-probs']()}</div>`;
+  h += `<div class="q"><span class="n">1</span>Is this the right size?</div>
+    <div class="card"><dl class="facts"><dt>Width (X)</dt><dd>${fmt(S.size[0], 1)} mm</dd><dt>Height (Y)</dt><dd>${fmt(S.size[1], 1)} mm</dd><dt>Shapes</dt><dd>${S.shapes.length}</dd></dl>
+    <p class="small mute" style="margin-top:12px">${S.unitFromFile ? `The file says it was drawn in <b>${{ mm: 'millimetres', cm: 'centimetres', in: 'inches' }[S.unit]}</b>.` : `The file doesn't say which units it uses. CoreCAM has assumed <b>${{ mm: 'millimetres', cm: 'centimetres', in: 'inches' }[S.unit]}</b>.`} If the size is wrong, choose the units it was drawn in:</p>
+    <div class="seg" style="margin-top:4px">${['mm', 'cm', 'in'].map(u => `<button data-act="unit" data-id="${u}" class="${S.unit === u ? 'on' : ''}">${{ mm: 'Millimetres', cm: 'Centimetres', in: 'Inches' }[u]}</button>`).join('')}</div></div>
+    <div class="q"><span class="n">2</span>Where will you set zero on the material?</div>
+    <p class="small mute" style="margin-top:-2px">This is the point you will line the cutter up with on the machine. Corner is easiest.</p>
+    <div class="choices two">
+      <button class="choice col ${S.origin === 'bl' ? 'on' : ''}" data-act="origin" data-id="bl">${originPic('bl')}<div class="t">Front-left corner</div><div class="s">of the part (recommended)</div></button>
+      <button class="choice col ${S.origin === 'center' ? 'on' : ''}" data-act="origin" data-id="center">${originPic('center')}<div class="t">Centre</div><div class="s">of the part</div></button></div>
+    ${notes}${skTxt}<div id="p-probs">${PARTS['p-probs']()}</div>`;
+  return h;
+}
+function openFile() { const i = document.createElement('input'); i.type = 'file'; i.accept = '.dxf,.DXF'; i.onchange = () => i.files[0] && readFile(i.files[0]); i.click(); }
+function readFile(f) {
+  if (!/\.dxf$/i.test(f.name)) { S.doc = null; S.loadError = `"${f.name}" is not a .dxf file.`; render(); return; }
+  if (f.size > 40e6) { S.doc = null; S.loadError = 'The file is too big (over 40 MB).'; render(); return; }
+  const r = new FileReader(); r.onload = () => { loadText(String(r.result), f.name); render(); }; r.onerror = () => { S.loadError = 'The file could not be read.'; render(); }; r.readAsText(f);
+}
+
+/* ---------- step 3: material ---------- */
+function needCard() {
+  if (!S.material || !(S.thickness > 0)) return '';
+  const [w, h] = stockSize();
+  return `<div class="card" style="border-color:#bcd0f5;background:#f6f9ff"><h3>You need a piece of ${esc(mat().name.toLowerCase())}</h3><p style="font-size:20px;font-weight:700;margin:4px 0">at least ${fmt(w, 0)} × ${fmt(h, 0)} mm</p><p class="small mute" style="margin:0">${fmt(S.thickness, 2)} mm thick. It is held ${holdText()}.${S.hold === 'clamps' ? ' The extra width at the clamped ends keeps the cutter well away from the clamps.' : S.hold === 'vice' ? ' The extra width at the front and back keeps the cutter clear of the vice jaws and parallels.' : ''}</p></div>`;
+}
+function stepMaterial() {
+  const mats = matsAvail(), m = S.material ? MATERIALS.find(x => x.id === S.material) : null;
+  const holds = isMill() ? [['vice', 'Machine vice', 'Best for small parts. Use parallels underneath.'], ['clamps', 'Clamps', 'For larger plates, clamped to the table.']] : [['clamps', 'Clamps', 'Clamps hold the ends of the sheet.'], ['tape', 'Tape or screws', 'Double-sided tape, or screws in the waste.']];
+  const common = { wood: [3, 6, 9, 12, 18], acrylic: [3, 5, 6, 10], hdpe: [3, 6, 10, 12], alu: [2, 3, 5, 6, 10], brass: [3, 5, 6, 10], steel: [3, 5, 6, 10] }[S.material] || [];
+  return `<h2>Material</h2><p class="lead">What are you cutting it from? CoreCAM picks the right speeds for the material you choose.</p>
+    <div class="q"><span class="n">1</span>Choose the material</div>
+    <div class="choices two">${mats.map(x => `<button class="choice ${S.material === x.id ? 'on' : ''}" data-act="mat" data-id="${x.id}"><span class="swatch" style="background:linear-gradient(135deg,${x.col[0]},${x.col[1]})"></span><span><div class="t">${x.name}</div><div class="s">${x.sub}</div></span></button>`).join('')}</div>
+    ${m ? msg('info', esc(m.note)) : ''}
+    <div class="q"><span class="n">2</span>Measure how thick it is</div>
+    <div class="card"><div class="field"><label class="num"><input id="thick" type="number" min="0.2" max="200" step="0.05" inputmode="decimal" value="${S.thickness || ''}" placeholder="e.g. 6"><span>mm</span></label>
+      <span class="small mute">Use callipers. Sheets are rarely exactly the size printed on them.</span></div>
+      ${common.length ? `<div class="small mute" style="margin-top:10px">Common sizes: ${common.map(t => `<button class="linkb" data-act="thick" data-id="${t}">${t}</button>`).join(' · ')}</div>` : ''}</div>
+    <div class="q"><span class="n">3</span>How will it be held down?</div>
+    <div class="choices two">${holds.map(([k, t, s]) => `<button class="choice col ${S.hold === k ? 'on' : ''}" data-act="hold" data-id="${k}">${holdPic(k)}<div class="t">${t}</div><div class="s">${s}</div></button>`).join('')}</div>
+    <div id="p-need" style="margin-top:16px">${needCard()}</div><div id="p-probs">${PARTS['p-probs']()}</div>`;
+}
+
+/* ---------- step 4: cuts ---------- */
+function stepCuts() {
+  ensureOps();
+  const groups = cutGroups();
+  let h = `<h2>Cuts</h2><p class="lead">CoreCAM has guessed how to cut each shape: <b>outlines are cut out</b>, <b>shapes inside are cut as holes</b>, and single lines are engraved. Check each one and change any that are wrong. Click a shape in the picture to find it here.</p>`;
+  for (const g of groups) {
+    const o = S.ops[g.ids[0]], sel = S.sel !== null && g.ids.includes(S.sel), c = CUTS[o.type];
+    h += `<div class="grp ${sel ? 'sel' : ''}" id="grp${g.i}"><div class="hd" data-act="selg" data-id="${g.i}"><span class="dot" style="background:${CUTCOL[o.type]}"></span><span class="nm">${esc(groupLabel(g))}</span><span class="tag">${c.name}</span></div>
+      <div class="cutpick">${cutsFor(g.s).map(k => `<button data-act="cut" data-id="${g.i}" data-cut="${k}" class="${o.type === k ? 'on' : ''}" style="${o.type === k ? `background:${CUTCOL[k]};border-color:${CUTCOL[k]}` : ''}">${cutGlyph(k)}${CUTS[k].short}</button>`).join('')}</div>`;
+    if (sel || groups.length <= 4) h += `<div class="tip">${cutPic(o.type)}<span>${c.tip}</span></div>`;
+    if (c.depth) h += `<div class="opts"><span>Depth</span><label class="num sm"><input type="number" data-depth="${g.i}" min="0.05" step="0.1" value="${o.depth}"><span>mm</span></label>${o.type === 'vcarve' ? '<span class="small mute">deepest point; narrow parts stay shallower</span>' : o.type === 'engrave' ? '<span class="small mute">0.3 to 1 mm is usual</span>' : ''}</div>`;
+    if (c.width) h += `<div class="opts"><span>Chamfer width</span><label class="num sm"><input type="number" data-width="${g.i}" min="0.1" step="0.1" value="${o.width}"><span>mm</span></label></div>`;
+    h += `</div>`;
+  }
+  const outs = S.shapes.filter(s => S.ops[s.id].type === 'outside').length;
+  if (!outs && S.shapes.some(s => s.closed)) h += msg('info', 'Nothing is set to <b>Cut out</b>, so the part will stay attached to the sheet. That is fine for signs and engraving.');
+  if (outs) h += msg('info', `Cut-out parts are held by ${MS().tabCount} small <b>tabs</b> so they don't come loose at the end. Snap them out afterwards and file or sand the bumps flat.`);
+  return h + `<div id="p-probs">${probList(problems(3).filter(p => p[1].startsWith('g') || p[1] === 'cuts'))}</div>`;
+}
+function selectShape(id) {
+  S.sel = id; render();
+  const g = groupOf(id), el = g && document.getElementById('grp' + g.i);
+  if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+/* ---------- step 5: cutters ---------- */
+function warnText(w) { const g = w.shape !== undefined && groupOf(w.shape); return g ? w.text.replace(/shape \d+/i, groupLabel(g)).replace(/^Shape \d+/, groupLabel(g)) : w.text; }
+function filesHTML() {
+  if (S.err) return msg('error', esc(S.err));
+  if (!S.results.length) return '';
+  const tot = totals(), ms = MS();
+  let h = `<div class="total"><span>${S.results.length} cutter${S.results.length > 1 ? 's' : ''} · ${S.results.length} file${S.results.length > 1 ? 's' : ''}</span><span>Machine time about ${fmtT(tot)}</span></div>`;
+  for (const r of S.results) {
+    const c = r.cutter, j = r.job, cuts = {}; for (const g of r.plan.groups) cuts[g.type] = (cuts[g.type] || 0) + 1;
+    h += `<div class="card file"><div class="no">${r.index + 1}</div><div class="bit">${cutterPic(c, 70)}</div><div class="info"><div class="t">${esc(cutterDesc(c))}</div>${c.name ? `<div class="small mute">${esc(c.name)}</div>` : ''}
+      <div class="for">For: ${Object.entries(cuts).map(([k, n]) => `${n} × ${CUTS[k].name.toLowerCase()}`).join(', ')}</div>
+      <div class="kv"><div class="speed"><span>${ms.spindleControl ? 'Spindle speed (set by the file)' : 'Set the router speed dial to'}</span><b>${speedText(S.mid, j.f)}</b></div>
+      <div><span>Feed</span><b>${j.feed} mm/min</b></div><div><span>Depth per pass</span><b>${j.stepdown} mm</b></div><div><span>Time</span><b>${fmtT(r.out.minutes)}</b></div><div><span>File</span><b style="font-size:12px;word-break:break-all">${esc(fileName(r))}</b></div></div></div></div>`;
+  }
+  return h;
+}
+function stepCutters() {
+  compute();
+  const ws = [...new Set((S.warnings || []).map(warnText))];
+  let h = `<h2>Cutters</h2><p class="lead">These are the cutters for your job${S.results.length > 1 ? `, <b>in the order you will use them</b>. Each cutter has its own file` : ''}. Collect them before you go to the machine.</p><div id="p-files">${filesHTML()}</div>`;
+  h += ws.map(t => msg('warn', esc(t))).join('');
+  h += `<div id="p-probs">${probList(problems(4).filter(p => p[1] !== 'plan'))}</div>`;
+  // optional: change the cutter for a group
+  const pick = autoCutters(), rows = cutGroups().filter(g => S.ops[g.ids[0]].type !== 'none');
+  h += `<details class="more" ${rows.some(g => S.ops[g.ids[0]].cutter) ? 'open' : ''}><summary>Use a different cutter (optional)</summary><p class="small mute">CoreCAM uses as few cutters as it can. Only change these if a technician tells you to.</p>`;
+  for (const g of rows) {
+    const o = S.ops[g.ids[0]], opts = lib().filter(c => cutterSuits(c, o.type));
+    h += `<div class="chg"><span><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${CUTCOL[o.type]}"></span> ${esc(groupLabel(g))} <span class="mute small">(${CUTS[o.type].name.toLowerCase()})</span></span>
+      <select data-cutter="${g.i}"><option value="">Automatic${pick[g.s.id] ? ': ' + esc(cutterName(cutterById(pick[g.s.id]))) : ''}</option>${opts.map(c => `<option value="${c.id}" ${o.cutter === c.id ? 'selected' : ''}>${esc(cutterName(c))}${c.type === 'flat' ? ` (${fmt(c.len, 0)} mm long)` : ''}</option>`).join('')}</select></div>`;
+  }
+  return h + '</details>';
+}
+
+/* ---------- step 6: preview ---------- */
+function stepPreview() {
+  const tot = totals();
+  return `<h2>Preview</h2><p class="lead">Press <b>play</b> to watch your job being cut. This is your chance to spot mistakes before you use the machine.</p>
+    <div class="card"><h3>Check that:</h3><ul class="small" style="padding-left:18px;margin:6px 0 0;line-height:1.7">
+      <li>every shape you want is cut, and nothing else;</li><li>holes and cut-outs go all the way through;</li><li>pockets and engraving are on the right shapes;</li>${throughCuts() ? '<li>the part is still held by small tabs at the end;</li>' : ''}<li>the cutter never goes near the ${S.hold === 'vice' ? 'vice jaws' : S.hold === 'clamps' ? 'orange clamps' : 'screws or tape'}.</li></ul></div>
+    <div class="card"><dl class="facts">${S.results.map(r => `<dt>File ${r.index + 1}</dt><dd>${esc(cutterName(r.cutter))} · ${fmtT(r.out.minutes)}</dd>`).join('')}<dt>Total</dt><dd>about ${fmtT(tot)} on the machine</dd></dl>
+    <p class="small mute" style="margin:10px 0 0">Allow extra time for setting up and changing cutters.</p></div>
+    ${msg('info', 'Something wrong? Go <b>Back</b> to change the cuts, or fix your drawing and open it again.')}`;
+}
+
+/* ---------- step 7: save and run ---------- */
+function runSteps() {
+  const ms = MS(), mill = isMill(), n = S.results.length, r0 = S.results[0], m = mat();
+  const [w, h] = stockSize(), many = n > 1;
+  const zeroXY = S.origin === 'center' ? 'the <b>centre</b> of where the part will be' : 'the <b>front-left corner</b> of the part (the cut starts ' + fmt(-clampPlan().rect[0], 0) + ' mm in from the left edge and ' + fmt(-clampPlan().rect[1], 0) + ' mm in from the front edge of the material)';
+  const L = [];
+  if (!mill) {
+    L.push(`Put on safety glasses. Check the dust extraction is on and working.`);
+    L.push(`Fix the ${esc(m.name.toLowerCase())} (at least ${fmt(w, 0)} × ${fmt(h, 0)} mm) square to the bed ${holdText()}${throughCuts() ? ', on a spoil board so the cutter doesn\'t cut into the bed' : ''}. Check nothing will be in the cutter's way.`);
+    L.push(`Fit cutter 1, the <b>${esc(cutterDesc(r0.cutter))}</b>, in the router. Tighten the collet nut with both spanners.`);
+    L.push(`Switch on the machine and open <b>${esc(ms.sender)}</b>. Connect, then <b>Home</b> the machine.`);
+    L.push(`Jog the cutter to ${zeroXY}, then click <b>Zero XY</b>.`);
+    L.push(`Set Z zero on the top of the material: use the Z probe (touch plate) under the cutter, or lower the cutter until it just grips a sheet of paper, then click <b>Zero Z</b>. Raise the cutter about 10 mm.`);
+    L.push(`Open file 1 (<code>${esc(fileName(r0))}</code>) and check the picture matches your part.`);
+    L.push(`Turn the router speed dial to <b>${speedText(S.mid, r0.job.f)}</b>, close the guard / enclosure and switch the router on.`);
+    L.push(`Click <b>Send</b>. Stay with the machine the whole time, with your hand near the stop button. If anything looks or sounds wrong, stop it.`);
+    if (many) L.push(`When a file finishes, switch the router off and wait for it to stop. Fit the next cutter, set <b>Z zero only</b> again (<b>do not</b> change X/Y zero), set the dial for that file, open the file and send it. Repeat for every file in the list.`);
+    L.push(`When it's done, switch the router off, vacuum the dust, then remove the material.${throughCuts() ? ' Snap the part out of the sheet and sand or file the tabs flat.' : ''}`);
+  } else {
+    L.push(`Put on safety glasses and tie back long hair and loose clothing. No gloves near the spinning cutter.`);
+    L.push(`Put the USB stick with your files into the DDCS controller.`);
+    L.push(S.hold === 'vice' ? `Clamp the ${esc(m.name.toLowerCase())} (at least ${fmt(w, 0)} × ${fmt(h, 0)} mm) in the vice${throughCuts() ? ` on parallels, with a gap under every through-cut (it goes ${fmt(ms.through, 1)} mm below the material)` : ''}. Tap it down and tighten.` : `Clamp the ${esc(m.name.toLowerCase())} (at least ${fmt(w, 0)} × ${fmt(h, 0)} mm) to the table at the orange clamp positions, on a sacrificial plate or parallels${throughCuts() ? ` (through-cuts go ${fmt(ms.through, 1)} mm below the material)` : ''}.`);
+    L.push(`Fit cutter 1, the <b>${esc(cutterDesc(r0.cutter))}</b>, in the spindle.`);
+    L.push(`Release the emergency stop and switch on. <b>Home</b> the machine (F4 Go Home, then F6 All Go Home).`);
+    L.push(`Use the edge finder to find ${zeroXY}. In Coord Set (G54), <b>Clear X</b> and <b>Clear Y</b>.`);
+    L.push(`Touch the cutter onto the top of the material (use a slip of paper), then <b>Clear Z</b>. Raise Z.`);
+    L.push(`Load file 1 (<code>${esc(fileName(r0))}</code>) from the USB stick with <b>Load NC</b> and check the picture.`);
+    L.push(`Close the guard. Press <b>Start</b>. The spindle starts by itself at ${speedText(S.mid, r0.job.f)}. Stay with the machine with your hand near the stop button.`);
+    if (many) L.push(`When a file finishes and the spindle has stopped, fit the next cutter, set <b>Z zero only</b> again (<b>do not</b> change X/Y), then load and start the next file. Repeat for every file.`);
+    L.push(`When finished, stop the spindle, clear chips with a brush (never your hands), remove the part and file off sharp edges.`);
+  }
+  return L;
+}
+function stepSave() {
+  compute();
+  const mill = isMill(), names = S.results.map(fileName);
+  return `<h2>Save and run</h2><p class="lead">Nearly there. Save your files${mill ? ' onto a USB stick' : ''}, print the job sheet, then take them to the ${esc(MD().name)}.</p>
+    <div class="card"><h3>1. Save your ${names.length > 1 ? names.length + ' files' : 'file'}</h3><ol class="files">${names.map(n => `<li>${esc(n)}</li>`).join('')}</ol>
+      <p class="small mute">${mill ? 'Choose your USB stick as the place to save them.' : `Save them somewhere you can open them on the computer next to the machine (for example your user area or a USB stick).`} The number in each name is the order to run them in.</p>
+      <button class="btn pri big" data-act="save">Save files…</button><div id="saved"></div></div>
+    <div class="card"><h3>2. Print your job sheet</h3><p class="small mute">It lists the cutters, speeds and every step at the machine, with space for a technician to sign it off.</p><button class="btn" data-act="print">Print job sheet…</button></div>
+    <div class="card"><h3>3. At the machine</h3><ol style="padding-left:20px;margin:8px 0 0;line-height:1.5;font-size:14px">${runSteps().map(s => `<li style="margin-bottom:6px">${s}</li>`).join('')}</ol></div>
+    ${msg('warn', '<b>Always have a technician check your setup</b> before you start the machine for the first time.')}
+    <div style="text-align:center;margin-top:16px"><button class="btn" data-act="newjob">Start a new job</button></div>`;
+}
+
+/* ---------- saving files ---------- */
+async function saveFiles(list, label) {
+  // Mac app: native save panel
+  if (nativeBridge()) {
+    try { const r = await nativeCall({ action: 'saveMany', files: list }); if (r === 'cancel') return null; if (r && r !== 'error') return String(r); } catch (e) { /* fall through */ }
+  }
+  // Windows app: the launcher shows a Windows folder chooser (works with USB sticks)
+  if (isWinApp() && window.__ccToken) {
+    try {
+      const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CC-Token': window.__ccToken }, body: JSON.stringify({ files: list }) });
+      const j = await r.json(); if (j.cancel) return null; if (j.ok) return j.folder; if (j.error) throw new Error(j.error);
+    } catch (e) { console.warn(e); }
+  }
+  if (window.showDirectoryPicker) {
+    try {
+      const dir = await window.showDirectoryPicker({ id: 'corecam', mode: 'readwrite', startIn: 'documents' });
+      for (const f of list) { const fh = await dir.getFileHandle(f.filename, { create: true }); const w = await fh.createWritable(); await w.write(f.data); await w.close(); }
+      return dir.name;
+    } catch (e) { if (e && e.name === 'AbortError') return null; console.warn(e); }
+  }
+  for (const f of list) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.data], { type: 'text/plain' })); a.download = f.filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    await new Promise(r => setTimeout(r, 350));
+  }
+  return 'your Downloads folder';
+}
+async function doSave() {
+  compute();
+  const where = await saveFiles(fileList());
+  if (!where) return;
+  const el = $('#saved'); if (el) el.innerHTML = msg('good', `Saved ${S.results.length} file${S.results.length > 1 ? 's' : ''} to <b>${esc(where)}</b>.`);
+}
+
+/* ---------- job sheet ---------- */
+function stockSVG() {
+  const cp = clampPlan(), r = cp.rect, W = r[2] - r[0], H = r[3] - r[1], k = Math.min(300 / W, 190 / H), [ox, oy] = partOff();
+  const X = x => (x - r[0]) * k + 30, Y = y => (r[3] - y) * k + 12;
+  let s = `<svg viewBox="0 0 ${W * k + 60} ${H * k + 44}" width="${W * k + 60}" height="${H * k + 44}" style="max-width:100%;font-family:inherit"><rect x="${X(r[0])}" y="${Y(r[3])}" width="${W * k}" height="${H * k}" fill="#f3ecdd" stroke="#555"/>`;
+  if (cp.jaws) s += `<rect x="${X(r[0])}" y="${Y(r[3]) - 6}" width="${W * k}" height="6" fill="#8a93a3"/><rect x="${X(r[0])}" y="${Y(r[1])}" width="${W * k}" height="6" fill="#8a93a3"/>`;
+  else for (const p of cp.pads) s += `<rect x="${X(p[0])}" y="${Y(p[3])}" width="${(p[2] - p[0]) * k}" height="${(p[3] - p[1]) * k}" fill="#f59e0b" stroke="#a35b00"/>`;
+  for (const sh of S.shapes) { const o = S.ops[sh.id]; if (o.type === 'none') continue; s += `<path d="${sh.pts.map((q, i) => (i ? 'L' : 'M') + X(q[0] + ox).toFixed(1) + ' ' + Y(q[1] + oy).toFixed(1)).join('')}${sh.closed ? 'Z' : ''}" fill="none" stroke="${CUTCOL[o.type]}" stroke-width="1.2"/>`; }
+  s += `<circle cx="${X(0)}" cy="${Y(0)}" r="5" fill="#fff" stroke="#000" stroke-width="1.6"/><circle cx="${X(0)}" cy="${Y(0)}" r="1.6"/><text x="${X(0) + 8}" y="${Y(0) + 14}" font-size="10" font-weight="700">ZERO</text>`;
+  s += `<text x="${X(r[0]) + W * k / 2}" y="${H * k + 38}" font-size="11" text-anchor="middle">${fmt(W, 0)} mm</text><text x="14" y="${Y(r[3]) + H * k / 2}" font-size="11" text-anchor="middle" transform="rotate(-90 14 ${Y(r[3]) + H * k / 2})">${fmt(H, 0)} mm</text><text x="${X(r[0]) + W * k / 2}" y="${H * k + 25}" font-size="9" text-anchor="middle" fill="#666">front of the machine${cp.jaws ? ' (grey: vice jaws)' : ''}</text></svg>`;
+  return s;
+}
+function sheetHTML() {
+  const m = mat(), [w, h] = stockSize(), ms = MS(), d = new Date();
+  const rows = S.results.map(r => `<tr><td><b>${r.index + 1}</b></td><td>${esc(cutterDesc(r.cutter))}${r.cutter.name ? `<br><small>${esc(r.cutter.name)}</small>` : ''}</td><td class="speedcell">${speedText(S.mid, r.job.f)}</td><td>${r.job.feed} mm/min</td><td>${fmtT(r.out.minutes)}</td><td style="font-family:monospace;font-size:9pt">${esc(fileName(r))}</td></tr>`).join('');
+  return `<div class="js"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><h1>Job sheet: ${esc(S.fileName)}</h1><div>${esc(MD().name)} · made with CoreCAM on ${d.toLocaleDateString('en-GB')}</div></div><div style="text-align:right">Name: ______________________<br><br>Group: ______________________</div></div>
+    <div class="two" style="margin-top:5mm"><div><h2 style="margin-top:0">The job</h2><table>
+      <tr><th>Material</th><td>${esc(m.name)}, <b>${fmt(S.thickness, 2)} mm</b> thick</td></tr><tr><th>Piece needed</th><td>at least <b>${fmt(w, 0)} × ${fmt(h, 0)} mm</b></td></tr>
+      <tr><th>Part size</th><td>${fmt(S.size[0], 1)} × ${fmt(S.size[1], 1)} mm</td></tr><tr><th>Zero (X0 Y0)</th><td>${esc(originText())}</td></tr><tr><th>Z zero</th><td>top of the material</td></tr>
+      <tr><th>Held by</th><td>${holdText()}</td></tr><tr><th>Machine time</th><td>about ${fmtT(totals())}</td></tr></table></div>
+      <div><h2 style="margin-top:0">Layout (from above)</h2>${stockSVG()}</div></div>
+    <h2>Cutters and files, in order</h2><table><tr><th>#</th><th>Cutter</th><th>${ms.spindleControl ? 'Spindle' : 'Router dial'}</th><th>Feed</th><th>Time</th><th>File</th></tr>${rows}</table>
+    <h2>At the machine</h2><ol>${runSteps().map(s => `<li>${s}</li>`).join('')}</ol>
+    <h2>Checked</h2><div class="boxes"><div>Setup checked by (technician)</div><div>Date</div><div>Finished part OK</div></div></div>`;
+}
+function printSheet() {
+  compute();
+  $('#sheet').innerHTML = sheetHTML();
+  if (nativeBridge()) { nativeCall({ action: 'print' }).catch(() => window.print()); return; }
+  window.print();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-step]'); if (st && !st.disabled) { go(+st.dataset.step); return; }
+  const b = e.target.closest('[data-act]'); if (!b || !panel.contains(b)) return;
+  const id = b.dataset.id;
+  switch (b.dataset.act) {
+    case 'machine': chooseMachine(id); break;
+    case 'open': openFile(); break;
+    case 'sample': loadText(SAMPLES[id], id === 'keyring' ? 'key-ring-sample' : 'bracket-sample'); render(); break;
+    case 'unit': setUnit(id); render(); break;
+    case 'origin': S.origin = id; invalidate(); render(); break;
+    case 'mat': S.material = id; invalidate(); render(); break;
+    case 'thick': S.thickness = +id; invalidate(); render(); break;
+    case 'hold': S.hold = id; invalidate(); render(); break;
+    case 'selg': { const g = cutGroups()[+id]; S.sel = S.sel !== null && g.ids.includes(S.sel) ? null : g.ids[0]; render(); break; }
+    case 'cut': { const g = cutGroups()[+id]; setGroupCut(g, b.dataset.cut); S.sel = g.ids[0]; render(); break; }
+    case 'save': doSave(); break;
+    case 'print': printSheet(); break;
+    case 'newjob': newJob(); break;
+  }
+});
+panel.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'thick') { const v = parseFloat(t.value); S.thickness = v > 0 && v <= 200 ? v : null; invalidate(); refresh(['p-need', 'p-probs']); }
+});
+panel.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.depth !== undefined || d.width !== undefined) {
+    const g = cutGroups()[+(d.depth ?? d.width)], v = parseFloat(t.value);
+    for (const id of g.ids) S.ops[id][d.depth !== undefined ? 'depth' : 'width'] = v > 0 ? Math.min(v, 200) : 0;
+    invalidate(); render();
+  }
+  if (d.cutter !== undefined) { const g = cutGroups()[+d.cutter]; for (const id of g.ids) S.ops[id].cutter = t.value || null; invalidate(); render(); }
+});
+$('#vtop').addEventListener('click', e => {
+  const v = e.target.closest('[data-v]'); if (v) { V.mode = v.dataset.v; V.key = ''; renderView(); return; }
+  const f = e.target.closest('[data-f]'); if (f) { P.file = f.dataset.f; P.t = 0; buildSim(); setPlay(false); renderView(); }
+});
+$('#next').onclick = () => go(S.step + 1);
+$('#back').onclick = () => go(S.step - 1);
+// drag and drop a DXF anywhere
+window.addEventListener('dragover', e => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.add('over'); });
+window.addEventListener('dragleave', e => { if (!e.relatedTarget) { const d = $('#drop'); if (d) d.classList.remove('over'); } });
+window.addEventListener('drop', e => {
+  e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return;
+  if (!S.mid) { toast('Choose your machine first.'); return; }
+  readFile(f); if (S.step !== 1) { S.step = 1; }
+});
+window.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea') || document.querySelector('.modal')) return;
+  if (S.step === 5 && e.key === ' ') { e.preventDefault(); setPlay(!P.playing); }
+});
+
+/* ---- tech.js ---- */
+/* ================= technician area (behind a PIN) ================= */
+function modal(html, cls = '') {
+  const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="${cls}">${html}</div>`;
+  document.body.appendChild(m);
+  m.addEventListener('mousedown', e => { if (e.target === m && !cls.includes('tech')) m.remove(); });
+  return m;
+}
+function askBox(text, ok = 'OK', cancel = 'Cancel') {
+  return new Promise(res => {
+    const m = modal(`<div class="pinbox" style="width:400px;text-align:left"><p style="margin-top:0">${text}</p><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px"><button class="btn" data-a="n">${cancel}</button><button class="btn pri" data-a="y">${ok}</button></div></div>`);
+    m.onclick = e => { const a = e.target.closest('[data-a]'); if (a) { m.remove(); res(a.dataset.a === 'y'); } };
+  });
+}
+// replaces the blocking confirm() used for "New job" (native confirm dialogs are not available in every app window)
+async function newJob() {
+  if (S.doc && S.step > 1 && !(await askBox('Start a new job? Your current job will be cleared.', 'Start again'))) return;
+  Object.assign(S, { step: S.mid ? 1 : 0, maxStep: S.mid ? 1 : 0, fileName: '', doc: null, shapes: [], notes: [], skipped: {}, size: [0, 0], loadError: null, ops: {}, sel: null, checks: {} });
+  invalidate(); render();
+}
+$('#newjob').onclick = () => newJob();
+
+$('#techbtn').onclick = () => {
+  const m = modal(`<div class="pinbox"><h2>Technician settings</h2><p class="small mute">Enter the technician PIN. Students don't need anything in here.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"><div id="pinmsg" class="small" style="min-height:20px;color:var(--bad)"></div><div style="display:flex;gap:10px;justify-content:center;margin-top:8px"><button class="btn" data-a="c">Cancel</button><button class="btn pri" data-a="ok">Open</button></div></div>`);
+  const inp = m.querySelector('#pin'); inp.focus();
+  const tryPin = () => { if (checkPin(inp.value)) { m.remove(); openTech(); } else { m.querySelector('#pinmsg').textContent = 'That PIN is not right.'; inp.select(); } };
+  inp.onkeydown = e => { if (e.key === 'Enter') tryPin(); if (e.key === 'Escape') m.remove(); };
+  m.onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; a.dataset.a === 'ok' ? tryPin() : m.remove(); };
+};
+
+const T = { mid: 'genmitsu', tab: 'machine' };
+const MFIELDS = [
+  ['Machine', [['bedX', 'Travel X', 'mm'], ['bedY', 'Travel Y', 'mm'], ['bedZ', 'Travel Z', 'mm'], ['maxFeed', 'Fastest cutting feed', 'mm/min'], ['maxPlunge', 'Fastest plunge feed', 'mm/min'], ['rapid', 'Rapid speed (for time estimates)', 'mm/min'], ['accel', 'Acceleration (for time estimates)', 'mm/s²']]],
+  ['Spindle', [['spindleControl', 'Spindle speed is set by the G-code', 'bool', 'Off for a router with a hand-set speed dial'], ['dial', 'Router dial speeds', 'list', 'rpm at dial positions 1, 2, 3… (comma separated)'], ['minRpm', 'Slowest spindle speed', 'rpm'], ['maxRpm', 'Fastest spindle speed', 'rpm'], ['spinup', 'Wait for spindle to start', 's']]],
+  ['Job defaults', [['safeZ', 'Safe height above the material', 'mm'], ['through', 'Through-cuts go this far below the material', 'mm'], ['margin', 'Spare material round the part', 'mm'], ['clampClear', 'Gap between the cutter and clamps', 'mm'], ['clampPad', 'Width of a clamp on the material', 'mm'],
+    ['tabCount', 'Tabs on each cut-out part', '', '0 for none'], ['tabWidth', 'Tab width', 'mm'], ['tabHeight', 'Tab height (at most half the thickness)', 'mm'], ['finish', 'Finishing pass on outlines and holes', 'finish', 'Automatic: on for acrylic and metals'], ['conventional', 'Conventional milling (best on light machines)', 'bool', 'Off = climb milling'], ['sender', 'G-code sender named in the instructions', 'text']]]
+];
+const MATCOLS = [['c3', 'Chip load at Ø3', 'mm/tooth'], ['c6', 'Chip load at Ø6', 'mm/tooth'], ['doc', 'Max depth per pass', 'mm'], ['depth', 'Depth per pass × Ø', ''], ['so', 'Pocket stepover × Ø', ''], ['ramp', 'Ramp angle', '°'], ['maxF', 'Max feed', 'mm/min'], ['maxP', 'Max plunge', 'mm/min']];
+function openTech() {
+  T.mid = S.mid || SET.last || 'genmitsu';
+  const m = modal('', 'tech');
+  m.classList.add('techm');
+  const box = m.firstChild;
+  const paint = () => {
+    const ms = SET.machines[T.mid];
+    let body = '';
+    if (T.tab === 'machine') {
+      body = `<div class="grid">${MFIELDS.map(([title, fs]) => `<div><h3 style="margin:8px 0">${title}</h3>${fs.map(([k, label, unit, help]) => {
+        let inp;
+        if (unit === 'bool') inp = `<input type="checkbox" data-k="${k}" ${ms[k] ? 'checked' : ''} style="width:auto">`;
+        else if (unit === 'list') inp = `<input type="text" data-k="${k}" value="${ms.dial.join(', ')}" style="width:190px">`;
+        else if (unit === 'text') inp = `<input type="text" data-k="${k}" value="${esc(ms[k])}" style="width:150px">`;
+        else if (unit === 'finish') inp = `<select data-k="${k}">${[['auto', 'Automatic'], ['on', 'Always'], ['off', 'Never']].map(([v, t]) => `<option value="${v}" ${ms.finish === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+        else inp = `<input type="number" step="any" data-k="${k}" value="${ms[k]}">`;
+        return `<div class="row"><label>${label}${unit && !['bool', 'list', 'text', 'finish'].includes(unit) ? ` <span class="mute">(${unit})</span>` : ''}${help ? `<small>${help}</small>` : ''}</label>${inp}</div>`;
+      }).join('')}</div>`).join('')}</div>`;
+    } else if (T.tab === 'materials') {
+      body = `<p class="small mute" style="margin-top:0">Feeds and speeds are worked out from these. Chip load is interpolated between the Ø3 and Ø6 values. Untick a material to hide it from students on this machine.</p>
+        <table><tr><th>Show</th><th>Material</th>${MATCOLS.map(c => `<th>${c[1]}${c[2] ? `<br><span style="font-weight:400">${c[2]}</span>` : ''}</th>`).join('')}</tr>
+        ${Object.entries(ms.materials).map(([id, v]) => `<tr><td><input type="checkbox" data-mat="${id}" data-mk="on" ${v.on ? 'checked' : ''}></td><td><b>${esc(MATERIALS.find(x => x.id === id).name)}</b></td>${MATCOLS.map(c => `<td><input type="number" step="any" data-mat="${id}" data-mk="${c[0]}" value="${v[c[0]]}"></td>`).join('')}</tr>`).join('')}</table>`;
+    } else if (T.tab === 'cutters') {
+      body = `<p class="small mute" style="margin-top:0">The cutters the workshop has for this machine. CoreCAM chooses from the ticked ones, using as few as possible. Flute length must be at least the material thickness for through-cuts.</p>
+        <table><tr><th>Use</th><th>Type</th><th>Diameter<br><span style="font-weight:400">mm</span></th><th>V angle<br><span style="font-weight:400">°</span></th><th>Tip width<br><span style="font-weight:400">mm</span></th><th>Flutes</th><th>Flute length<br><span style="font-weight:400">mm</span></th><th>Made of</th><th>Note for students</th><th></th></tr>
+        ${ms.cutters.map((c, i) => `<tr><td><input type="checkbox" data-cut="${i}" data-ck="on" ${c.on ? 'checked' : ''}></td><td><select data-cut="${i}" data-ck="type"><option value="flat" ${c.type === 'flat' ? 'selected' : ''}>End mill</option><option value="vbit" ${c.type === 'vbit' ? 'selected' : ''}>V-bit / chamfer</option></select></td>
+          <td><input type="number" step="any" data-cut="${i}" data-ck="dia" value="${c.dia}"></td><td>${c.type === 'vbit' ? `<input type="number" step="any" data-cut="${i}" data-ck="angle" value="${c.angle}">` : ''}</td><td>${c.type === 'vbit' ? `<input type="number" step="any" data-cut="${i}" data-ck="tipD" value="${c.tipD}">` : ''}</td>
+          <td><input type="number" step="1" data-cut="${i}" data-ck="flutes" value="${c.flutes}"></td><td><input type="number" step="any" data-cut="${i}" data-ck="len" value="${c.len}"></td>
+          <td><select data-cut="${i}" data-ck="cm"><option value="carbide" ${c.cm === 'carbide' ? 'selected' : ''}>Carbide</option><option value="hss" ${c.cm === 'hss' ? 'selected' : ''}>HSS</option></select></td>
+          <td><input type="text" data-cut="${i}" data-ck="name" value="${esc(c.name)}"></td><td><button class="ghost" data-del="${i}" title="Remove">✕</button></td></tr>`).join('')}</table>
+        <div style="margin-top:12px;display:flex;gap:8px"><button class="btn" data-add="flat">+ End mill</button><button class="btn" data-add="vbit">+ V-bit</button></div>`;
+    } else {
+      body = `<div class="grid"><div><h3 style="margin:8px 0">Put these settings on every PC</h3>
+        <p class="small">Export a settings file, then ask IT to copy it to:</p><ul class="small" style="line-height:1.6"><li>Windows: <code>C:\\ProgramData\\CoreCAM\\settings.json</code></li><li>Mac: <code>/Library/Application Support/CoreCAM/settings.json</code></li></ul>
+        <p class="small mute">When CoreCAM starts it uses that file if it is newer than the settings already on the PC. Both machines and the PIN are included.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-do="export">Export settings file…</button><button class="btn" data-do="import">Import settings file…</button></div></div>
+        <div><h3 style="margin:8px 0">PIN</h3>${SET.pinSet ? '' : msg('warn', 'This PC still uses the standard PIN. Change it so students can\'t.')}
+        <div class="row"><label>New PIN (4 to 12 digits)</label><input id="np1" type="password" inputmode="numeric" maxlength="12"></div><div class="row"><label>New PIN again</label><input id="np2" type="password" inputmode="numeric" maxlength="12"></div>
+        <button class="btn" data-do="pin" style="margin-top:8px">Change PIN</button>
+        <h3 style="margin:22px 0 8px">Start again</h3><p class="small mute">Put everything for the ${esc(MACHINES[T.mid].name)} back to how CoreCAM was supplied.</p><button class="btn" data-do="reset">Reset this machine to defaults…</button></div></div>`;
+    }
+    box.innerHTML = `<div class="th"><h2>Technician settings</h2><div class="seg">${Object.values(MACHINES).map(M => `<button data-m="${M.id}" class="${T.mid === M.id ? 'on' : ''}">${M.name}</button>`).join('')}</div><span class="sp"></span><span class="small mute">Changes are saved straight away</span><button class="btn pri" data-do="close">Done</button></div>
+      <div class="tabs">${[['machine', 'Machine and defaults'], ['materials', 'Materials'], ['cutters', 'Cutters'], ['deploy', 'Deploy, PIN and reset']].map(([k, t]) => `<button data-t="${k}" class="${T.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="tb">${body}</div>`;
+  };
+  const changed = () => { SET.machines[T.mid] = normMachine(T.mid, SET.machines[T.mid]); saveSettings(); };
+  box.addEventListener('change', e => {
+    const t = e.target, ms = SET.machines[T.mid], d = t.dataset;
+    if (d.k) { ms[d.k] = t.type === 'checkbox' ? t.checked : d.k === 'dial' || t.type === 'text' || t.tagName === 'SELECT' ? t.value : parseFloat(t.value); changed(); paint(); }
+    if (d.mat) { ms.materials[d.mat][d.mk] = t.type === 'checkbox' ? t.checked : parseFloat(t.value); changed(); paint(); }
+    if (d.cut !== undefined) { const c = ms.cutters[+d.cut]; c[d.ck] = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' || t.type === 'text' ? t.value : parseFloat(t.value); changed(); paint(); }
+  });
+  box.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset, ms = SET.machines[T.mid];
+    if (d.m) { T.mid = d.m; paint(); }
+    else if (d.t) { T.tab = d.t; paint(); }
+    else if (d.del !== undefined) { ms.cutters.splice(+d.del, 1); changed(); paint(); }
+    else if (d.add) { ms.cutters.push({ id: 'c' + Date.now().toString(36), type: d.add, dia: d.add === 'vbit' ? 6 : 3, angle: 90, tipD: 0, flutes: 2, len: d.add === 'vbit' ? 6 : 12, cm: isMillId(T.mid) ? 'hss' : 'carbide', on: true, name: '' }); changed(); paint(); }
+    else if (d.do === 'close') { m.remove(); afterSettings(); }
+    else if (d.do === 'export') { await saveFiles([{ filename: 'settings.json', data: exportSettings() }]); }
+    else if (d.do === 'import') {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = '.json';
+      i.onchange = () => { const f = i.files[0]; if (!f) return; f.text().then(t => { try { importSettings(t); toast('Settings imported.'); paint(); } catch (err) { toast(err.message || 'That file could not be read.'); } }); };
+      i.click();
+    } else if (d.do === 'pin') {
+      const a = box.querySelector('#np1').value, c = box.querySelector('#np2').value;
+      if (!/^\d{4,12}$/.test(a)) toast('Use 4 to 12 digits.'); else if (a !== c) toast('The two PINs are different.'); else { setPin(a); toast('PIN changed.'); paint(); }
+    } else if (d.do === 'reset') { if (await askBox(`Reset all settings for the ${esc(MACHINES[T.mid].name)} to the defaults?`, 'Reset')) { resetMachine(T.mid); paint(); toast('Reset to defaults.'); } }
+  });
+  paint();
+}
+const isMillId = id => MACHINES[id].kind === 'mill';
+// settings changed: re-check the student's job against them
+function afterSettings() {
+  if (S.mid) {
+    if (S.material && !(MS().materials[S.material] || {}).on) S.material = null;
+    if (S.doc) { const old = S.ops; rebuildShapes(); S.ops = {}; for (const s of S.shapes) if (old[s.id]) S.ops[s.id] = old[s.id]; }
+    ensureOps(); invalidate();
+    if (S.step > 3) S.step = 3;
+  }
+  render();
+}
+
+/* ================= start ================= */
+(async function start() {
+  loadSettings();
+  if (await applySiteSettings()) console.info('CoreCAM: deployed settings applied');
+  if (isWinApp()) setInterval(() => fetch('/cc-ping', { cache: 'no-store' }).catch(() => {}), 20000);
+  render();
+})();
+
+</script>
+</body>
+</html>
