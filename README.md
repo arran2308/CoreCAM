@@ -64,7 +64,7 @@ CoreCAM follows [Semantic Versioning](https://semver.org/). The current version 
 | Path | Contents |
 |---|---|
 | `src/` | Application source: DXF parsing, toolpath generation and G-code output (`engine.js`), and the user interface |
-| `assets/` | Images built into the application |
+| `assets/` | Images built into the application, and the CoreCAM logo (`assets/logo/`) |
 | `samples/` | Sample DXF drawings |
 | `test/` | Engine tests, end-to-end tests and malformed DXF test cases |
 | `docs/` | The guide: source (`guide.html`), build script and PDF |

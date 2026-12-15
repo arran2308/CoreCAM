@@ -4,6 +4,12 @@ All notable changes to CoreCAM are documented in this file. Versions 0.1.0 to 1.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.4] - 2026-12-15
+
+### Changed
+- New CoreCAM logo, a "C" drawn as a toolpath ending at the cutter, used consistently in the application header, browser tab, Windows and macOS application icons and the guide.
+- The CoreCAM Guide has been rewritten in a neutral, third-person style and reorganised into five sections: creating a job, running a job on each machine, administration, and installation and deployment.
+
 ## [2.0.3] - 2026-12-15
 
 ### Added
