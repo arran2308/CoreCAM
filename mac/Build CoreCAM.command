@@ -49,7 +49,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create "${BUILT[@]}" -output "$APP/Contents/MacOS/CoreCAM"
 rm -f "$BUILD"/CoreCAM-*
 cp Info.plist "$APP/Contents/Info.plist"
-cp Resources/index.html Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp Resources/index.html Resources/AppIcon.icns "Resources/CoreCAM Guide.pdf" "$APP/Contents/Resources/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "  Signing for this Mac…"

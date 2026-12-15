@@ -1,0 +1,51 @@
+CoreCAM {{VERSION}} for Windows: deploying with Group Policy
+====================================================
+
+WHAT IS IN THIS FOLDER
+  CoreCAM-{{VERSION}}-x64.msi   The installer (per-machine, 64-bit, silent-friendly).
+  CoreCAM.exe             The program itself, in case you prefer to copy it (no install needed).
+  CoreCAM Guide.pdf       Guide for students, technicians and IT (also installed by the MSI).
+
+1. INSTALL WITH GROUP POLICY
+  1. Copy CoreCAM-{{VERSION}}-x64.msi to a share that computers can read (give Domain Computers Read).
+  2. Group Policy Management > edit a GPO linked to the computers' OU >
+     Computer Configuration > Policies > Software Settings > Software installation > New > Package.
+     Use the UNC path, for example \\server\software\CoreCAM\CoreCAM-{{VERSION}}-x64.msi, and choose "Assigned".
+  3. Computers install it at their next restart.
+
+  What it installs:
+    C:\Program Files\CoreCAM\CoreCAM.exe and CoreCAM Guide.pdf
+    Start menu: "CoreCAM" and "CoreCAM Guide"
+    Desktop (all users): "CoreCAM". To leave this out, set the property DESKTOP_SHORTCUT=0
+    (with a transform for Group Policy, or msiexec /i CoreCAM-{{VERSION}}-x64.msi DESKTOP_SHORTCUT=0 /qn).
+
+  Silent install with other tools:   msiexec /i CoreCAM-{{VERSION}}-x64.msi /qn
+  Uninstall:                         msiexec /x CoreCAM-{{VERSION}}-x64.msi /qn
+
+  Upgrades: this MSI removes any older CoreCAM (every earlier version) first. Future versions will replace this one
+  in the same way, so you can simply assign the new package.
+
+2. REQUIREMENTS
+  - 64-bit Windows 10 or 11 with Microsoft Edge (or Google Chrome). CoreCAM opens in an Edge app window.
+  - No administrator rights, internet access, drivers or services are needed to run it.
+  - It uses a private address on the PC itself (http://127.0.0.1, ports 47821-47825) that never leaves the PC.
+    If an endpoint firewall blocks loopback connections, allow CoreCAM.exe.
+  - It writes nothing except files students choose to save, and Edge's own storage for its settings.
+
+3. THE SAME SETTINGS ON EVERY PC (recommended)
+  A technician sets CoreCAM up once (Technician button > PIN > settings), then uses
+  Technician > Deploy, PIN and reset > Export settings file.
+  Copy that settings.json to every PC as:
+      C:\ProgramData\CoreCAM\settings.json
+  (for example with Group Policy Preferences: Computer Configuration > Preferences > Windows Settings > Files).
+  When CoreCAM starts, it uses this file if it is newer than the settings already on that PC. It includes both
+  machines, the cutters, the materials and the technician PIN (stored hashed, not as the PIN itself).
+  To change settings later, export again and replace the file.
+
+  The technician PIN is 1234 until it is changed. Change it before exporting.
+
+4. "WINDOWS PROTECTED YOUR PC"
+  CoreCAM.exe is not code-signed, so SmartScreen may warn if someone runs it by hand. Installs through Group Policy
+  are not affected. If your organisation has a code-signing certificate you can sign both files, for example:
+      signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a CoreCAM.exe
+  (sign CoreCAM.exe first, then rebuild or sign the MSI).

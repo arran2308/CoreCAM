@@ -1,0 +1,30 @@
+#define VS_VERSION_INFO 1
+1 ICON "app/favicon.ico"
+1 24 "app.manifest"
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION {{VC}}
+ PRODUCTVERSION {{VC}}
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080904b0"
+    BEGIN
+      VALUE "CompanyName", "CoreCAM"
+      VALUE "FileDescription", "CoreCAM - Turns DXF drawings into CNC files"
+      VALUE "FileVersion", "{{V4}}"
+      VALUE "InternalName", "CoreCAM"
+      VALUE "OriginalFilename", "CoreCAM.exe"
+      VALUE "ProductName", "CoreCAM"
+      VALUE "ProductVersion", "{{V4}}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x809, 1200
+  END
+END

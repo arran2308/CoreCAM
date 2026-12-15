@@ -21,7 +21,7 @@ db = Database()
 db.table('Property', [('Property', S(72, key=True)), ('Value', S(0, loc=True))], [
     ('ProductCode', PRODUCT_CODE), ('ProductName', 'CoreCAM'), ('ProductVersion', VERSION),
     ('Manufacturer', 'CoreCAM'), ('ProductLanguage', '1033'), ('UpgradeCode', UPGRADE_CODE),
-    ('ALLUSERS', '1'), ('ARPNOMODIFY', '1'), ('ARPCOMMENTS', 'CNC job setup and machine control for GRBL routers'),
+    ('ALLUSERS', '1'), ('ARPNOMODIFY', '1'), ('ARPCOMMENTS', 'Turns DXF drawings into G-code for the Genmitsu 4040-PRO MAX and Warco DNC18'),
     ('DESKTOP_SHORTCUT', '1'), ('SecureCustomProperties', 'OLDERFOUND;NEWERFOUND'),
 ])
 db.table('Directory', [('Directory', S(72, key=True)), ('Directory_Parent', S(72, null=True)), ('DefaultDir', S(255, loc=True))], [
@@ -42,14 +42,14 @@ db.table('Component', [('Component', S(72, key=True)), ('ComponentId', S(38, nul
 db.table('Feature', [('Feature', S(38, key=True)), ('Feature_Parent', S(38, null=True)), ('Title', S(64, null=True, loc=True)),
                      ('Description', S(255, null=True, loc=True)), ('Display', I2(null=True)), ('Level', I2()),
                      ('Directory_', S(72, null=True)), ('Attributes', I2())], [
-    ('Main', None, 'CoreCAM', 'CoreCAM and its manual', 1, 1, 'INSTALLDIR', 0),
+    ('Main', None, 'CoreCAM', 'CoreCAM and its guide', 1, 1, 'INSTALLDIR', 0),
 ])
 db.table('FeatureComponents', [('Feature_', S(38, key=True)), ('Component_', S(72, key=True))],
          [('Main', c) for c in ('CExe', 'CManual', 'CStartMenu', 'CDesktop')])
 db.table('File', [('File', S(72, key=True)), ('Component_', S(72)), ('FileName', S(255, loc=True)), ('FileSize', I4()),
                   ('Version', S(72, null=True)), ('Language', S(20, null=True)), ('Attributes', I2(null=True)), ('Sequence', I2())], [
     ('fExe', 'CExe', 'CORECAM.EXE|CoreCAM.exe', len(exe), VERSION + '.0', '2057', 512, 1),
-    ('fManual', 'CManual', 'CORECA~1.PDF|CoreCAM Manual.pdf', len(pdf), None, None, 512, 2),
+    ('fManual', 'CManual', 'CORECA~1.PDF|CoreCAM Guide.pdf', len(pdf), None, None, 512, 2),
 ])
 db.table('Media', [('DiskId', I2(key=True)), ('LastSequence', I2()), ('DiskPrompt', S(64, null=True, loc=True)),
                    ('Cabinet', S(255, null=True)), ('VolumeLabel', S(32, null=True)), ('Source', S(72, null=True))], [
@@ -60,9 +60,9 @@ db.table('Shortcut', [('Shortcut', S(72, key=True)), ('Directory_', S(72)), ('Na
                       ('Target', S(72)), ('Arguments', S(255, null=True)), ('Description', S(255, null=True, loc=True)),
                       ('Hotkey', I2(null=True)), ('Icon_', S(72, null=True)), ('IconIndex', I2(null=True)),
                       ('ShowCmd', I2(null=True)), ('WkDir', S(72, null=True))], [
-    ('sStart', 'ProgramMenuFolder', 'CORECAM|CoreCAM', 'CStartMenu', '[#fExe]', None, 'Set up CNC jobs and run the router', None, None, None, None, 'INSTALLDIR'),
-    ('sManual', 'ProgramMenuFolder', 'CORECA~1|CoreCAM Manual', 'CStartMenu', '[#fManual]', None, 'Instruction manual for CoreCAM and the Genmitsu 4040-PRO MAX', None, None, None, None, 'INSTALLDIR'),
-    ('sDesktop', 'DesktopFolder', 'CORECAM|CoreCAM', 'CDesktop', '[#fExe]', None, 'Set up CNC jobs and run the router', None, None, None, None, 'INSTALLDIR'),
+    ('sStart', 'ProgramMenuFolder', 'CORECAM|CoreCAM', 'CStartMenu', '[#fExe]', None, 'Turn a DXF drawing into CNC files', None, None, None, None, 'INSTALLDIR'),
+    ('sManual', 'ProgramMenuFolder', 'CORECA~1|CoreCAM Guide', 'CStartMenu', '[#fManual]', None, 'How to use CoreCAM, the Genmitsu and the Warco DNC18', None, None, None, None, 'INSTALLDIR'),
+    ('sDesktop', 'DesktopFolder', 'CORECAM|CoreCAM', 'CDesktop', '[#fExe]', None, 'Turn a DXF drawing into CNC files', None, None, None, None, 'INSTALLDIR'),
 ])
 db.table('Registry', [('Registry', S(72, key=True)), ('Root', I2()), ('Key', S(255, loc=True)), ('Name', S(255, null=True, loc=True)),
                       ('Value', S(0, null=True, loc=True)), ('Component_', S(72))], [
@@ -72,9 +72,8 @@ db.table('Registry', [('Registry', S(72, key=True)), ('Root', I2()), ('Key', S(2
 db.table('Upgrade', [('UpgradeCode', S(38, key=True)), ('VersionMin', S(20, key=True, null=True)), ('VersionMax', S(20, key=True, null=True)),
                      ('Language', S(255, key=True, null=True)), ('Attributes', I4(key=True)), ('Remove', S(255, null=True)),
                      ('ActionProperty', S(72))], [
-    (UPGRADE_CODE, '0.0.0', VERSION, None, 0x300, None, 'OLDERFOUND'),          # older versions, and Router Ready 1.0.0 (same number, old name): removed first
-    (UPGRADE_CODE, '1.9.0', '1.9.255', None, 0x300, None, 'OLDERFOUND'),        # early test builds 1.9.x (before the 1.0 renumbering): removed too
-    (UPGRADE_CODE, VERSION, '1.9.0', None, 0x002, None, 'NEWERFOUND'),          # newer 1.x present: detect only
+    (UPGRADE_CODE, '0.0.0', VERSION, None, 0x300, None, 'OLDERFOUND'),          # every older version (all 1.x builds included): removed first
+    (UPGRADE_CODE, VERSION, None, None, 0x002, None, 'NEWERFOUND'),             # a newer version present: detect only, and stop
 ])
 db.table('LaunchCondition', [('Condition', S(255, key=True)), ('Description', S(255, loc=True))], [
     ('NOT NEWERFOUND', 'A newer version of CoreCAM is already installed.'),
@@ -114,7 +113,7 @@ streams['\x05SummaryInformation'] = summary_info([
     (2, 30, 'Installation Database'),               # title
     (3, 30, 'CoreCAM'),                        # subject
     (4, 30, 'CoreCAM'),                        # author
-    (5, 30, 'Installer, CNC, GRBL'),                # keywords
+    (5, 30, 'Installer, CNC, CAM, GRBL, DDCS'),                # keywords
     (6, 30, 'CoreCAM ' + VERSION + ' for 64-bit Windows'),
     (7, 30, 'x64;1033'),                            # template: platform;language
     (9, 30, PACKAGE_CODE),                          # revision number = package code

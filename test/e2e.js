@@ -1,61 +1,61 @@
+// Walks a student through a whole job on each machine, screenshots every step, checks the files.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const fs = require('fs'), path = require('path');
+const sim = require('./grbl-sim.js');
+const SH = path.join(__dirname, 'shots'); fs.mkdirSync(SH, { recursive: true });
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-  const errors = [];
-  for (const vp of [{ width: 1440, height: 900, tag: 'desk' }, { width: 390, height: 844, tag: 'phone' }, { width: 1440, height: 900, tag: 'dark', dark: true }]) {
-    const page = await browser.newPage({ viewport: vp, acceptDownloads: true, colorScheme: vp.dark ? 'dark' : 'light' });
-    page.on('pageerror', e => errors.push(vp.tag + ' pageerror: ' + e.message));
-    page.on('console', m => { if (m.type() === 'error' && !/fonts|ERR_/.test(m.text())) errors.push(vp.tag + ' console: ' + m.text()); });
-    const shot = async n => page.screenshot({ path: `shots/${vp.tag}-${n}.png` });
-    const set = async (sel, v) => { await page.fill(sel, String(v)); await page.dispatchEvent(sel, 'change'); };
-    await page.goto('file://' + __dirname + '/dist/corecam.html'); await page.waitForSelector('.modal'); await page.click('.modal [data-i=\"0\"]');
-    await page.waitForTimeout(300);
-    await page.click('#sample'); await page.waitForTimeout(200);
-    await shot('1-import');
-    await page.click('#next');
-    await page.click('[data-mat="alu"]');
-    await set('#thick', 6);
-    await page.click('#next');
-    // T1: 10 mm end mill, too big for the 8 mm holes
-    await set('#dia', 10); await set('#len', 22);
-    await shot('3a-tool1');
-    await page.click('[data-docstep="1"]');
-    const doc1 = await page.$eval('#doc', e => e.value);
-    await page.click('#addTool');
-    await shot('3b-tool2');
-    const doc2 = await page.$eval('#doc', e => e.value);
-    console.log(vp.tag, 'T1 depth/pass after +', doc1, ' T2 default depth/pass', doc2);
-    await page.click('#next');
-    const rows = await page.$$eval('.crow', ls => ls.map(l => l.querySelector('.cl').textContent + ' = ' + l.querySelector('[data-gop]').value + (l.querySelector('[data-gtool]') ? ' ' + l.querySelector('[data-gtool]').value : '')));
-    console.log(vp.tag, rows.join(' | '));
-    await page.click('#finOn');
-    await shot('4-ops');
-    await page.click('#next');
-    await page.waitForTimeout(2500);
-    await shot('5-sim');
-    await page.$eval('#simr', el => { el.value = 700; el.dispatchEvent(new Event('input')); });
-    await page.click('#v3'); await page.waitForTimeout(100);
-    await shot('5b-3d');
-    // orbit
-    const box = await page.$eval('#cv', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-    await page.mouse.move(box[0], box[1]); await page.mouse.down(); await page.mouse.move(box[0] + 160, box[1] - 60, { steps: 5 }); await page.mouse.up();
-    await shot('5c-3d-orbit');
-    const got = [];
-    page.on('download', d => got.push(d));
-    await page.click('#saveFiles');
-    const keys = await page.$$eval('.modal [data-check]', l => l.map(x => x.dataset.check));
-    console.log(vp.tag, 'save disabled before ticks:', await page.$eval('.modal [data-i="1"]', b => b.disabled));
-    for (const k of keys) await page.click(`.modal [data-check="${k}"]`);
-    await shot('6-export');
-    if (vp.tag === 'desk') {
-      await page.click('.modal [data-i="1"]');
-      await page.waitForTimeout(2000);
-      for (const [i, d] of got.entries()) await d.saveAs(__dirname + `/shots/out${i + 1}.nc`);
-      console.log('downloads', got.map(d => d.suggestedFilename()));
-    } else await page.click('.modal [data-i="0"]');
-    await page.click('#next'); await page.waitForTimeout(400); await shot('7-machine');
-    await page.close();
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--disable-background-networking', '--disable-component-update'] });
+  for (const [mid, mat, thick, sample] of [['genmitsu', 'wood', 6, 'keyring'], ['dnc18', 'alu', 6, 'bracket']]) {
+    const ctx = await b.newContext({ viewport: { width: 1400, height: 880 }, acceptDownloads: true });
+    const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+    await p.goto('file://' + path.join(__dirname, '../dist/corecam.html'));
+    const shot = async n => { await p.waitForTimeout(250); await p.screenshot({ path: `${SH}/${mid}-${n}.png` }); };
+    await p.click(`[data-act=machine][data-id=${mid}]`); await shot('1-drawing-empty');
+    await p.click(`[data-act=sample][data-id=${sample}]`); await shot('2-drawing');
+    ok(await p.isEnabled('#next'), `${mid}: drawing step can continue`);
+    await p.click('#next'); await shot('3-material-empty');
+    ok(!(await p.isEnabled('#next')), `${mid}: material step blocked until chosen`);
+    await p.click(`[data-act=mat][data-id=${mat}]`);
+    await p.fill('#thick', String(thick)); await shot('4-material');
+    ok(await p.isEnabled('#next'), `${mid}: material step can continue`);
+    await p.click('#next'); await shot('5-cuts');
+    // make the biggest inner circle a pocket, and the engraved lines a V-carve check where possible
+    const groups = await p.$$eval('.grp .nm', els => els.map(e => e.textContent));
+    console.log('     groups:', groups.join(' | '));
+    const circ = groups.findIndex(g => /circle Ø22/.test(g));
+    if (circ >= 0) { await p.click(`[data-act=cut][data-id="${circ}"][data-cut=pocket]`); await shot('6-cuts-pocket'); }
+    await p.click('#next'); await shot('7-cutters');
+    const files = await p.$$eval('.file .t', els => els.map(e => e.textContent));
+    console.log('     files:', files.join(' | '));
+    ok(files.length >= 1, `${mid}: at least one file`);
+    await p.click('#next'); await p.waitForTimeout(400); await shot('8-preview-start');
+    await p.$eval('#scrub', e => { e.value = 500; e.dispatchEvent(new Event('input')); }); await shot('9-preview-half');
+    await p.$eval('#scrub', e => { e.value = 1000; e.dispatchEvent(new Event('input')); }); await shot('10-preview-end');
+    await p.click('[data-v="2d"]'); await shot('11-preview-top');
+    await p.click('#next'); await shot('12-save');
+    // save: no picker in tests, so downloads are used
+    await p.evaluate(() => { window.showDirectoryPicker = undefined; });
+    const dl = []; p.on('download', d => dl.push(d));
+    await p.click('[data-act=save]'); await p.waitForTimeout(400 * (files.length + 2));
+    ok(dl.length === files.length, `${mid}: ${dl.length} files downloaded`);
+    for (const d of dl) {
+      const f = await d.path(), g = fs.readFileSync(f, 'utf8'), name = d.suggestedFilename();
+      const prog = sim.parseProgram(g);
+      const words = new Set(); for (const L of g.split('\n')) { const s = L.replace(/\(.*?\)/g, '').replace(/;.*/, ''); for (const m of s.matchAll(/([A-Z])(-?[\d.]+)/g)) words.add(m[1] === 'G' || m[1] === 'M' ? m[1] + (+m[2]) : m[1]); }
+      const allowed = mid === 'dnc18' ? 'G0 G1 G4 G17 G21 G40 G49 G54 G80 G90 M3 M5 M30 X Y Z F S P' : 'G0 G1 G4 G17 G21 G90 G94 M2 M3 M5 X Y Z F S P';
+      const bad = [...words].filter(w => !allowed.split(' ').includes(w));
+      ok(!bad.length && !prog.errors?.length, `${mid}: ${name} uses only supported words${bad.length ? ' BAD: ' + bad : ''}`);
+      fs.writeFileSync(`${SH}/${name}`, g);
+    }
+    // job sheet
+    await p.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await p.click('[data-act=print]');
+    ok(await p.evaluate(() => window.__printed && document.querySelector('#sheet').innerHTML.length > 1000), `${mid}: job sheet built`);
+    await p.emulateMedia({ media: 'print' }); await p.pdf({ path: `${SH}/${mid}-jobsheet.pdf`, format: 'A4' }); await p.emulateMedia({ media: 'screen' });
+    ok(!errs.length, `${mid}: no page errors ${errs.join('; ')}`);
+    await ctx.close();
   }
-  console.log('ERRORS', errors);
-  await browser.close();
+  await b.close();
 })();

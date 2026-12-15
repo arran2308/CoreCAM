@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>CoreCAM Guide</title>
+<style>
+body { font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #18202e; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+h1 { font-size: 26pt; margin: 0 0 4mm; letter-spacing: -.02em; }
+h2 { font-size: 17pt; margin: 0 0 3mm; color: #1a44ad; break-after: avoid; }
+h3 { font-size: 12pt; margin: 5mm 0 1.5mm; break-after: avoid; }
+p { margin: 1.5mm 0; }
+.part { break-before: page; }
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+.cover .logo { width: 22mm; height: 22mm; margin-bottom: 8mm; }
+.cover p { font-size: 13pt; color: #5d6778; max-width: 150mm; }
+.lead { font-size: 11.5pt; color: #3b4556; }
+img.shot { width: 100%; border: .4mm solid #d4d9e2; border-radius: 2mm; margin: 2mm 0 1mm; }
+.step { break-inside: avoid; margin-bottom: 5mm; }
+.n { display: inline-block; background: #2457d6; color: #fff; border-radius: 99px; padding: 0 2.6mm; font-weight: 700; margin-right: 2mm; }
+.box { border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid; }
+.warn { background: #fff4df; border-left: 1.4mm solid #e09400; }
+.info { background: #e8eefc; border-left: 1.4mm solid #2457d6; }
+.stop { background: #fdecec; border-left: 1.4mm solid #c62a2a; }
+ol li, ul li { margin: 1mm 0; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0; break-inside: avoid; }
+td, th { border: .3mm solid #c9cfda; padding: 1.5mm 2.2mm; text-align: left; vertical-align: top; }
+th { background: #f0f2f6; }
+code { background: #f0f2f6; padding: 0 1.2mm; border-radius: 1mm; font-size: 9.5pt; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.toc li { margin: 1.5mm 0; font-size: 11.5pt; }
+</style></head><body>
+
+<div class="cover">
+  <svg class="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2457d6"/><path d="M9 22 L16 8 L23 22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="22" r="2.4" fill="#ffb020"/></svg>
+  <h1>CoreCAM Guide</h1>
+  <p>From a DXF drawing to a finished part on the <b>Genmitsu 4040-PRO MAX</b> router or the <b>Warco DNC18</b> mill.</p>
+  <ul class="toc" style="margin-top:12mm">
+    <li><b>Part 1, students:</b> making your files with CoreCAM</li>
+    <li><b>Part 2, students:</b> at the Genmitsu 4040-PRO MAX</li>
+    <li><b>Part 3, students:</b> at the Warco DNC18</li>
+    <li><b>Part 4, technicians:</b> settings, cutters and materials</li>
+    <li><b>Part 5, IT:</b> installing on Windows and Mac</li>
+  </ul>
+</div>
+
+<div class="part">
+<h2>Part 1 · Making your files with CoreCAM</h2>
+<p class="lead">CoreCAM turns your drawing into <b>G-code</b>: the list of moves a CNC machine follows. It takes you through seven steps. You can't skip a step until it is done, and you can always go <b>Back</b>. The bar along the bottom tells you what to do next, and the blue <b>Next</b> button takes you on.</p>
+<div class="box info">You don't need to know about speeds, feeds or toolpaths. CoreCAM works them out from the machine, the material and the cutters your workshop has. Your job is to check that the <b>size</b>, the <b>material</b> and the <b>cuts</b> are right.</div>
+
+<div class="step"><h3><span class="n">1</span>Machine</h3>
+<p>Choose the machine you will use. Wood, plastics and thin aluminium usually go on the <b>Genmitsu</b> router. Metal parts (aluminium, brass, mild steel) go on the <b>Warco DNC18</b> mill. If you are not sure, ask.</p>
+<img class="shot" src="img/1-machine.png"></div>
+
+<div class="step"><h3><span class="n">2</span>Drawing</h3>
+<p>Open your DXF file (or drag it onto the window). Check the <b>width and height</b>. If they are wrong (for example 25 times too small), the drawing was made in different units: pick the right units under the size.</p>
+<p>Then choose where <b>zero</b> will be: the <b>front-left corner</b> of the part (easiest), or its <b>centre</b>. This is the point you will line the cutter up with on the machine.</p>
+<img class="shot" src="img/2-drawing.png">
+<div class="box warn"><b>Text must be outlines.</b> CoreCAM can't cut "live" text. In your CAD program, convert text to curves/outlines (Inkscape: <i>Path ▸ Object to Path</i>) before saving the DXF.</div></div>
+
+<div class="step"><h3><span class="n">3</span>Material</h3>
+<p>Choose the material and <b>measure its thickness with callipers</b>. A "6 mm" sheet is often 5.6 or 6.3 mm, and that matters. Then choose how it will be held down. CoreCAM tells you the <b>smallest piece of material</b> you need and shows where the clamps go (orange) so the cutter stays well away from them.</p>
+<img class="shot" src="img/3-material.png"></div>
+
+<div class="step"><h3><span class="n">4</span>Cuts</h3>
+<p>Every shape in your drawing is listed, with identical shapes (like four matching holes) grouped together. CoreCAM guesses the cut: <b>outlines are cut out</b>, <b>shapes inside are cut as holes</b>, and single lines are engraved. Click a shape in the picture to find it in the list.</p>
+<table><tr><th>Cut</th><th>What it does</th></tr>
+<tr><td><b>Cut out</b></td><td>Cuts right through around the outside of the line. Small <b>tabs</b> hold the part in the sheet until you snap it out.</td></tr>
+<tr><td><b>Hole</b></td><td>Cuts right through inside the line: holes and windows.</td></tr>
+<tr><td><b>Pocket</b></td><td>Clears the inside of a shape to a depth you choose, leaving a flat floor.</td></tr>
+<tr><td><b>Engrave</b></td><td>A shallow groove along the line itself.</td></tr>
+<tr><td><b>V-carve</b></td><td>A V-shaped cutter carves the inside of a shape with sloping walls. Great for lettering and logos.</td></tr>
+<tr><td><b>Chamfer</b></td><td>Bevels the top edge of a shape. Use it as well as cutting it out.</td></tr>
+<tr><td><b>Skip</b></td><td>Leaves the line out.</td></tr></table>
+<img class="shot" src="img/4-cuts.png"></div>
+
+<div class="step"><h3><span class="n">5</span>Cutters</h3>
+<p>CoreCAM chooses the cutters from the ones your workshop has, using <b>as few as possible</b>. Each cutter gets its own file, numbered in the order to run them: engraving and V-carving first, then pockets, then holes, and the outside last (so the part stays held until the end). Each card shows the <b>speed</b> (the dial setting on the Genmitsu router), the feed and how long it will take. Collect these cutters before you go to the machine.</p>
+<img class="shot" src="img/5-cutters.png"></div>
+
+<div class="step"><h3><span class="n">6</span>Preview</h3>
+<p>Press <b>play</b> and watch your part being cut in 3D (drag to turn it, scroll to zoom), or switch to <b>From above</b>. Check every shape is cut the way you meant, holes go through, the part is held by tabs, and nothing goes near the clamps.</p>
+<img class="shot" src="img/6-preview.png"></div>
+
+<div class="step"><h3><span class="n">7</span>Save and run</h3>
+<p><b>Save files</b> asks where to put them. For the DNC18, choose your USB stick. Then <b>Print job sheet</b>: it has your layout, the cutters and speeds in order, and every step at the machine, with a box for a technician to sign.</p>
+<img class="shot" src="img/7-save.png"></div>
+</div>
+
+<div class="part">
+<h2>Part 2 · At the Genmitsu 4040-PRO MAX</h2>
+<div class="box stop"><b>Before you start:</b> have a technician check your setup the first time. Safety glasses on. Dust extraction on. Long hair tied back. Never reach in while the router is spinning. Know where the stop button is.</div>
+<p>You run the files with <b>Candle</b> (or the sender your workshop uses) on the computer next to the machine. Your printed job sheet has the exact cutters and dial settings.</p>
+<ol>
+<li><b>Fix the material</b> square to the bed where the job sheet shows, with the clamps at the orange positions (or tape/screws if you chose that). For anything that cuts right through, put a <b>spoil board</b> underneath.</li>
+<li><b>Fit cutter 1</b> in the router collet. Push it in at least as far as the flutes, and tighten with both spanners.</li>
+<li>Switch on, open Candle, <b>Connect</b>, then <b>Home</b> the machine.</li>
+<li><b>Set X/Y zero:</b> jog the cutter over the zero point you chose (front-left corner or centre of the part, as shown on the job sheet), then click <b>Zero XY</b>.</li>
+<li><b>Set Z zero</b> on the <b>top of the material</b>: use the Z probe (touch plate), or lower the cutter until it just grips a sheet of paper, then click <b>Zero Z</b>. Raise the cutter about 10 mm.</li>
+<li><b>Open file 1</b> and check the picture in Candle looks like your part, in the right place.</li>
+<li>Set the router <b>speed dial</b> to the number on your job sheet, close the enclosure/guard and switch the router on.</li>
+<li>Click <b>Send</b>. Stay with the machine, with your hand near the stop button. If it sounds wrong, smokes, or the part moves, <b>stop</b>.</li>
+<li><b>More than one file?</b> When a file finishes, switch the router off and let it stop. Fit the next cutter, set <b>Z zero only</b> again (<b>never</b> re-zero X/Y between files), set the dial, then open and send the next file.</li>
+<li>When it's done: router off, vacuum the dust, remove the material, snap the part out of its tabs and sand them flat.</li>
+</ol>
+<div class="box info"><b>The router speed dial.</b> The Genmitsu's router doesn't take its speed from the file, so you set it by hand. CoreCAM picks the dial setting for your cutter and material. It is on the cutter card and the job sheet.</div>
+<h3>If something goes wrong</h3>
+<table><tr><th>What you see</th><th>What to do</th></tr>
+<tr><td>Cutter cuts in the air or digs in too deep</td><td>Z zero was wrong. Stop, re-set Z zero on the top of the material, start the file again.</td></tr>
+<tr><td>The part is in the wrong place, or cuts the clamps</td><td>Stop at once. X/Y zero was set in the wrong place. Ask a technician.</td></tr>
+<tr><td>Melted, furry edges in plastic</td><td>Stop and tell a technician: the speed or cutter may need changing.</td></tr>
+<tr><td>Candle shows an alarm</td><td>Don't keep pressing buttons. Ask a technician to clear it and home the machine.</td></tr></table>
+</div>
+
+<div class="part">
+<h2>Part 3 · At the Warco DNC18</h2>
+<div class="box stop"><b>Before you start:</b> have a technician check your setup. Safety glasses on, long hair tied back, sleeves rolled up, <b>no gloves</b> near the spinning cutter. Never clear chips by hand: use a brush, with the spindle stopped.</div>
+<p>The DNC18 runs your files from a <b>USB stick</b> plugged into its DDCS Expert controller. It sets its own spindle speed from the file.</p>
+<ol>
+<li>Put the USB stick with your files into the controller.</li>
+<li><b>Hold the material.</b> In the <b>vice</b>: sit it on parallels and grip the front and back edges, as shown on the job sheet (CoreCAM leaves extra material there so the cutter stays clear of the jaws and parallels). For through-cuts, there must be a gap under every cut. With <b>clamps</b>: use the positions on the job sheet, on a sacrificial plate.</li>
+<li><b>Fit cutter 1</b> in the spindle.</li>
+<li>Release the emergency stop, switch on and <b>home</b> the machine (on the DDCS: <b>F4 Go Home</b>, then <b>F6 All Go Home</b>).</li>
+<li><b>Set X/Y zero:</b> use the edge finder to find your zero point (front-left corner or centre of the part, from the job sheet). In <b>Coord Set (G54)</b>, use <b>Clear X</b> and <b>Clear Y</b>. Your technician will show you how.</li>
+<li><b>Set Z zero:</b> touch the cutter onto the top of the material (use a slip of paper), then <b>Clear Z</b>. Raise Z.</li>
+<li><b>Load file 1</b> from the USB stick (<b>Load NC</b>) and check the picture.</li>
+<li>Close the guard, press <b>Start</b> and stay with the machine with your hand near the stop button.</li>
+<li><b>More than one file?</b> When a file finishes and the spindle has stopped, fit the next cutter, set <b>Z zero only</b> (never change X/Y), then load and start the next file.</li>
+<li>When finished: spindle stopped, brush away chips, remove the part and file off sharp edges and burrs.</li>
+</ol>
+<div class="box warn"><b>Slow is normal.</b> Steel and brass are cut slowly on purpose. Don't turn up the feed: if the cutter squeals or chatters, stop and ask.</div>
+</div>
+
+<div class="part">
+<h2>Part 4 · Technicians</h2>
+<p>Click <b>Technician</b> (top right) and enter the PIN. <b>The PIN is 1234 when CoreCAM is installed: change it straight away</b> (Deploy, PIN and reset tab). Changes save as you make them, separately for each machine.</p>
+<img class="shot" src="img/8-tech.png">
+<h3>Machine and defaults</h3>
+<p>Travel, maximum feeds, the spindle, and job defaults. The defaults include:</p>
+<ul>
+<li>safe height;</li>
+<li>how far through-cuts go below the material;</li>
+<li>the spare material margin;</li>
+<li>clamp clearance;</li>
+<li>tabs;</li>
+<li>the finishing pass (automatic: on for acrylic and metals);</li>
+<li>climb or conventional milling;</li>
+<li>the G-code sender named in the instructions.</li>
+</ul>
+<p>For the Genmitsu, <b>Router dial speeds</b> is the rpm at each dial position. CoreCAM picks a dial position for every cutter and tells students the number. Check these against your router.</p>
+<h3>Cutters</h3>
+<p>Students only ever get cutters that are ticked. Add every cutter you stock: diameter, flute length (CoreCAM won't plan a through-cut deeper than a cutter can reach), number of flutes, HSS or carbide, and for V-bits the angle and tip width. CoreCAM uses the largest end mill that fits all the cut-outs, holes and pockets, adds a smaller one only where needed, and prefers V-bits for engraving, V-carving (nearest 60°) and chamfers (nearest 90°).</p>
+<img class="shot" src="img/9-tech-cutters.png">
+<h3>Materials</h3>
+<p>Each material's chip load (at Ø3 and Ø6, interpolated), depth per pass, pocket stepover, ramp angle and feed limits. Untick a material to hide it on that machine. The DNC18 has its own values because it is much stiffer than the router.</p>
+<h3>Output</h3>
+<table><tr><th></th><th>Genmitsu 4040-PRO MAX</th><th>Warco DNC18</th></tr>
+<tr><td>Format</td><td>GRBL: <code>G21 G90 G94 G17</code>, straight moves only, ends <code>M2</code></td><td>DDCS Expert: <code>G21 G90 G17 G40 G49 G80</code>, <code>G54</code>, dwell <code>G4 P</code> in ms, ends <code>M30</code></td></tr>
+<tr><td>Spindle</td><td><code>M3 S…</code> is included but the speed is set on the router dial</td><td><code>M3 S…</code> sets the speed, with a dwell for spin-up</td></tr>
+<tr><td>Files</td><td colspan="2">One <code>.nc</code> file per cutter, named <code>part_1of3_V60.nc</code> etc. Each starts with comments describing the cutter, speed, zero point and material size.</td></tr></table>
+</div>
+
+<div class="part">
+<h2>Part 5 · IT: installing CoreCAM</h2>
+<h3>Windows (Group Policy)</h3>
+<ol>
+<li>Copy <code>CoreCAM-{{VERSION}}-x64.msi</code> to a network share that computers can read (Domain Computers need Read).</li>
+<li>Group Policy Management ▸ edit a GPO linked to the computers' OU ▸ <i>Computer Configuration ▸ Policies ▸ Software Settings ▸ Software installation</i> ▸ New ▸ Package. Use the UNC path (<code>\\server\share\CoreCAM-{{VERSION}}-x64.msi</code>) and choose <b>Assigned</b>.</li>
+<li>It installs at the next restart. CoreCAM goes in <code>C:\Program Files\CoreCAM</code>, with Start menu shortcuts (CoreCAM and CoreCAM Guide) and a shortcut on every user's desktop. To leave out the desktop shortcut, install with <code>DESKTOP_SHORTCUT=0</code> (use a transform or <code>msiexec /i … DESKTOP_SHORTCUT=0</code>).</li>
+<li>Silent install by hand or with other tools: <code>msiexec /i CoreCAM-{{VERSION}}-x64.msi /qn</code>.</li>
+</ol>
+<p>CoreCAM needs <b>Microsoft Edge</b> (or Google Chrome) and opens in its own app window. It doesn't need administrator rights or internet access, and it doesn't install any drivers. It uses a local address, <code>127.0.0.1:47821</code> to <code>47825</code>, which never leaves the PC. Newer versions upgrade older ones automatically, including CoreCAM 1.x.</p>
+<div class="box warn">Windows SmartScreen may warn about the unsigned program the first time it is run by hand. Installs through Group Policy are not affected. If your organisation has a code-signing certificate, sign <code>CoreCAM.exe</code> and the MSI.</div>
+<h3>The same settings on every PC</h3>
+<p>A technician sets things up once, then uses <b>Technician ▸ Deploy, PIN and reset ▸ Export settings file</b>. Copy that file to:</p>
+<ul><li>Windows: <code>C:\ProgramData\CoreCAM\settings.json</code> (for example with a Group Policy Preferences ▸ Files item)</li>
+<li>Mac: <code>/Library/Application Support/CoreCAM/settings.json</code></li></ul>
+<p>When CoreCAM starts it uses this file if it is newer than the settings already on that PC. The file includes both machines, all cutters and materials, and the technician PIN (stored hashed). To push a change, export again and replace the file.</p>
+<h3>Mac</h3>
+<p>On a Mac with Apple's free Command Line Tools, double-click <b>Build CoreCAM</b> in the <i>CoreCAM for Mac</i> folder. It builds and signs the app for that Mac and offers to put it in Applications. Copy the built <code>CoreCAM.app</code> to other Macs with your usual tools (it runs on macOS 12 or later, Apple silicon and Intel).</p>
+<h3>Web version</h3>
+<p>CoreCAM is also one self-contained page (<code>corecam.html</code>) that works in Edge, Chrome or Safari with no install. Settings are then kept in that browser only.</p>
+</div>
+</body></html>

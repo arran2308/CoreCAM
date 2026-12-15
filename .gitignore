@@ -1,0 +1,14 @@
+# build output (made by scripts/release.sh)
+dist/
+build/
+release/
+test/shots/
+docs/img/
+win/launcher/app/index.html
+win/launcher/app.manifest
+win/launcher/cc.rc
+win/launcher/*.syso
+*.exe
+*.msi
+node_modules/
+.DS_Store

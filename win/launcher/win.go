@@ -3,17 +3,19 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"unsafe"
 )
 
 func openWindow(port int) bool {
-	url := fmt.Sprintf("http://127.0.0.1:%d/?rrwin=1", port)
+	url := fmt.Sprintf("http://127.0.0.1:%d/?ccwin=1", port)
 	browser := findBrowser()
 	if browser == "" {
 		fail("CoreCAM needs Microsoft Edge or Google Chrome, and neither was found on this computer.\n\nAsk IT to install Microsoft Edge.")
@@ -78,7 +80,6 @@ func regDefault(root syscall.Handle, path string) string {
 }
 
 func fail(msg string) {
-	user32 := syscall.NewLazyDLL("user32.dll")
 	box := user32.NewProc("MessageBoxW")
 	t, _ := syscall.UTF16PtrFromString(appTitle)
 	m, _ := syscall.UTF16PtrFromString(msg)
@@ -103,4 +104,97 @@ func expandPercent(s string) string {
 	}
 	b.WriteString(s)
 	return b.String()
+}
+
+// ---- Windows folder chooser (SHBrowseForFolder), shown on top of the CoreCAM window ----
+
+var (
+	shell32  = syscall.NewLazyDLL("shell32.dll")
+	ole32    = syscall.NewLazyDLL("ole32.dll")
+	user32   = syscall.NewLazyDLL("user32.dll")
+	kernel32 = syscall.NewLazyDLL("kernel32.dll")
+
+	pSHBrowseForFolder   = shell32.NewProc("SHBrowseForFolderW")
+	pSHGetPathFromIDList = shell32.NewProc("SHGetPathFromIDListW")
+	pCoInitializeEx      = ole32.NewProc("CoInitializeEx")
+	pCoUninitialize      = ole32.NewProc("CoUninitialize")
+	pCoTaskMemFree       = ole32.NewProc("CoTaskMemFree")
+	pSetWindowPos        = user32.NewProc("SetWindowPos")
+	pSetForegroundWindow = user32.NewProc("SetForegroundWindow")
+	pGetForegroundWindow = user32.NewProc("GetForegroundWindow")
+	pGetWindowThreadPID  = user32.NewProc("GetWindowThreadProcessId")
+	pAttachThreadInput   = user32.NewProc("AttachThreadInput")
+	pBringWindowToTop    = user32.NewProc("BringWindowToTop")
+	pSendMessage         = user32.NewProc("SendMessageW")
+	pGetCurrentThreadId  = kernel32.NewProc("GetCurrentThreadId")
+	browseStart          *uint16
+	browseCallback       = syscall.NewCallback(browseProc)
+)
+
+type browseInfo struct {
+	hwndOwner      uintptr
+	pidlRoot       uintptr
+	pszDisplayName *uint16
+	lpszTitle      *uint16
+	ulFlags        uint32
+	lpfn           uintptr
+	lParam         uintptr
+	iImage         int32
+}
+
+func browseProc(hwnd, msg, lp, data uintptr) uintptr {
+	if msg == 1 { // BFFM_INITIALIZED: bring the dialog to the front and open it at the last folder used
+		pSetWindowPos.Call(hwnd, ^uintptr(0), 0, 0, 0, 0, 0x0001|0x0002) // HWND_TOPMOST, SWP_NOSIZE|SWP_NOMOVE
+		fg, _, _ := pGetForegroundWindow.Call()
+		ft, _, _ := pGetWindowThreadPID.Call(fg, 0)
+		me, _, _ := pGetCurrentThreadId.Call()
+		if ft != 0 && ft != me {
+			pAttachThreadInput.Call(me, ft, 1)
+			pSetForegroundWindow.Call(hwnd)
+			pBringWindowToTop.Call(hwnd)
+			pAttachThreadInput.Call(me, ft, 0)
+		} else {
+			pSetForegroundWindow.Call(hwnd)
+		}
+		if browseStart != nil {
+			pSendMessage.Call(hwnd, 0x467, 1, uintptr(unsafe.Pointer(browseStart))) // BFFM_SETSELECTIONW
+		}
+	}
+	return 0
+}
+
+func pickFolder(title, start string) (string, bool, error) {
+	type result struct {
+		dir string
+		ok  bool
+		err error
+	}
+	ch := make(chan result, 1)
+	go func() {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		pCoInitializeEx.Call(0, 2) // COINIT_APARTMENTTHREADED
+		defer pCoUninitialize.Call()
+		t, _ := syscall.UTF16PtrFromString(title)
+		browseStart = nil
+		if start != "" {
+			browseStart, _ = syscall.UTF16PtrFromString(start)
+		}
+		name := make([]uint16, 260)
+		bi := browseInfo{pszDisplayName: &name[0], lpszTitle: t, ulFlags: 0x0001 | 0x0040 | 0x0010, lpfn: browseCallback} // RETURNONLYFSDIRS|NEWDIALOGSTYLE|EDITBOX
+		pidl, _, _ := pSHBrowseForFolder.Call(uintptr(unsafe.Pointer(&bi)))
+		if pidl == 0 {
+			ch <- result{}
+			return
+		}
+		defer pCoTaskMemFree.Call(pidl)
+		buf := make([]uint16, 1024)
+		if r, _, _ := pSHGetPathFromIDList.Call(pidl, uintptr(unsafe.Pointer(&buf[0]))); r == 0 {
+			ch <- result{err: errors.New("that place can't hold files; choose a folder or drive")}
+			return
+		}
+		ch <- result{dir: syscall.UTF16ToString(buf), ok: true}
+	}()
+	r := <-ch
+	return r.dir, r.ok, r.err
 }

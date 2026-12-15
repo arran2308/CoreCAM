@@ -1,3 +1,3 @@
-module routerready
+module corecam
 
 go 1.22

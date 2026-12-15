@@ -8,6 +8,29 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [2.0.0] - 2026-12-15
+
+CoreCAM rebuilt from scratch for students with no CNC experience.
+
+### Added
+- A guided seven-step workflow: Machine, Drawing, Material, Cuts, Cutters, Preview, Save. Students can't move on while something is wrong, and the reason is given in plain words.
+- G-code for both machines: the Genmitsu 4040-PRO MAX (GRBL, router speed set on the dial) and the Warco DNC18 (DDCS Expert, spindle speed set by the file).
+- Cut types: cut out (with tabs), hole, pocket, engrave, V-carve and chamfer. Identical shapes are grouped and set together.
+- As many cutters as the job needs, chosen automatically, one file per cutter, numbered in the order to run them.
+- Materials: wood, acrylic, HDPE and aluminium, plus brass and mild steel on the DNC18. Feeds and speeds are worked out for each machine.
+- Work zero at the front-left corner or the centre of the part. A units check for drawings saved in cm or inches.
+- Hold-down planning: clamp positions, tape/screws, or the DNC18 vice (with room kept for the jaws and parallels), and the size of material needed.
+- A 3D material-removal preview and a top view, with play, speed and scrub controls.
+- A printable one-page job sheet: layout, cutters, speeds, every step at the machine, and a technician sign-off.
+- A technician area behind a PIN (1234 until changed) for machine settings, materials, cutters and job defaults, with export and import.
+- A deployed settings file (Windows: `C:\ProgramData\CoreCAM\settings.json`, Mac: `/Library/Application Support/CoreCAM/settings.json`) that is applied when it is newer.
+- Windows: an MSI for Group Policy with Start menu and desktop shortcuts. It upgrades every 1.x version. A Windows folder chooser lets students save straight to a USB stick.
+- Mac: a native app with Save, Print, Open and the Help menu.
+- A new CoreCAM Guide (PDF) for students, technicians and IT.
+
+### Removed
+- Live machine control of the Genmitsu and the built-in GRBL simulator. Files are now run in Candle (or the workshop's sender) and from USB on the DNC18.
+
 ## [1.1.7] - 2026-12-04
 
 The app is renamed from Router Ready to **CoreCAM** and supports a second machine. Versions 1.0.1 to 1.1.6 were released between 1.0.0 and this one, but their builds weren't kept, so this entry covers every change since 1.0.0.
