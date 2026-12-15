@@ -1,6 +1,7 @@
 # Tags every version commit on main and publishes a GitHub Release for it.
 # A version commit is one whose subject is "CoreCAM x.y.z" (or "Router Ready x.y.z" for the early versions).
-# The release notes are that version's section of CHANGELOG.md. Versions already tagged are left alone.
+# The release notes are that version's section of CHANGELOG.md, and the guide in docs/ at that commit is attached.
+# Versions already tagged are left alone.
 name: Tag releases
 on:
   push:
@@ -35,4 +36,19 @@ jobs:
             [[ $v == 0.* ]] && flags+=(--prerelease)
             gh release create "$tag" --target "$sha" --title "$name $v" --notes-file notes.md "${flags[@]}"
             echo "created $tag"
+          done
+      - name: Attach each version's guide to its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The guide in docs/ at each version's commit is that version's guide.
+          git log --format='%H %s' main | while read -r sha subject; do
+            [[ $subject =~ ^(CoreCAM|Router\ Ready)\ ([0-9]+\.[0-9]+\.[0-9]+)$ ]] || continue
+            v=${BASH_REMATCH[2]}; tag="v$v"; asset="CoreCAM-$v-Guide.pdf"
+            git cat-file -e "$sha:docs/CoreCAM Guide.pdf" 2>/dev/null || continue
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx "$asset"; then continue; fi
+            git show "$sha:docs/CoreCAM Guide.pdf" > "$asset"
+            gh release upload "$tag" "$asset"
+            echo "attached $asset to $tag"
           done

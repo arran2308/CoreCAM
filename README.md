@@ -1,4 +1,6 @@
-# CoreCAM
+<p align="center"><img src="assets/logo/corecam-logo.svg" alt="CoreCAM logo" width="112"></p>
+
+<h1 align="center">CoreCAM</h1>
 
 CoreCAM is CAM software for GRBL and DDCS-controlled CNC routers and mills. It converts 2D DXF drawings into machine-ready G-code through a guided workflow, with built-in profiles for the Genmitsu 4040-PRO MAX and Warco DNC18.
 
@@ -43,7 +45,7 @@ To apply the same settings on every workstation, export them from the administra
 
 ## Documentation
 
-- [CoreCAM Guide](docs/CoreCAM%20Guide.pdf): operation, machine setup, administration and deployment.
+- [CoreCAM Guide](docs/CoreCAM%20Guide.pdf): operation, machine setup, administration and deployment. Each release includes the guide for that version.
 - [Changelog](CHANGELOG.md): changes in each release.
 
 ## Building from source
