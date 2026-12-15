@@ -66,13 +66,13 @@ code { background: #f0f2f6; padding: 0 1.2mm; border-radius: 1mm; font-size: 9.5
 <tr><td><b>Hole</b></td><td>Cuts right through inside the line: holes and windows.</td></tr>
 <tr><td><b>Pocket</b></td><td>Clears the inside of a shape to a depth you choose, leaving a flat floor.</td></tr>
 <tr><td><b>Engrave</b></td><td>A shallow groove along the line itself.</td></tr>
-<tr><td><b>V-carve</b></td><td>A V-shaped cutter carves the inside of a shape with sloping walls. Great for lettering and logos.</td></tr>
-<tr><td><b>Chamfer</b></td><td>Bevels the top edge of a shape. Use it as well as cutting it out.</td></tr>
+<tr><td><b>V-carve</b></td><td>A V-shaped cutter carves the inside of a shape with sloping walls. Great for lettering and logos. Only shown when the workshop has set up a V-bit.</td></tr>
+<tr><td><b>Chamfer</b></td><td>Bevels the top edge of a shape. Use it as well as cutting it out. Only shown when the workshop has set up a V-bit.</td></tr>
 <tr><td><b>Skip</b></td><td>Leaves the line out.</td></tr></table>
 <img class="shot" src="img/4-cuts.png"></div>
 
 <div class="step"><h3><span class="n">5</span>Cutters</h3>
-<p>CoreCAM chooses the cutters from the ones your workshop has, using <b>as few as possible</b>. Each cutter gets its own file, numbered in the order to run them: engraving and V-carving first, then pockets, then holes, and the outside last (so the part stays held until the end). Each card shows the <b>speed</b> (the dial setting on the Genmitsu router), the feed and how long it will take. Collect these cutters before you go to the machine.</p>
+<p>CoreCAM chooses the cutters from the ones your workshop has, using <b>as few as possible</b>. With the standard set, that is the <b>5 mm 2-flute end mill</b> where it fits, or the <b>3 mm 4-flute end mill</b> when the drawing has small holes or narrow gaps. Each cutter gets its own file, numbered in the order to run them: engraving and V-carving first, then pockets, then holes, and the outside last (so the part stays held until the end). Each card shows the <b>speed</b> (the dial setting on the Genmitsu router), the feed and how long it will take. Collect these cutters before you go to the machine.</p>
 <img class="shot" src="img/5-cutters.png"></div>
 
 <div class="step"><h3><span class="n">6</span>Preview</h3>
@@ -145,8 +145,10 @@ code { background: #f0f2f6; padding: 0 1.2mm; border-radius: 1mm; font-size: 9.5
 <li>the G-code sender named in the instructions.</li>
 </ul>
 <p>For the Genmitsu, <b>Router dial speeds</b> is the rpm at each dial position. CoreCAM picks a dial position for every cutter and tells students the number. Check these against your router.</p>
+<h3>Machine photo</h3>
+<p>On the <b>Machine and defaults</b> tab, <b>Choose photo…</b> sets the picture students see when they pick a machine. Use a photo of your own machine. It is saved with the settings, so an exported settings file takes it to every PC.</p>
 <h3>Cutters</h3>
-<p>Students only ever get cutters that are ticked. Add every cutter you stock: diameter, flute length (CoreCAM won't plan a through-cut deeper than a cutter can reach), number of flutes, HSS or carbide, and for V-bits the angle and tip width. CoreCAM uses the largest end mill that fits all the cut-outs, holes and pockets, adds a smaller one only where needed, and prefers V-bits for engraving, V-carving (nearest 60°) and chamfers (nearest 90°).</p>
+<p>CoreCAM comes set up with the workshop's <b>5 mm 2-flute</b> and <b>3 mm 4-flute</b> carbide end mills on both machines. Check the flute lengths (15 mm and 12 mm are assumed). V-bits are listed but not ticked: tick one to let students V-carve and chamfer. Students only ever get cutters that are ticked. Add every cutter you stock: diameter, flute length (CoreCAM won't plan a through-cut deeper than a cutter can reach), number of flutes, HSS or carbide, and for V-bits the angle and tip width. CoreCAM uses the largest end mill that fits all the cut-outs, holes and pockets, adds a smaller one only where needed, and prefers V-bits for engraving, V-carving (nearest 60°) and chamfers (nearest 90°). If one cutter can do the whole job, it uses just that one, so there are no cutter changes.</p>
 <img class="shot" src="img/9-tech-cutters.png">
 <h3>Materials</h3>
 <p>Each material's chip load (at Ø3 and Ø6, interpolated), depth per pass, pocket stepover, ramp angle and feed limits. Untick a material to hide it on that machine. The DNC18 has its own values because it is much stiffer than the router.</p>

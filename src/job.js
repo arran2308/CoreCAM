@@ -81,7 +81,7 @@ function groupLabel(g) {
 
 /* ---------- cuts ---------- */
 function defaultCut(s) { return !s.closed ? 'engrave' : s.depth % 2 ? 'inside' : 'outside'; }
-const cutsFor = s => CUT_ORDER.filter(k => s.closed || !CUTS[k].closed);
+const cutsFor = s => CUT_ORDER.filter(k => (s.closed || !CUTS[k].closed) && (CUTS[k].cutter !== 'vbit' || lib().some(c => c.type === 'vbit')));
 function defaultDepth(type) {
   const T = S.thickness || 6;
   if (type === 'pocket') return Math.round(Math.min(T / 2, 5) * 10) / 10;

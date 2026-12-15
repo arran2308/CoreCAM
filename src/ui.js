@@ -79,7 +79,7 @@ function renderView() {
 /* ---------- step 1: machine ---------- */
 function stepMachine() {
   const card = id => { const M = MACHINES[id], ms = SET.machines[id];
-    return `<button class="choice mcard ${S.mid === id ? 'on' : ''}" data-act="machine" data-id="${id}"><div class="pic">${machinePic[id]}</div><div class="body"><div class="t">${M.name}</div><div class="s">${M.blurb}</div>
+    return `<button class="choice mcard ${S.mid === id ? 'on' : ''}" data-act="machine" data-id="${id}"><div class="pic${ms.photo ? ' photo' : ''}">${ms.photo ? `<img src="${ms.photo}" alt="${M.name}">` : machinePic[id]}</div><div class="body"><div class="t">${M.name}</div><div class="s">${M.blurb}</div>
       <ul><li>Cuts: ${MATERIALS.filter(m => ms.materials[m.id] && ms.materials[m.id].on).map(m => m.name.toLowerCase()).join(', ')}</li><li>Largest part: about ${ms.bedX - 2 * ms.margin} × ${ms.bedY - 2 * ms.margin} mm</li><li>${M.run}</li></ul></div></button>`; };
   return `<h2>Welcome to CoreCAM</h2><p class="lead">CoreCAM turns your drawing into the files a CNC machine needs to cut it out. It takes you through it one step at a time, so you don't need to have done this before. <b>First, which machine are you using?</b></p>
     <div class="choices two">${card('genmitsu')}${card('dnc18')}</div>

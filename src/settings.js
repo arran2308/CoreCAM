@@ -27,13 +27,18 @@ function normMachine(id, s) {
   o.dial = o.dial.map(Number).filter(v => v >= 1000 && v <= 100000).sort((a, b) => a - b);
   if (o.minRpm > o.maxRpm) o.minRpm = o.maxRpm;
   if (!['auto', 'on', 'off'].includes(o.finish)) o.finish = 'auto';
+  // a photo of the workshop's own machine, set by a technician
+  o.photo = typeof o.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(o.photo) && o.photo.length < 2e6 ? o.photo : '';
   o.materials = {};
   for (const k in d.materials) {
     const v = Object.assign({}, d.materials[k], ((s && s.materials) || {})[k] || {});
     for (const q in MAT_LIMITS) { const n = clampNum(v[q], MAT_LIMITS[q]); v[q] = n === null ? d.materials[k][q] : n; }
     v.on = v.on !== false; o.materials[k] = v;
   }
-  const cs = Array.isArray(s && s.cutters) ? s.cutters : d.cutters;
+  // keep the technician's cutter list; replace an untouched one with the current supplied list
+  const keep = Array.isArray(s && s.cutters) && (s.cuttersEdited || (s.libv || 1) >= LIBV);
+  const cs = keep ? s.cutters : d.cutters;
+  o.cuttersEdited = !!(keep && s.cuttersEdited); o.libv = LIBV;
   o.cutters = cs.filter(c => c && (c.type === 'flat' || c.type === 'vbit')).map((c, i) => {
     const q = Object.assign({ id: 'c' + i + '_' + Math.random().toString(36).slice(2, 6), flutes: 2, len: 10, angle: 90, tipD: 0, cm: 'carbide', on: true, name: '' }, c);
     for (const k in CUTTER_LIMITS) { const n = clampNum(q[k], CUTTER_LIMITS[k]); q[k] = n === null ? 1 : n; }

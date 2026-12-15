@@ -44,7 +44,9 @@ function openTech() {
     const ms = SET.machines[T.mid];
     let body = '';
     if (T.tab === 'machine') {
-      body = `<div class="grid">${MFIELDS.map(([title, fs]) => `<div><h3 style="margin:8px 0">${title}</h3>${fs.map(([k, label, unit, help]) => {
+      body = `<div class="photoset"><div class="ph">${ms.photo ? `<img src="${ms.photo}" alt="">` : machinePic[T.mid]}</div><div><b>Machine photo</b><div class="small mute" style="margin:2px 0 8px">Shown to students when they choose a machine. Use a photo of your own ${esc(MACHINES[T.mid].name)}, taken landscape.</div>
+        <button class="btn" data-do="photo">Choose photo…</button> ${ms.photo ? '<button class="btn" data-do="nophoto">Use the drawing instead</button>' : ''}</div></div>
+        <div class="grid">${MFIELDS.map(([title, fs]) => `<div><h3 style="margin:8px 0">${title}</h3>${fs.map(([k, label, unit, help]) => {
         let inp;
         if (unit === 'bool') inp = `<input type="checkbox" data-k="${k}" ${ms[k] ? 'checked' : ''} style="width:auto">`;
         else if (unit === 'list') inp = `<input type="text" data-k="${k}" value="${ms.dial.join(', ')}" style="width:190px">`;
@@ -58,7 +60,7 @@ function openTech() {
         <table><tr><th>Show</th><th>Material</th>${MATCOLS.map(c => `<th>${c[1]}${c[2] ? `<br><span style="font-weight:400">${c[2]}</span>` : ''}</th>`).join('')}</tr>
         ${Object.entries(ms.materials).map(([id, v]) => `<tr><td><input type="checkbox" data-mat="${id}" data-mk="on" ${v.on ? 'checked' : ''}></td><td><b>${esc(MATERIALS.find(x => x.id === id).name)}</b></td>${MATCOLS.map(c => `<td><input type="number" step="any" data-mat="${id}" data-mk="${c[0]}" value="${v[c[0]]}"></td>`).join('')}</tr>`).join('')}</table>`;
     } else if (T.tab === 'cutters') {
-      body = `<p class="small mute" style="margin-top:0">The cutters the workshop has for this machine. CoreCAM chooses from the ticked ones, using as few as possible. Flute length must be at least the material thickness for through-cuts.</p>
+      body = `<p class="small mute" style="margin-top:0">The cutters the workshop has for this machine. For each job CoreCAM picks from the ticked ones: the largest end mill that can do every cut, plus a smaller one only for features the larger one can't reach. Tick a V-bit to let students V-carve and chamfer. Flute length must be at least the material thickness for through-cuts.</p>
         <table><tr><th>Use</th><th>Type</th><th>Diameter<br><span style="font-weight:400">mm</span></th><th>V angle<br><span style="font-weight:400">°</span></th><th>Tip width<br><span style="font-weight:400">mm</span></th><th>Flutes</th><th>Flute length<br><span style="font-weight:400">mm</span></th><th>Made of</th><th>Note for students</th><th></th></tr>
         ${ms.cutters.map((c, i) => `<tr><td><input type="checkbox" data-cut="${i}" data-ck="on" ${c.on ? 'checked' : ''}></td><td><select data-cut="${i}" data-ck="type"><option value="flat" ${c.type === 'flat' ? 'selected' : ''}>End mill</option><option value="vbit" ${c.type === 'vbit' ? 'selected' : ''}>V-bit / chamfer</option></select></td>
           <td><input type="number" step="any" data-cut="${i}" data-ck="dia" value="${c.dia}"></td><td>${c.type === 'vbit' ? `<input type="number" step="any" data-cut="${i}" data-ck="angle" value="${c.angle}">` : ''}</td><td>${c.type === 'vbit' ? `<input type="number" step="any" data-cut="${i}" data-ck="tipD" value="${c.tipD}">` : ''}</td>
@@ -79,19 +81,25 @@ function openTech() {
     box.innerHTML = `<div class="th"><h2>Technician settings</h2><div class="seg">${Object.values(MACHINES).map(M => `<button data-m="${M.id}" class="${T.mid === M.id ? 'on' : ''}">${M.name}</button>`).join('')}</div><span class="sp"></span><span class="small mute">Changes are saved straight away</span><button class="btn pri" data-do="close">Done</button></div>
       <div class="tabs">${[['machine', 'Machine and defaults'], ['materials', 'Materials'], ['cutters', 'Cutters'], ['deploy', 'Deploy, PIN and reset']].map(([k, t]) => `<button data-t="${k}" class="${T.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="tb">${body}</div>`;
   };
-  const changed = () => { SET.machines[T.mid] = normMachine(T.mid, SET.machines[T.mid]); saveSettings(); };
+  const changed = (cutters) => { if (cutters) SET.machines[T.mid].cuttersEdited = true; SET.machines[T.mid] = normMachine(T.mid, SET.machines[T.mid]); saveSettings(); };
   box.addEventListener('change', e => {
     const t = e.target, ms = SET.machines[T.mid], d = t.dataset;
     if (d.k) { ms[d.k] = t.type === 'checkbox' ? t.checked : d.k === 'dial' || t.type === 'text' || t.tagName === 'SELECT' ? t.value : parseFloat(t.value); changed(); paint(); }
     if (d.mat) { ms.materials[d.mat][d.mk] = t.type === 'checkbox' ? t.checked : parseFloat(t.value); changed(); paint(); }
-    if (d.cut !== undefined) { const c = ms.cutters[+d.cut]; c[d.ck] = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' || t.type === 'text' ? t.value : parseFloat(t.value); changed(); paint(); }
+    if (d.cut !== undefined) { const c = ms.cutters[+d.cut]; c[d.ck] = t.type === 'checkbox' ? t.checked : t.tagName === 'SELECT' || t.type === 'text' ? t.value : parseFloat(t.value); changed(true); paint(); }
   });
   box.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset, ms = SET.machines[T.mid];
     if (d.m) { T.mid = d.m; paint(); }
     else if (d.t) { T.tab = d.t; paint(); }
-    else if (d.del !== undefined) { ms.cutters.splice(+d.del, 1); changed(); paint(); }
-    else if (d.add) { ms.cutters.push({ id: 'c' + Date.now().toString(36), type: d.add, dia: d.add === 'vbit' ? 6 : 3, angle: 90, tipD: 0, flutes: 2, len: d.add === 'vbit' ? 6 : 12, cm: isMillId(T.mid) ? 'hss' : 'carbide', on: true, name: '' }); changed(); paint(); }
+    else if (d.del !== undefined) { ms.cutters.splice(+d.del, 1); changed(true); paint(); }
+    else if (d.add) { ms.cutters.push({ id: 'c' + Date.now().toString(36), type: d.add, dia: d.add === 'vbit' ? 6 : 3, angle: 90, tipD: 0, flutes: 2, len: d.add === 'vbit' ? 6 : 12, cm: 'carbide', on: true, name: '' }); changed(true); paint(); }
+    else if (d.do === 'photo') {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+      i.onchange = async () => { const f = i.files[0]; if (!f) return; try { ms.photo = await shrinkPhoto(f); changed(); paint(); toast('Photo saved.'); } catch (err) { toast('That picture could not be used. Try a JPEG or PNG photo.'); } };
+      i.click();
+    }
+    else if (d.do === 'nophoto') { ms.photo = ''; changed(); paint(); }
     else if (d.do === 'close') { m.remove(); afterSettings(); }
     else if (d.do === 'export') { await saveFiles([{ filename: 'settings.json', data: exportSettings() }]); }
     else if (d.do === 'import') {
@@ -106,6 +114,20 @@ function openTech() {
   paint();
 }
 const isMillId = id => MACHINES[id].kind === 'mill';
+// make a photo small enough to keep in the settings (and the deployed settings file): 900 × 600 JPEG, cropped to fit
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const W = 900, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
 // settings changed: re-check the student's job against them
 function afterSettings() {
   if (S.mid) {

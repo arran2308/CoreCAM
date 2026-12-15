@@ -106,6 +106,12 @@ kbd, .k { display: inline-block; padding: 0 6px; border: 1px solid var(--line); 
 .mcard { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; }
 .mcard .pic { background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; height: 190px; }
 .mcard .pic svg { height: 170px; }
+.mcard .pic.photo { height: 230px; background: #e4e9f2; display: block; overflow: hidden; flex: none; }
+.mcard .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photoset { display: flex; gap: 14px; align-items: center; padding: 6px 0 14px; border-bottom: 1px solid var(--line2); margin-bottom: 8px; }
+.photoset .ph { width: 150px; height: 100px; border-radius: 8px; background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; overflow: hidden; flex: none; border: 1px solid var(--line); }
+.photoset .ph img { width: 100%; height: 100%; object-fit: cover; }
+.photoset .ph svg { height: 90px; }
 .mcard .body { padding: 16px 18px 18px; }
 .mcard .t { font-size: 19px; }
 .mcard ul { margin: 10px 0 0; padding-left: 18px; color: var(--mute); font-size: 14px; line-height: 1.6; }
@@ -191,6 +197,7 @@ details.more summary { cursor: pointer; color: var(--acc); font-weight: 600; fon
 .tech td { padding: 4px 6px; border-bottom: 1px solid var(--line2); }
 .tech td input[type=number], .tech td input[type=text], .tech td select { width: 76px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .tech td input[type=text] { width: 160px; }
+.tech td select { width: auto; }
 .tech .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 26px; }
 .tech .row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line2); font-size: 14px; }
 .tech .row label { flex: 1; }

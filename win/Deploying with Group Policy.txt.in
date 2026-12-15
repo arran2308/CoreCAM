@@ -43,6 +43,7 @@ WHAT IS IN THIS FOLDER
   To change settings later, export again and replace the file.
 
   The technician PIN is 1234 until it is changed. Change it before exporting.
+  The file also carries the machine photos a technician sets (Technician > Machine and defaults > Choose photo).
 
 4. "WINDOWS PROTECTED YOUR PC"
   CoreCAM.exe is not code-signed, so SmartScreen may warn if someone runs it by hand. Installs through Group Policy

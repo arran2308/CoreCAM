@@ -3,6 +3,8 @@
 // (with an absolute cap `doc`), pocket stepover as a fraction of the diameter, ramp angle, feed and plunge caps.
 // `mill` replaces values on the Warco DNC18, which is far more rigid but slower-spinning than the router.
 // `vc` is the cutting speed (m/min) for HSS and carbide cutters, used where the spindle is slow enough to matter.
+// bump when the supplied cutter lists change: PCs whose technician hasn't edited the cutters get the new list
+const LIBV = 2;
 const MATKEYS = ['c3', 'c6', 'doc', 'depth', 'so', 'ramp', 'maxF', 'maxP'];
 const MATERIALS = [
   { id: 'wood', name: 'Wood', sub: 'Plywood, MDF, solid timber', c3: 0.035, c6: 0.07, doc: 1.0, depth: 0.5, so: 0.4, ramp: 8, maxF: 1500, maxP: 300, leave: 0.2, vc: { hss: 300, carbide: 600 },
@@ -48,12 +50,10 @@ const MACHINES = {
     blurb: 'CNC router. Best for wood, plastics and thin aluminium.', run: 'Run the files with Candle (or your workshop\'s G-code sender) on the computer next to the machine.',
     over: {},
     cutters: [
-      { id: 'g1', type: 'flat', dia: 3.175, flutes: 2, len: 12, cm: 'carbide', on: true, name: '' },
-      { id: 'g2', type: 'flat', dia: 2, flutes: 2, len: 8, cm: 'carbide', on: true, name: '' },
-      { id: 'g3', type: 'flat', dia: 1, flutes: 2, len: 4, cm: 'carbide', on: false, name: '' },
-      { id: 'g4', type: 'flat', dia: 6, flutes: 2, len: 22, cm: 'carbide', on: false, name: 'Needs the 6 mm collet' },
-      { id: 'g5', type: 'vbit', dia: 3.175, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: true, name: '' },
-      { id: 'g6', type: 'vbit', dia: 6, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: true, name: '' }
+      { id: 'w5', type: 'flat', dia: 5, flutes: 2, len: 15, cm: 'carbide', on: true, name: '' },
+      { id: 'w3', type: 'flat', dia: 3, flutes: 4, len: 12, cm: 'carbide', on: true, name: '' },
+      { id: 'g5', type: 'vbit', dia: 3.175, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: 'Tick when the workshop has one' },
+      { id: 'g6', type: 'vbit', dia: 6, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: 'Tick when the workshop has one' }
     ]
   },
   dnc18: {
@@ -61,12 +61,10 @@ const MACHINES = {
     blurb: 'CNC milling machine. For aluminium, brass, mild steel and plastics.', run: 'Copy the files to a USB stick and run them from the mill\'s DDCS Expert controller.',
     over: { bedX: 520, bedY: 200, bedZ: 260, maxFeed: 2000, maxPlunge: 300, rapid: 3000, accel: 150, spindleControl: true, minRpm: 100, maxRpm: 4500, dial: [], spinup: 3, margin: 10, sender: 'DDCS Expert' },
     cutters: [
-      { id: 'd1', type: 'flat', dia: 3, flutes: 2, len: 8, cm: 'hss', on: true, name: '' },
-      { id: 'd2', type: 'flat', dia: 6, flutes: 2, len: 13, cm: 'hss', on: true, name: '' },
-      { id: 'd3', type: 'flat', dia: 10, flutes: 2, len: 22, cm: 'hss', on: true, name: '' },
-      { id: 'd4', type: 'flat', dia: 6, flutes: 3, len: 13, cm: 'carbide', on: false, name: '' },
-      { id: 'd5', type: 'vbit', dia: 10, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'hss', on: true, name: 'Chamfer / spot drill' },
-      { id: 'd6', type: 'vbit', dia: 6, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: '' }
+      { id: 'w5', type: 'flat', dia: 5, flutes: 2, len: 15, cm: 'carbide', on: true, name: '' },
+      { id: 'w3', type: 'flat', dia: 3, flutes: 4, len: 12, cm: 'carbide', on: true, name: '' },
+      { id: 'd5', type: 'vbit', dia: 10, angle: 90, tipD: 0, flutes: 2, len: 6, cm: 'hss', on: false, name: 'Tick when the workshop has one' },
+      { id: 'd6', type: 'vbit', dia: 6, angle: 60, tipD: 0, flutes: 2, len: 6, cm: 'carbide', on: false, name: 'Tick when the workshop has one' }
     ]
   }
 };

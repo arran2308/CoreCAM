@@ -8,6 +8,16 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [2.0.1] - 2026-12-15
+
+### Added
+- Technicians can set a photo for each machine. It is saved with the settings, so the exported settings file takes it to every PC.
+
+### Changed
+- The standard cutters on both machines are now a 5 mm 2-flute and a 3 mm 4-flute carbide end mill, and CoreCAM chooses between them for every job. It uses the 5 mm when it can reach everything. It uses the 3 mm alone when there are small holes or narrow gaps, so there are no cutter changes. It uses both only when neither can do the whole job. Flute lengths are assumed to be 15 mm and 12 mm.
+- V-bits are listed but not ticked. V-carve and Chamfer only appear for students once a technician ticks a V-bit.
+- PCs still using the old supplied cutter list get the new one automatically. A list a technician has edited is kept.
+
 ## [2.0.0] - 2026-12-15
 
 CoreCAM rebuilt from scratch for students with no CNC experience.
