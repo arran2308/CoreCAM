@@ -8,6 +8,15 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [2.0.3] - 2026-12-15
+
+### Added
+- The repository now holds every version of the app, from the first Router Ready build (0.1.0) to this one, each with its own tag and GitHub release.
+- Tags and releases are made automatically: pushing a commit called "CoreCAM x.y.z" to `main` creates the `vx.y.z` tag and a release with that version's change-log notes.
+
+### Fixed
+- The machine photo preview in the technician area had lost its styling in 2.0.2, so a photo could show at full size. It is a neat thumbnail again.
+
 ## [2.0.2] - 2026-12-15
 
 ### Added
