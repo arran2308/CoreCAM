@@ -1,0 +1,23 @@
+# Attaches the files in assets/<tag>/ to the GitHub release <tag>.
+# This branch only carries release files (installers, guides) to GitHub; it can be deleted at any time.
+name: Upload release assets
+on:
+  push:
+    branches: [release-assets]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for d in assets/v*/; do
+            tag=$(basename "$d")
+            gh release upload "$tag" "$d"* --clobber --repo "$GITHUB_REPOSITORY"
+            echo "uploaded $(ls "$d" | wc -l) files to $tag"
+          done
