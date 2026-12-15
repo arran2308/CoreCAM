@@ -228,7 +228,7 @@ function compute() {
     const m = mat(), [sw, sh] = stockSize();
     res.forEach((r, i) => {
       const j = r.job;
-      const meta = [`File ${i + 1} of ${res.length}: ${cutterDesc(r.cutter)}`, `Part: ${S.fileName}`, `Machine: ${MD().name}`, `Material: ${m.name}, ${S.thickness} mm thick`,
+      const meta = [`Made with CoreCAM ${APP_VERSION}`, `File ${i + 1} of ${res.length}: ${cutterDesc(r.cutter)}`, `Part: ${S.fileName}`, `Machine: ${MD().name}`, `Material: ${m.name}, ${S.thickness} mm thick`,
         `Speed: ${speedText(S.mid, j.f)}. Feed ${j.feed} mm/min, plunge ${j.plungeFeed} mm/min, depth per pass ${j.stepdown} mm`,
         `Zero: X0 Y0 = ${originText()}. Z0 = top of the material. Material at least ${fmt(sw, 0)} x ${fmt(sh, 0)} mm`];
       if (res.length > 1) meta.push(i === 0 ? 'Keep the same X/Y zero for every file of this job' : 'Fit this cutter and set Z zero again on the top of the material. Do not change X or Y zero');

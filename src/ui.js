@@ -78,14 +78,24 @@ function renderView() {
 
 /* ---------- step 1: machine ---------- */
 function stepMachine() {
-  const card = id => { const M = MACHINES[id], ms = SET.machines[id];
-    return `<button class="choice mcard ${S.mid === id ? 'on' : ''}" data-act="machine" data-id="${id}"><div class="pic${ms.photo ? ' photo' : ''}">${ms.photo ? `<img src="${ms.photo}" alt="${M.name}">` : machinePic[id]}</div><div class="body"><div class="t">${M.name}</div><div class="s">${M.blurb}</div>
-      <ul><li>Cuts: ${MATERIALS.filter(m => ms.materials[m.id] && ms.materials[m.id].on).map(m => m.name.toLowerCase()).join(', ')}</li><li>Largest part: about ${ms.bedX - 2 * ms.margin} × ${ms.bedY - 2 * ms.margin} mm</li><li>${M.run}</li></ul></div></button>`; };
-  return `<h2>Welcome to CoreCAM</h2><p class="lead">CoreCAM turns your drawing into the files a CNC machine needs to cut it out. It takes you through it one step at a time, so you don't need to have done this before. <b>First, which machine are you using?</b></p>
+  const card = id => {
+    const M = MACHINES[id], ms = SET.machines[id], photo = machinePhoto(id);
+    const mats = MATERIALS.filter(m => ms.materials[m.id] && ms.materials[m.id].on);
+    return `<button class="choice mcard ${S.mid === id ? 'on' : ''}" data-act="machine" data-id="${id}">
+      <div class="pic${photo ? ' photo' : ''}">${photo ? `<img src="${photo}" alt="${esc(M.name)}">` : machinePic[id]}</div>
+      <div class="body"><div class="t">${M.name}</div><div class="role">${M.kind === 'mill' ? 'CNC milling machine' : 'CNC router'}</div>
+        <dl class="spec"><dt>Materials</dt><dd><span class="chips">${mats.map(m => `<span>${m.name}</span>`).join('')}</span></dd>
+        <dt>Maximum part size</dt><dd>${ms.bedX - 2 * ms.margin} × ${ms.bedY - 2 * ms.margin} mm</dd>
+        <dt>Running the job</dt><dd>${M.kind === 'mill' ? 'From a USB stick in the DDCS Expert controller' : `With ${esc(ms.sender)} on the computer beside the machine`}</dd></dl>
+        <span class="go">Use the ${M.kind === 'mill' ? 'DNC18' : 'Genmitsu'} ›</span></div></button>`;
+  };
+  return `<div class="welcome"><h2>Welcome to CoreCAM</h2><p class="lead">CoreCAM turns your drawing into the files a CNC machine needs to cut it. It guides you one step at a time: no experience needed.</p></div>
+    <div class="q" style="margin-top:6px">Which machine are you using?</div>
     <div class="choices two">${card('genmitsu')}${card('dnc18')}</div>
-    <div class="how">${STEPS.map((n, i) => `<div><b>${i + 1}. ${n}</b>${['Pick the machine', 'Open your DXF', 'What it\'s made of', 'How each line is cut', 'Which cutters to use', 'Watch it being cut', 'Files and job sheet'][i]}</div>`).join('')}</div>
-    ${msg('info', 'Not sure which machine? Wood, plastic and thin aluminium usually go on the <b>Genmitsu</b>. Metal parts (aluminium, brass, steel) go on the <b>Warco DNC18</b>. Ask a technician if you are unsure.')}`;
+    ${msg('info', 'Wood, plastics and thin aluminium go on the <b>Genmitsu</b>. Aluminium, brass and steel parts go on the <b>Warco DNC18</b>. If your job doesn\'t fit either, speak to a technician.')}
+    <div class="flow"><span class="lbl">How it works</span>${STEPS.map((n, i) => `<span class="st"><i>${i + 1}</i>${n}</span>`).join('<span class="ar">›</span>')}</div>`;
 }
+const machinePhoto = id => { const p = SET.machines[id].photo; return p === 'none' ? '' : p || MACHINES[id].photo || ''; };
 // a DXF opened from outside the page (Mac: Dock icon, Open With, File > Open)
 let pendingDXF = null;
 window.__ccOpen = (text, name) => {
@@ -192,7 +202,7 @@ function filesHTML() {
   if (S.err) return msg('error', esc(S.err));
   if (!S.results.length) return '';
   const tot = totals(), ms = MS();
-  let h = `<div class="total"><span>${S.results.length} cutter${S.results.length > 1 ? 's' : ''} · ${S.results.length} file${S.results.length > 1 ? 's' : ''}</span><span>Machine time about ${fmtT(tot)}</span></div>`;
+  let h = `<div class="total"><span>${S.results.length} cutter${S.results.length > 1 ? 's' : ''} · ${S.results.length} file${S.results.length > 1 ? 's' : ''}</span><span>Estimated machine time: ${fmtT(tot)}</span></div>`;
   for (const r of S.results) {
     const c = r.cutter, j = r.job, cuts = {}; for (const g of r.plan.groups) cuts[g.type] = (cuts[g.type] || 0) + 1;
     h += `<div class="card file"><div class="no">${r.index + 1}</div><div class="bit">${cutterPic(c, 70)}</div><div class="info"><div class="t">${esc(cutterDesc(c))}</div>${c.name ? `<div class="small mute">${esc(c.name)}</div>` : ''}
@@ -225,7 +235,7 @@ function stepPreview() {
   return `<h2>Preview</h2><p class="lead">Press <b>play</b> to watch your job being cut. This is your chance to spot mistakes before you use the machine.</p>
     <div class="card"><h3>Check that:</h3><ul class="small" style="padding-left:18px;margin:6px 0 0;line-height:1.7">
       <li>every shape you want is cut, and nothing else;</li><li>holes and cut-outs go all the way through;</li><li>pockets and engraving are on the right shapes;</li>${throughCuts() ? '<li>the part is still held by small tabs at the end;</li>' : ''}<li>the cutter never goes near the ${S.hold === 'vice' ? 'vice jaws' : S.hold === 'clamps' ? 'orange clamps' : 'screws or tape'}.</li></ul></div>
-    <div class="card"><dl class="facts">${S.results.map(r => `<dt>File ${r.index + 1}</dt><dd>${esc(cutterName(r.cutter))} · ${fmtT(r.out.minutes)}</dd>`).join('')}<dt>Total</dt><dd>about ${fmtT(tot)} on the machine</dd></dl>
+    <div class="card"><dl class="facts">${S.results.map(r => `<dt>File ${r.index + 1}</dt><dd>${esc(cutterName(r.cutter))} · ${fmtT(r.out.minutes)}</dd>`).join('')}<dt>Total</dt><dd>${fmtT(tot)} on the machine (estimated)</dd></dl>
     <p class="small mute" style="margin:10px 0 0">Allow extra time for setting up and changing cutters.</p></div>
     ${msg('info', 'Something wrong? Go <b>Back</b> to change the cuts, or fix your drawing and open it again.')}`;
 }
@@ -242,7 +252,7 @@ function runSteps() {
     L.push(`Fit cutter 1, the <b>${esc(cutterDesc(r0.cutter))}</b>, in the router. Tighten the collet nut with both spanners.`);
     L.push(`Switch on the machine and open <b>${esc(ms.sender)}</b>. Connect, then <b>Home</b> the machine.`);
     L.push(`Jog the cutter to ${zeroXY}, then click <b>Zero XY</b>.`);
-    L.push(`Set Z zero on the top of the material: use the Z probe (touch plate) under the cutter, or lower the cutter until it just grips a sheet of paper, then click <b>Zero Z</b>. Raise the cutter about 10 mm.`);
+    L.push(`Set Z zero on the top of the material: use the Z probe (touch plate) under the cutter, or lower the cutter until it just grips a sheet of paper, then click <b>Zero Z</b>. Raise the cutter 10 mm.`);
     L.push(`Open file 1 (<code>${esc(fileName(r0))}</code>) and check the picture matches your part.`);
     L.push(`Turn the router speed dial to <b>${speedText(S.mid, r0.job.f)}</b>, close the guard / enclosure and switch the router on.`);
     L.push(`Click <b>Send</b>. Stay with the machine the whole time, with your hand near the stop button. If anything looks or sounds wrong, stop it.`);
@@ -325,11 +335,11 @@ function stockSVG() {
 function sheetHTML() {
   const m = mat(), [w, h] = stockSize(), ms = MS(), d = new Date();
   const rows = S.results.map(r => `<tr><td><b>${r.index + 1}</b></td><td>${esc(cutterDesc(r.cutter))}${r.cutter.name ? `<br><small>${esc(r.cutter.name)}</small>` : ''}</td><td class="speedcell">${speedText(S.mid, r.job.f)}</td><td>${r.job.feed} mm/min</td><td>${fmtT(r.out.minutes)}</td><td style="font-family:monospace;font-size:9pt">${esc(fileName(r))}</td></tr>`).join('');
-  return `<div class="js"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><h1>Job sheet: ${esc(S.fileName)}</h1><div>${esc(MD().name)} · made with CoreCAM on ${d.toLocaleDateString('en-GB')}</div></div><div style="text-align:right">Name: ______________________<br><br>Group: ______________________</div></div>
+  return `<div class="js"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><h1>Job sheet: ${esc(S.fileName)}</h1><div>${esc(MD().name)} · made with CoreCAM ${APP_VERSION} on ${d.toLocaleDateString('en-GB')}</div></div><div style="text-align:right">Name: ______________________<br><br>Group: ______________________</div></div>
     <div class="two" style="margin-top:5mm"><div><h2 style="margin-top:0">The job</h2><table>
       <tr><th>Material</th><td>${esc(m.name)}, <b>${fmt(S.thickness, 2)} mm</b> thick</td></tr><tr><th>Piece needed</th><td>at least <b>${fmt(w, 0)} × ${fmt(h, 0)} mm</b></td></tr>
       <tr><th>Part size</th><td>${fmt(S.size[0], 1)} × ${fmt(S.size[1], 1)} mm</td></tr><tr><th>Zero (X0 Y0)</th><td>${esc(originText())}</td></tr><tr><th>Z zero</th><td>top of the material</td></tr>
-      <tr><th>Held by</th><td>${holdText()}</td></tr><tr><th>Machine time</th><td>about ${fmtT(totals())}</td></tr></table></div>
+      <tr><th>Held by</th><td>${holdText()}</td></tr><tr><th>Machine time</th><td>${fmtT(totals())} (estimated)</td></tr></table></div>
       <div><h2 style="margin-top:0">Layout (from above)</h2>${stockSVG()}</div></div>
     <h2>Cutters and files, in order</h2><table><tr><th>#</th><th>Cutter</th><th>${ms.spindleControl ? 'Spindle' : 'Router dial'}</th><th>Feed</th><th>Time</th><th>File</th></tr>${rows}</table>
     <h2>At the machine</h2><ol>${runSteps().map(s => `<li>${s}</li>`).join('')}</ol>

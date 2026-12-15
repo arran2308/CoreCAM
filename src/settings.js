@@ -28,7 +28,8 @@ function normMachine(id, s) {
   if (o.minRpm > o.maxRpm) o.minRpm = o.maxRpm;
   if (!['auto', 'on', 'off'].includes(o.finish)) o.finish = 'auto';
   // a photo of the workshop's own machine, set by a technician
-  o.photo = typeof o.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(o.photo) && o.photo.length < 2e6 ? o.photo : '';
+  // '' = the supplied photo, 'none' = the drawing
+  o.photo = o.photo === 'none' || (typeof o.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(o.photo) && o.photo.length < 2e6) ? o.photo : '';
   o.materials = {};
   for (const k in d.materials) {
     const v = Object.assign({}, d.materials[k], ((s && s.materials) || {})[k] || {});

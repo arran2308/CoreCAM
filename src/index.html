@@ -30,6 +30,7 @@ kbd, .k { display: inline-block; padding: 0 6px; border: 1px solid var(--line); 
 #top { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: #fff; border-bottom: 1px solid var(--line); }
 .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
 .logo svg { width: 28px; height: 28px; }
+#ver { font-size: 11.5px; font-weight: 600; color: var(--faint); margin-left: 2px; align-self: flex-end; padding-bottom: 3px; }
 #mpill { font-size: 13px; color: var(--mute); padding: 3px 10px; border-radius: 99px; background: var(--bg); }
 #mpill:empty { display: none; }
 .sp { flex: 1; }
@@ -48,7 +49,7 @@ kbd, .k { display: inline-block; padding: 0 6px; border: 1px solid var(--line); 
 /* main area */
 #main { flex: 1; display: flex; min-height: 0; }
 #panel { width: 440px; flex: none; overflow-y: auto; padding: 22px 22px 40px; background: var(--bg); }
-#main.wide #panel { width: 100%; max-width: 980px; margin: 0 auto; }
+#main.wide #panel { width: 100%; max-width: 1120px; margin: 0 auto; padding-top: 26px; }
 #main.wide #view { display: none; }
 #view { flex: 1; position: relative; min-width: 0; background: var(--vp); border-left: 1px solid var(--line); }
 #cv, #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -103,21 +104,28 @@ kbd, .k { display: inline-block; padding: 0 6px; border: 1px solid var(--line); 
 .choice .s { font-size: 13px; color: var(--mute); margin-top: 2px; line-height: 1.35; }
 .choice.col { flex-direction: column; align-items: stretch; text-align: center; }
 .swatch { width: 42px; height: 42px; border-radius: 9px; flex: none; border: 1px solid rgba(0, 0, 0, .08); }
-.mcard { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; }
-.mcard .pic { background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; height: 190px; }
-.mcard .pic svg { height: 170px; }
-.mcard .pic.photo { height: 230px; background: #e4e9f2; display: block; overflow: hidden; flex: none; }
-.mcard .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.photoset { display: flex; gap: 14px; align-items: center; padding: 6px 0 14px; border-bottom: 1px solid var(--line2); margin-bottom: 8px; }
-.photoset .ph { width: 150px; height: 100px; border-radius: 8px; background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; overflow: hidden; flex: none; border: 1px solid var(--line); }
-.photoset .ph img { width: 100%; height: 100%; object-fit: cover; }
-.photoset .ph svg { height: 90px; }
-.mcard .body { padding: 16px 18px 18px; }
-.mcard .t { font-size: 19px; }
-.mcard ul { margin: 10px 0 0; padding-left: 18px; color: var(--mute); font-size: 14px; line-height: 1.6; }
-.how { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 26px; }
-.how div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; color: var(--mute); line-height: 1.35; }
-.how b { display: block; color: var(--ink); margin-bottom: 3px; }
+.mcard { flex-direction: column; align-items: stretch; padding: 0; overflow: hidden; text-align: left; }
+.mcard .pic { background: linear-gradient(#f0f3f9, #e4e9f2); display: grid; place-items: center; height: 235px; }
+.mcard .pic svg { height: 220px; }
+.mcard .pic.photo { display: block; background: #fff; padding: 14px; border-bottom: 1px solid var(--line2); }
+.mcard .pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.mcard .body { padding: 16px 22px 18px; display: flex; flex-direction: column; flex: 1; }
+.mcard .t { font-size: 21px; }
+.mcard .role { color: var(--mute); margin: 2px 0 12px; }
+.spec { display: grid; grid-template-columns: 132px 1fr; gap: 9px 12px; margin: 0 0 16px; font-size: 14px; align-items: baseline; }
+.spec dt { color: var(--mute); }
+.spec dd { margin: 0; font-weight: 600; line-height: 1.4; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips span { background: var(--bg); border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; font-size: 12.5px; font-weight: 600; }
+.mcard .go { margin-top: auto; align-self: flex-start; background: var(--acc); color: #fff; border-radius: 9px; padding: 9px 16px; font-weight: 650; }
+.mcard:hover .go { background: var(--acc3); }
+.welcome h2 { font-size: 26px; }
+.welcome .lead { font-size: 16px; margin-bottom: 10px; }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding: 14px 18px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); font-size: 14px; }
+.flow .lbl { font-weight: 650; margin-right: 8px; }
+.flow .st { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 550; }
+.flow .st i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--acc2); color: var(--acc3); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.flow .ar { color: var(--faint); }
 .drop { border: 2px dashed #b9c3d6; border-radius: var(--r); background: #fff; padding: 26px 16px; text-align: center; }
 .drop.over { border-color: var(--acc); background: var(--acc2); }
 .drop svg { width: 40px; height: 40px; color: var(--acc); }
@@ -231,14 +239,13 @@ details.more summary { cursor: pointer; color: var(--acc); font-weight: 600; fon
   #main:not(.wide) { flex-direction: column; overflow-y: auto; }
   #main:not(.wide) #view { min-height: 380px; flex: none; border-left: 0; border-top: 1px solid var(--line); }
   #panel { overflow: visible; }
-  .how { grid-template-columns: repeat(2, 1fr); }
   .choices.two, .choices.three { grid-template-columns: 1fr; }
 }
 </style>
 </head>
 <body>
 <div id="top">
-  <div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2457d6"/><path d="M9 22 L16 8 L23 22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="22" r="2.4" fill="#ffb020"/></svg>CoreCAM</div>
+  <div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2457d6"/><path d="M9 22 L16 8 L23 22" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16" cy="22" r="2.4" fill="#ffb020"/></svg>CoreCAM<span id="ver"></span></div>
   <span id="mpill"></span>
   <span class="sp"></span>
   <button class="ghost" id="newjob" title="Start again with a new drawing"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>New job</button>

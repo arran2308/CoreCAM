@@ -44,8 +44,9 @@ function openTech() {
     const ms = SET.machines[T.mid];
     let body = '';
     if (T.tab === 'machine') {
-      body = `<div class="photoset"><div class="ph">${ms.photo ? `<img src="${ms.photo}" alt="">` : machinePic[T.mid]}</div><div><b>Machine photo</b><div class="small mute" style="margin:2px 0 8px">Shown to students when they choose a machine. Use a photo of your own ${esc(MACHINES[T.mid].name)}, taken landscape.</div>
-        <button class="btn" data-do="photo">Choose photo…</button> ${ms.photo ? '<button class="btn" data-do="nophoto">Use the drawing instead</button>' : ''}</div></div>
+      const ph = machinePhoto(T.mid);
+      body = `<div class="photoset"><div class="ph">${ph ? `<img src="${ph}" alt="">` : machinePic[T.mid]}</div><div><b>Machine photo</b><div class="small mute" style="margin:2px 0 8px">Shown to students when they choose a machine.</div>
+        <button class="btn" data-do="photo">Choose photo…</button> ${ms.photo ? '<button class="btn" data-do="stdphoto">Use the standard photo</button>' : ''} ${ms.photo !== 'none' ? '<button class="btn" data-do="nophoto">Use a drawing</button>' : ''}</div></div>
         <div class="grid">${MFIELDS.map(([title, fs]) => `<div><h3 style="margin:8px 0">${title}</h3>${fs.map(([k, label, unit, help]) => {
         let inp;
         if (unit === 'bool') inp = `<input type="checkbox" data-k="${k}" ${ms[k] ? 'checked' : ''} style="width:auto">`;
@@ -99,7 +100,8 @@ function openTech() {
       i.onchange = async () => { const f = i.files[0]; if (!f) return; try { ms.photo = await shrinkPhoto(f); changed(); paint(); toast('Photo saved.'); } catch (err) { toast('That picture could not be used. Try a JPEG or PNG photo.'); } };
       i.click();
     }
-    else if (d.do === 'nophoto') { ms.photo = ''; changed(); paint(); }
+    else if (d.do === 'nophoto') { ms.photo = 'none'; changed(); paint(); }
+    else if (d.do === 'stdphoto') { ms.photo = ''; changed(); paint(); }
     else if (d.do === 'close') { m.remove(); afterSettings(); }
     else if (d.do === 'export') { await saveFiles([{ filename: 'settings.json', data: exportSettings() }]); }
     else if (d.do === 'import') {
@@ -141,6 +143,7 @@ function afterSettings() {
 
 /* ================= start ================= */
 (async function start() {
+  $('#ver').textContent = 'v' + APP_VERSION;
   loadSettings();
   if (await applySiteSettings()) console.info('CoreCAM: deployed settings applied');
   if (isWinApp()) setInterval(() => fetch('/cc-ping', { cache: 'no-store' }).catch(() => {}), 20000);

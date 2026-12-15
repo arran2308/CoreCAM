@@ -8,6 +8,16 @@ Each entry uses these headings, where they apply:
 - **Fixed**: bug fixes.
 - **Removed**: features taken out.
 
+## [2.0.2] - 2026-12-15
+
+### Added
+- Photos of the Genmitsu 4040-PRO MAX and the Warco DNC18 are built in as the standard machine pictures. Technicians can still replace them, or switch back to a drawing.
+- The version number is shown next to the CoreCAM name, on the job sheet, in the first comment of every G-code file and in the guide's footer.
+
+### Changed
+- Redesigned welcome screen. It is wider and has less empty space. Each machine card shows its photo, then a short table: materials (as tags), maximum part size and how the job is run, with a clear button for each machine. The seven "how it works" boxes are now one line.
+- Firmer wording throughout. "About" is gone: "dial 3 (14,000 rpm)", "Estimated machine time: 12 min", "Raise the cutter 10 mm".
+
 ## [2.0.1] - 2026-12-15
 
 ### Added

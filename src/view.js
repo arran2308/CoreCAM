@@ -414,7 +414,7 @@ const clock = min => { const s = Math.max(0, Math.round(min * 60)); const h = Ma
 function playLabel(q, k) {
   const el = $('#ptime'); if (!el) return;
   const fileTxt = S.results.length > 1 && SIM.file[k] !== undefined ? `File ${SIM.file[k] + 1} · ` : '';
-  el.textContent = P.t >= 1 ? `Finished · machine time about ${fmtT(SIM.total)}` : `${fileTxt}${clock(P.t * SIM.total)} of ${clock(SIM.total)}${q ? ` · depth ${fmt(Math.max(0, -q.z), 2)} mm` : ''}`;
+  el.textContent = P.t >= 1 ? `Finished · estimated machine time ${fmtT(SIM.total)}` : `${fileTxt}${clock(P.t * SIM.total)} of ${clock(SIM.total)}${q ? ` · depth ${fmt(Math.max(0, -q.z), 2)} mm` : ''}`;
   $('#scrub').value = Math.round(P.t * 1000);
 }
 

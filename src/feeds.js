@@ -37,9 +37,9 @@ function feedsFor(mid, matId, c) {
   const stepover = Math.round(c.dia * m.so * 100) / 100;
   return { rpm, feed, plunge, stepdown, stepover, ramp: m.ramp, chip, dial };
 }
-// how to set the speed: "dial 3 (about 14,000 rpm)" on a hand-set router, otherwise the rpm
+// how to set the speed: "dial 3 (14,000 rpm)" on a hand-set router, otherwise the rpm
 function speedText(mid, f) {
   const ms = SET.machines[mid], n = Math.round(f.rpm).toLocaleString('en-GB');
   if (ms.spindleControl || f.dial < 0) return `${n} rpm`;
-  return `dial ${f.dial + 1} (about ${n} rpm)`;
+  return `dial ${f.dial + 1} (${n} rpm)`;
 }

@@ -46,7 +46,7 @@ const MACHINE_DEFAULTS = {
 };
 const MACHINES = {
   genmitsu: {
-    id: 'genmitsu', name: 'Genmitsu 4040-PRO MAX', kind: 'router', post: 'grbl', ext: '.nc',
+    id: 'genmitsu', photo: PHOTOS.genmitsu, name: 'Genmitsu 4040-PRO MAX', kind: 'router', post: 'grbl', ext: '.nc',
     blurb: 'CNC router. Best for wood, plastics and thin aluminium.', run: 'Run the files with Candle (or your workshop\'s G-code sender) on the computer next to the machine.',
     over: {},
     cutters: [
@@ -57,7 +57,7 @@ const MACHINES = {
     ]
   },
   dnc18: {
-    id: 'dnc18', name: 'Warco DNC18', kind: 'mill', post: 'ddcs', ext: '.nc',
+    id: 'dnc18', photo: PHOTOS.dnc18, name: 'Warco DNC18', kind: 'mill', post: 'ddcs', ext: '.nc',
     blurb: 'CNC milling machine. For aluminium, brass, mild steel and plastics.', run: 'Copy the files to a USB stick and run them from the mill\'s DDCS Expert controller.',
     over: { bedX: 520, bedY: 200, bedZ: 260, maxFeed: 2000, maxPlunge: 300, rapid: 3000, accel: 150, spindleControl: true, minRpm: 100, maxRpm: 4500, dial: [], spinup: 3, margin: 10, sender: 'DDCS Expert' },
     cutters: [
