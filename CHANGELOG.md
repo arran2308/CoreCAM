@@ -4,6 +4,11 @@ All notable changes to CoreCAM are documented in this file. Versions 0.1.0 to 1.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.5] - 2026-12-18
+
+### Changed
+- CoreCAM Guide layout: the explanation of each step now sits beside its screenshot, so pages are no longer left half empty. The guide is down from 13 pages to 9.
+
 ## [2.0.4] - 2026-12-15
 
 ### Changed

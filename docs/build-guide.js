@@ -5,7 +5,7 @@ const D = path.join(__dirname, '..'), IMG = path.join(__dirname, 'img');
 fs.mkdirSync(IMG, { recursive: true });
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--disable-background-networking', '--disable-component-update'] });
-  const p = await b.newPage({ viewport: { width: 1400, height: 860 }, deviceScaleFactor: 1.5 });
+  const p = await b.newPage({ viewport: { width: 1280, height: 780 }, deviceScaleFactor: 2 });
   await p.goto('file://' + path.join(D, 'dist/corecam.html'));
   const shot = async n => { await p.waitForTimeout(300); await p.screenshot({ path: `${IMG}/${n}.png` }); };
   await shot('1-machine');

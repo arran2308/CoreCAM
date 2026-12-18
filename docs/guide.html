@@ -13,8 +13,12 @@ p { margin: 1.5mm 0; }
 .toc { padding-left: 5mm; }
 .cover p { font-size: 13pt; color: #5d6778; max-width: 150mm; }
 .lead { font-size: 11.5pt; color: #3b4556; }
-img.shot { width: 100%; border: .4mm solid #d4d9e2; border-radius: 2mm; margin: 2mm 0 1mm; }
-.step { break-inside: avoid; margin-bottom: 5mm; }
+img.shot { width: 100%; border: .3mm solid #d4d9e2; border-radius: 1.5mm; margin: 2mm 0 1mm; display: block; }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) 112mm; gap: 2mm 6mm; align-items: start; break-inside: avoid; margin: 0 0 6mm; padding-top: 4mm; border-top: .3mm solid #e2e6ee; }
+.step h3 { margin-top: 0; }
+.step .full { grid-column: 1 / -1; }
+.step img.shot { margin: 0; }
+.fig { display: grid; grid-template-columns: minmax(0, 1fr) 112mm; gap: 6mm; align-items: start; break-inside: avoid; margin: 2mm 0 4mm; }
 .n { display: inline-block; background: #2457d6; color: #fff; border-radius: 99px; padding: 0 2.6mm; font-weight: 700; margin-right: 2mm; }
 .box { border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid; }
 .warn { background: #fff4df; border-left: 1.4mm solid #e09400; }
@@ -48,43 +52,34 @@ code { background: #f0f2f6; padding: 0 1.2mm; border-radius: 1mm; font-size: 9.5
 <p class="lead">CoreCAM converts a 2D DXF drawing into G-code: the sequence of moves a CNC machine follows. A job is set up in seven steps. Each step is checked before the next one can be opened, and any problem is described in the status bar at the bottom of the window. <b>Back</b> returns to an earlier step at any time.</p>
 <div class="box info">Feeds, speeds, depths of cut and toolpaths are calculated automatically from the selected machine, material and the tool library configured by the administrator. The user confirms the part's size, the material and the type of each cut.</div>
 
-<div class="step"><h3><span class="n">1</span>Machine</h3>
-<p>Select the machine that will run the job. As a general rule, wood, plastics and thin aluminium are cut on the Genmitsu 4040-PRO MAX router, and aluminium, brass and mild steel parts on the Warco DNC18 mill.</p>
-<img class="shot" src="img/1-machine.png"></div>
+<div class="step"><div class="txt"><h3><span class="n">1</span>Machine</h3>
+<p>Select the machine that will run the job. As a general rule, wood, plastics and thin aluminium are cut on the Genmitsu 4040-PRO MAX router, and aluminium, brass and mild steel parts on the Warco DNC18 mill.</p></div><img class="shot" src="img/1-machine.png"></div>
 
-<div class="step"><h3><span class="n">2</span>Drawing</h3>
+<div class="step"><div class="txt"><h3><span class="n">2</span>Drawing</h3>
 <p>Open the DXF file, or drag it onto the window. Check the width and height shown. If they are wrong by a constant factor (for example 25.4 or 10), the drawing was saved in different units: select the correct units below the size.</p>
-<p>Then set the work zero (X0 Y0): the <b>front-left corner</b> of the part, or its <b>centre</b>. This is the point the cutter is aligned to on the machine.</p>
-<img class="shot" src="img/2-drawing.png">
-<div class="box warn"><b>Text must be converted to outlines.</b> CoreCAM can't machine text entities. Convert text to curves or outlines in the CAD program before exporting the DXF (in Inkscape: <i>Path ▸ Object to Path</i>).</div></div>
+<p>Then set the work zero (X0 Y0): the <b>front-left corner</b> of the part, or its <b>centre</b>. This is the point the cutter is aligned to on the machine.</p></div><img class="shot" src="img/2-drawing.png"><div class="full"><div class="box warn"><b>Text must be converted to outlines.</b> CoreCAM can't machine text entities. Convert text to curves or outlines in the CAD program before exporting the DXF (in Inkscape: <i>Path ▸ Object to Path</i>).</div></div></div>
 
-<div class="step"><h3><span class="n">3</span>Material</h3>
-<p>Select the material and enter its thickness, measured with callipers: nominal sheet sizes often differ from the actual thickness by several tenths of a millimetre. Then select the workholding method. CoreCAM shows the minimum stock size and the clamp positions (in orange), keeping the cutter clear of the clamps.</p>
-<img class="shot" src="img/3-material.png"></div>
+<div class="step"><div class="txt"><h3><span class="n">3</span>Material</h3>
+<p>Select the material and enter its thickness, measured with callipers: nominal sheet sizes often differ from the actual thickness by several tenths of a millimetre. Then select the workholding method. CoreCAM shows the minimum stock size and the clamp positions (in orange), keeping the cutter clear of the clamps.</p></div><img class="shot" src="img/3-material.png"></div>
 
-<div class="step"><h3><span class="n">4</span>Cuts</h3>
-<p>Every shape in the drawing is listed, with identical shapes grouped together. A default operation is suggested for each: outer outlines are cut out, inner shapes are cut as holes, and open lines are engraved. Selecting a shape in the drawing highlights it in the list.</p>
-<table><tr><th>Operation</th><th>Result</th></tr>
+<div class="step"><div class="txt"><h3><span class="n">4</span>Cuts</h3>
+<p>Every shape in the drawing is listed, with identical shapes grouped together. A default operation is suggested for each: outer outlines are cut out, inner shapes are cut as holes, and open lines are engraved. Selecting a shape in the drawing highlights it in the list.</p></div><img class="shot" src="img/4-cuts.png"><div class="full"><table><tr><th>Operation</th><th>Result</th></tr>
 <tr><td><b>Cut out</b></td><td>Cuts through the material outside the line. Holding tabs keep the part in the sheet until it is removed.</td></tr>
 <tr><td><b>Hole</b></td><td>Cuts through the material inside the line.</td></tr>
 <tr><td><b>Pocket</b></td><td>Clears the area inside the shape to a set depth, leaving a flat floor.</td></tr>
 <tr><td><b>Engrave</b></td><td>Cuts a shallow groove along the line.</td></tr>
 <tr><td><b>V-carve</b></td><td>Carves the inside of the shape with a V-bit, giving sloped walls. Suited to lettering and logos. Available when a V-bit is enabled.</td></tr>
 <tr><td><b>Chamfer</b></td><td>Bevels the top edge of the shape. Available when a V-bit is enabled.</td></tr>
-<tr><td><b>Skip</b></td><td>Excludes the shape from the job.</td></tr></table>
-<img class="shot" src="img/4-cuts.png"></div>
+<tr><td><b>Skip</b></td><td>Excludes the shape from the job.</td></tr></table></div></div>
 
-<div class="step"><h3><span class="n">5</span>Cutters</h3>
-<p>Cutters are selected automatically from the enabled tool library, using as few as possible. With the standard library, the 5 mm 2-flute end mill is used where it fits, and the 3 mm 4-flute end mill where the drawing has small holes or narrow gaps. Each cutter has its own G-code file, numbered in machining order: engraving and V-carving first, then pockets and holes, with outside profiles last so the part stays held. Each file lists the spindle speed (the dial setting on the Genmitsu router), feed rate, depth per pass and estimated time.</p>
-<img class="shot" src="img/5-cutters.png"></div>
+<div class="step"><div class="txt"><h3><span class="n">5</span>Cutters</h3>
+<p>Cutters are selected automatically from the enabled tool library, using as few as possible. With the standard library, the 5 mm 2-flute end mill is used where it fits, and the 3 mm 4-flute end mill where the drawing has small holes or narrow gaps. Each cutter has its own G-code file, numbered in machining order: engraving and V-carving first, then pockets and holes, with outside profiles last so the part stays held. Each file lists the spindle speed (the dial setting on the Genmitsu router), feed rate, depth per pass and estimated time.</p></div><img class="shot" src="img/5-cutters.png"></div>
 
-<div class="step"><h3><span class="n">6</span>Preview</h3>
-<p>The preview simulates material removal in 3D (drag to rotate, scroll to zoom) or in plan view. Use it to confirm that every feature is machined as intended, that through-cuts go fully through, that holding tabs remain, and that no toolpath goes near the workholding.</p>
-<img class="shot" src="img/6-preview.png"></div>
+<div class="step"><div class="txt"><h3><span class="n">6</span>Preview</h3>
+<p>The preview simulates material removal in 3D (drag to rotate, scroll to zoom) or in plan view. Use it to confirm that every feature is machined as intended, that through-cuts go fully through, that holding tabs remain, and that no toolpath goes near the workholding.</p></div><img class="shot" src="img/6-preview.png"></div>
 
-<div class="step"><h3><span class="n">7</span>Save</h3>
-<p><b>Save files</b> writes the G-code files to a chosen folder (for the DNC18, a USB drive). <b>Print job sheet</b> produces a one-page setup sheet with the stock layout, work zero, cutters and speeds in order, the steps at the machine, and a sign-off box.</p>
-<img class="shot" src="img/7-save.png"></div>
+<div class="step"><div class="txt"><h3><span class="n">7</span>Save</h3>
+<p><b>Save files</b> writes the G-code files to a chosen folder (for the DNC18, a USB drive). <b>Print job sheet</b> produces a one-page setup sheet with the stock layout, work zero, cutters and speeds in order, the steps at the machine, and a sign-off box.</p></div><img class="shot" src="img/7-save.png"></div>
 </div>
 
 <div class="part">
@@ -134,9 +129,9 @@ code { background: #f0f2f6; padding: 0 1.2mm; border-radius: 1mm; font-size: 9.5
 <div class="part">
 <h2>4 · Administration</h2>
 <p>The administration panel is opened from <b>Technician</b> in the top bar and protected by a PIN. <b>The default PIN is 1234 and must be changed after installation</b> (under <i>Deploy, PIN and reset</i>). Changes are saved immediately and stored separately for each machine.</p>
-<img class="shot" src="img/8-tech.png">
 <h3>Machine and defaults</h3>
-<p>This tab covers machine travel, maximum feed rates, spindle behaviour and the job defaults. A photo can also be set for each machine; it is shown on the machine selection screen. The job defaults are:</p>
+<div class="fig"><p style="margin:0">This tab covers machine travel, maximum feed rates, spindle behaviour and the job defaults. A photo can also be set for each machine; it is shown on the machine selection screen.</p><img class="shot" style="margin:0" src="img/8-tech.png"></div>
+<p>The job defaults are:</p>
 <ul>
 <li>safe height;</li>
 <li>how far through-cuts go below the material;</li>
@@ -150,9 +145,8 @@ code { background: #f0f2f6; padding: 0 1.2mm; border-radius: 1mm; font-size: 9.5
 <p>For the Genmitsu, <b>Router dial speeds</b> lists the rpm at each dial position. These values are used to choose the dial setting shown to users, so they should be checked against the router fitted.</p>
 <h3>Cutters</h3>
 <p>The tool library for each machine. Only enabled (ticked) tools are offered. The standard library contains a 5 mm 2-flute and a 3 mm 4-flute carbide end mill, with flute lengths of 15 mm and 12 mm (check these against the actual tools). V-bits are included but disabled; enabling one makes the V-carve and Chamfer operations available.</p>
-<p>Enter each tool's diameter, flute length, number of flutes and material (HSS or carbide), and for V-bits the included angle and tip width. The flute length limits the depth of a through-cut.</p>
+<div class="fig"><p style="margin:0">Enter each tool's diameter, flute length, number of flutes and material (HSS or carbide), and for V-bits the included angle and tip width. The flute length limits the depth of a through-cut.</p><img class="shot" style="margin:0" src="img/9-tech-cutters.png"></div>
 <p>For each job, CoreCAM selects the largest end mill that can machine every feature. It adds a smaller one only where needed, and uses a single cutter for the whole job whenever one can do every cut.</p>
-<img class="shot" src="img/9-tech-cutters.png">
 <h3>Materials</h3>
 <p>The cutting data for each material. Chip load is set at 3 mm and 6 mm diameters and interpolated between them, along with the depth per pass, pocket stepover, ramp angle and feed limits. Disabling a material hides it for that machine. The DNC18 has its own values, reflecting its greater rigidity.</p>
 <h3>G-code output</h3>
