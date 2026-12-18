@@ -73,3 +73,17 @@ CoreCAM follows [Semantic Versioning](https://semver.org/). The current version 
 | `win/` | Windows launcher (Go) and MSI build scripts |
 | `mac/` | macOS application (Swift) and build script |
 | `scripts/` | Release tooling |
+
+## Disclaimer
+
+CoreCAM is provided "as is", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose and non-infringement.
+
+CNC machines can cause serious injury and damage. G-code, feeds and speeds, toolpaths, time estimates, workholding layouts and setup instructions produced by CoreCAM are guidance only, and may contain errors. The user is responsible for:
+
+- checking all output before running it on a machine;
+- making sure that machines, tools and workholding are set up correctly;
+- following the machine manufacturer's instructions and all applicable safety rules and regulations.
+
+In no event shall the author or contributors be liable for any claim, damages, injury, loss or other liability arising from the use of, or inability to use, CoreCAM or its output, whether in contract, tort or otherwise.
+
+Genmitsu is a trademark of SainSmart, and Warco is a trademark of Warco. CoreCAM is an independent project and is not affiliated with, or endorsed by, either company.
