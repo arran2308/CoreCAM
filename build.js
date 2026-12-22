@@ -1,12 +1,12 @@
-// Builds dist/corecam.html: one self-contained page (engine + app + samples).
-const fs = require('fs'), path = require('path'), D = __dirname, S = f => fs.readFileSync(path.join(D, 'src', f), 'utf8');
-const parts = ['data.js', 'settings.js', 'feeds.js', 'pics.js', 'job.js', 'view.js', 'ui.js', 'tech.js'];
-const samples = { keyring: fs.readFileSync(path.join(D, 'samples/keyring-sample.dxf'), 'utf8'), bracket: fs.readFileSync(path.join(D, 'samples/bracket-sample.dxf'), 'utf8') };
-const photos = Object.fromEntries(['genmitsu', 'dnc18'].map(n => [n, 'data:image/jpeg;base64,' + fs.readFileSync(path.join(D, 'assets', n + '.jpg')).toString('base64')]));
-const VERSION = fs.readFileSync(path.join(D, 'VERSION'), 'utf8').trim();
-const app = '"use strict";\nconst APP_VERSION = ' + JSON.stringify(VERSION) + ';\nconst PHOTOS = ' + JSON.stringify(photos) + ';\n' + parts.map(p => `/* ---- ${p} ---- */\n` + S(p)).join('\n');
-let html = S('index.html').replace('/*__ENGINE__*/', () => S('engine.js')).replace('/*__SAMPLES__*/{}', () => JSON.stringify(samples).replace(/</g, '\\u003c')).replace('/*__APP__*/', () => app);
-if (/<\/script/i.test(app.replace(/<\/script>\s*$/, ''))) throw new Error('</script> inside app code');
-fs.mkdirSync(path.join(D, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(D, 'dist', 'corecam.html'), html);
-console.log('built dist/corecam.html', VERSION, html.length, 'bytes');
+// Builds dist/corecam.html: the whole application in one page.
+const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, ...p), read = f => fs.readFileSync(at(f), 'utf8'), b64 = f => fs.readFileSync(at(f)).toString('base64');
+const version = read('VERSION').trim();
+const APP = ['catalogue', 'page', 'platform', 'settings', 'job', 'pictures', 'bed', 'scene', 'player', 'steps', 'sheet', 'workshop', 'main'];
+const data = { APP_VERSION: version, PHOTOS: Object.fromEntries(['genmitsu', 'dnc18'].map(m => [m, 'data:image/jpeg;base64,' + b64(`assets/${m}.jpg`)])), SAMPLES: Object.fromEntries(['keyring', 'bracket'].map(s => [s, read(`samples/${s}-sample.dxf`)])) };
+const script = s => s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+const app = '"use strict";\n' + Object.entries(data).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join('\n') + '\n' + APP.map(f => `/* ==== ${f}.js ==== */\n` + read(`src/app/${f}.js`)).join('\n');
+const fonts = [400, 500, 600, 700].map(w => `@font-face { font-family: Barlow; font-weight: ${w}; font-display: swap; src: url(data:font/woff2;base64,${b64(`assets/fonts/barlow-${w}.woff2`)}) format("woff2"); }`).join('\n');
+const parts = { ICON: 'data:image/svg+xml;base64,' + b64('assets/logo/corecam-logo-small.svg'), STYLE: fonts + '\n' + read('src/style/app.css'), CORE: script(require('./scripts/bundle-core.js').source()), APP: script(app) };
+const html = read('src/index.html').replace(/\/\*(ICON|STYLE|CORE|APP)\*\//g, (_, k) => parts[k]);
+fs.mkdirSync(at('dist'), { recursive: true }); fs.writeFileSync(at('dist/corecam.html'), html);
+console.log(`built dist/corecam.html ${version}, ${Math.round(html.length / 1024)} KB`);

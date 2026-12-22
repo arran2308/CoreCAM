@@ -1,21 +1,28 @@
 CoreCAM {{VERSION}} for Mac
 ===================
 
-TO MAKE THE APP (once per Mac, or once and copy it to others)
-  1. Double-click "Build CoreCAM" in this folder.
-     If macOS says it can't be opened: right-click it > Open > Open.
-  2. If asked, let it install Apple's free Command Line Tools, then double-click "Build CoreCAM" again.
-  3. It builds CoreCAM.app, signs it for this Mac, and offers to put it in Applications.
+CoreCAM.app is ready to use on macOS 12 (Monterey) or later, on Apple silicon and Intel Macs.
 
-  The app runs on macOS 12 (Monterey) or later, on Apple silicon and Intel Macs.
-  To install on many Macs, copy the built CoreCAM.app with your usual tools (Jamf, Munki, Apple Remote Desktop...).
 
-SETTINGS FOR EVERY USER
-  A technician can export settings from CoreCAM (Technician > Deploy, PIN and reset > Export settings file).
-  Copy that file to:  /Library/Application Support/CoreCAM/settings.json
-  CoreCAM uses it when it is newer than the settings already on the Mac.
-  The technician PIN is 1234 until it is changed.
+INSTALL ON ONE MAC
+  1. Drag CoreCAM.app into Applications and open it.
+  2. CoreCAM is not notarised by Apple, so macOS blocks it the first time. Open System Settings >
+     Privacy & Security, scroll down and choose Open Anyway. This is needed once.
 
-The guide ("CoreCAM Guide.pdf", also in the app's Help menu) covers students, technicians and IT.
+  To avoid that step, build the app on the Mac itself: double-click "Build CoreCAM" in the
+  "Build from source" folder. It uses Apple's free Command Line Tools and offers to install them.
 
-No Mac to build on? The file Resources/index.html is the whole of CoreCAM: it also runs in Safari, Edge or Chrome.
+
+INSTALL ON MANY MACS
+  Copy CoreCAM.app to /Applications with Jamf, Munki, Apple Remote Desktop or a similar tool.
+  Apps installed this way are not usually blocked.
+
+
+THE SAME SETTINGS ON EVERY MAC
+  1. In CoreCAM, open Technician settings > Sharing and PIN, and choose Export settings.
+     The PIN is 1234 until it is changed. Change it before exporting.
+  2. Copy the file to each Mac as /Library/Application Support/CoreCAM/settings.json
+  CoreCAM uses that file when it is newer than the settings already on the Mac.
+
+
+The guide is in the Help menu and in this folder.

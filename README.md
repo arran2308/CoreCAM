@@ -8,20 +8,23 @@ Unlike general-purpose CAM packages, CoreCAM is designed for shared workshops an
 
 CoreCAM runs on Windows and macOS, or in any modern web browser.
 
+![The CoreCAM preview step, showing a bracket being cut from wood](docs/preview.jpg)
+
 ## Features
 
-- **DXF import:** lines, arcs, polylines and splines, with unit detection and a size check against the machine's travel.
-- **Machining operations:** outside and inside profiles with holding tabs, pockets, engraving, V-carving and chamfers.
+- **DXF import:** lines, arcs, circles, ellipses, polylines, splines and blocks. Units are detected, small gaps are closed, and the size is checked against the machine's travel.
+- **Machining operations:** outside and inside profiles with holding tabs, pockets with islands, engraving, V-carving and chamfers.
+- **Checks:** parts that are too close together, crossing outlines, and features too small, narrow or deep for the cutter are found before a file can be saved.
 - **Tooling:** automatic cutter selection from a configurable tool library, using the fewest cutters possible. Each cutter gets its own G-code file, in machining order.
 - **Feeds and speeds:** calculated for each machine, material and cutter, including the router's speed-dial setting.
 - **Workholding:** clamp, vice or tape/screw layouts, with the minimum stock size and the clearances needed.
-- **Simulation:** a 3D material-removal preview with playback controls and estimated machining time.
+- **Simulation:** a 3D preview of the material being removed, starting at the machine's real speed, with a toolpath view and an estimated machining time.
 - **Job sheet:** a one-page printable setup sheet covering layout, work zero, cutters, speeds and the steps at the machine.
-- **Administration:** a PIN-protected panel for machine parameters, materials, tools and defaults. Settings can be exported and deployed to every workstation.
+- **Administration:** PIN-protected settings for machine parameters, materials, tools and defaults. Settings can be exported and deployed to every workstation.
 
 ## Supported machines
 
-CoreCAM includes the following machine profiles. Travel, feed limits, spindle behaviour and G-code output are set per profile and can be adjusted from the administration panel.
+CoreCAM includes the following machine profiles. Travel, feed limits, spindle behaviour and G-code output are set per profile and can be adjusted in the technician settings.
 
 | Machine | Controller | Output |
 |---|---|---|
@@ -35,10 +38,10 @@ Installers are attached to each [release](../../releases).
 | Platform | Package | Notes |
 |---|---|---|
 | Windows 10/11 (x64) | `CoreCAM-x.y.z-x64.msi` | Per-machine installer, suitable for Group Policy software deployment. Requires Microsoft Edge or Google Chrome. |
-| macOS 12 or later | `CoreCAM-x.y.z-Mac.zip` | Run *Build CoreCAM* to compile and install the app. Requires Apple's Command Line Tools. |
+| macOS 12 or later | `CoreCAM-x.y.z-Mac.zip` | Contains `CoreCAM.app` for Apple silicon and Intel, and a script that builds it from source. Not notarised: the first launch needs *Open Anyway* in System Settings. |
 | Web browser | `CoreCAM-x.y.z.html` | A single self-contained page. No installation needed. |
 
-To apply the same settings on every workstation, export them from the administration panel and place the file at:
+To apply the same settings on every workstation, export them from the technician settings and place the file at:
 
 - Windows: `C:\ProgramData\CoreCAM\settings.json`
 - macOS: `/Library/Application Support/CoreCAM/settings.json`
@@ -50,27 +53,32 @@ To apply the same settings on every workstation, export them from the administra
 
 ## Building from source
 
-Requirements: Node.js with Playwright and Google Chrome, Go 1.22 or later, LLVM (`llvm-rc`, `llvm-cvtres`), Python 3 and `zip`.
+Requirements: Node.js with Playwright and Google Chrome, Go 1.22 or later, LLVM (`llvm-rc`, `llvm-cvtres`), Python 3 and `zip`. The application page itself needs only Node.js and has no runtime dependencies.
 
 ```sh
-node build.js            # build the application page: dist/corecam.html
-scripts/release.sh       # run the tests and build every package into release/<version>/
+node build.js              # build the application page: dist/corecam.html
+node test/engine.test.js   # test the toolpaths
+node test/app.test.js      # test the application in Chrome
+scripts/release.sh         # build, test and pack everything into release/<version>/
 ```
+
+The G-code is checked by a separate simulator (`test/simulate.js`) that shares no code with the toolpath engine.
 
 ## Versioning
 
-CoreCAM follows [Semantic Versioning](https://semver.org/). The current version is held in [`VERSION`](VERSION). Each release is a commit titled `CoreCAM x.y.z` on `main`. A GitHub Actions workflow tags it `vx.y.z` and publishes a release with its notes from the changelog.
+CoreCAM follows [Semantic Versioning](https://semver.org/). The current version is held in [`VERSION`](VERSION). Every push is built and tested on Linux, Windows and macOS. A commit titled `CoreCAM x.y.z` on `main` is then tagged `vx.y.z` and published as a release, with its notes from the changelog.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/` | Application source: DXF parsing, toolpath generation and G-code output (`engine.js`), and the user interface |
-| `assets/` | Images built into the application, and the CoreCAM logo (`assets/logo/`) |
+| `src/core/` | The engine: DXF reading, offsets, toolpaths, feeds, G-code and stock simulation. It has no user interface and also runs in Node.js |
+| `src/app/`, `src/style/` | The user interface |
+| `assets/` | Machine photographs, the CoreCAM logo and the Barlow typeface (SIL Open Font License) |
 | `samples/` | Sample DXF drawings |
-| `test/` | Engine tests, end-to-end tests and malformed DXF test cases |
-| `docs/` | The guide: source (`guide.html`), build script and PDF |
-| `win/` | Windows launcher (Go) and MSI build scripts |
+| `test/` | Tests for the engine, application, Windows installer and Mac app, with difficult DXF files |
+| `docs/` | The guide: text, build script and PDF |
+| `win/` | Windows launcher (Go) and installer builder (Python) |
 | `mac/` | macOS application (Swift) and build script |
 | `scripts/` | Release tooling |
 

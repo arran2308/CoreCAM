@@ -1,0 +1,106 @@
+# Builds CoreCAM and tests it on Linux, Windows and macOS.
+# When a commit titled "CoreCAM x.y.z" reaches main, it is then tagged and published as a release.
+name: Build
+on:
+  push:
+    branches-ignore: [release-assets]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - name: Install tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq llvm fonts-dejavu-core
+          npm install --no-save --no-audit --no-fund playwright-core
+      - run: scripts/release.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: release, path: "release/*/*" }
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-folder, path: build/mac }
+      - uses: actions/upload-artifact@v4
+        with: { name: notes, path: build/release-notes.md }
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: release }
+      - name: Install, use, upgrade and remove
+        shell: pwsh
+        run: test/windows.ps1 ${{ needs.build.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-pictures, path: "*.png", if-no-files-found: ignore }
+
+  mac:
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-folder, path: mac-folder }
+      - name: Build the app
+        run: |
+          cd "mac-folder/CoreCAM $VERSION for Mac/Build from source"
+          chmod +x "Build CoreCAM.command"
+          "./Build CoreCAM.command" --quiet
+          grep -h warning build/*.log | sort -u || true
+          mv build/CoreCAM.app .. && rm -r build
+      - name: Use the app
+        run: bash test/mac.sh "mac-folder/CoreCAM $VERSION for Mac/CoreCAM.app" "$VERSION"
+      - name: Pack the download
+        run: cd mac-folder && ditto -c -k --norsrc . "../CoreCAM-$VERSION-Mac.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: "*.zip" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-pictures, path: "*.png", if-no-files-found: ignore }
+
+  release:
+    needs: [build, windows, mac]
+    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, format('CoreCAM {0}', needs.build.outputs.version))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.build.outputs.version }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: files, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: mac, path: mac }
+      - uses: actions/download-artifact@v4
+        with: { name: notes, path: . }
+      - name: Publish
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG is already published"; exit 0; fi
+          find files -type f -exec mv {} . \;
+          mv "mac/CoreCAM-$VERSION-Mac.zip" .
+          sha256sum CoreCAM-* > SHA256SUMS.txt
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "CoreCAM $VERSION" --notes-file release-notes.md --latest CoreCAM-* SHA256SUMS.txt

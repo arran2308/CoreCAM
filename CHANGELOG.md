@@ -4,6 +4,44 @@ All notable changes to CoreCAM are documented in this file. Versions 0.1.0 to 1.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-22
+
+A complete rewrite of the application, the packages and the guide. Settings from version 2 are kept.
+
+### Added
+- Checks on every shape before a job can be saved: parts closer together than the cutter, outlines that cross, shapes too small or too narrow for the cutter, and cuts deeper than the cutter's cutting length. Each message says what to do.
+- Leave raised, a cut for shapes that stand up inside a pocket or V-carving.
+- Holes and pockets inside a pocket, such as counterbores.
+- A choice of cutter: the automatic choice can be replaced for one shape.
+- 3D preview drawn by the graphics processor, with a switch between material and toolpath, and playback of the whole job or one file.
+- Rulers, dimensions and a zero mark on the drawing.
+- A mark on the drawing and in the list for the shape that is selected, and a message beside **Next** when a step is not finished.
+- macOS: the download contains a finished app for Apple silicon and Intel, so it no longer has to be built first.
+- Every release is installed, used and removed on Windows and run on macOS automatically before it is published.
+
+### Changed
+- New interface. The seven steps run down the side as a toolpath, with the drawing always in view. It uses the Barlow typeface, which is built in.
+- Toolpaths are worked out in the background, so the window never freezes. A drawing of 241 shapes, all pocketed, takes less than half the time.
+- Chamfer is added to a cut-out, hole or pocket. It used to replace the cut.
+- Playback starts at the machine's real speed.
+- One cutter is used for the whole job when it can also do the engraving, which saves a cutter change.
+- Technician settings are arranged as Cutters, Materials, Machine, and Sharing and PIN.
+- The CoreCAM Guide has been rewritten, with 17 filled pages. Its pictures and tables of speeds and settings are taken from the application when it is built.
+
+### Fixed
+- Windows: the `.msi` could not be installed (error 1620), in any earlier version. The program itself, `CoreCAM.exe`, was not affected.
+- Parts closer together than the width of the cutter were cut into, with no warning.
+- Notches narrower than the cutter were left uncut, with no warning.
+- Some complicated outlines, such as gears, could lose their toolpath.
+- V-carved areas could be left with ridges up to 0.9 mm high. Floors are now flat to 0.1 mm.
+- A finishing pass could cut through the holding tabs of a shape with several outlines.
+- Lines on hidden and frozen layers were cut.
+- Mirrored ellipses and splines were misplaced.
+- Small drawings with no units were read as inches without saying so. They are now read as millimetres, and the units can be changed.
+- Large cutters could come closer to the clamps than the set clearance.
+- The guide said that Genmitsu files contain `M3`. They do so only when the G-code sets the spindle speed.
+- Windows: a settings file saved by Notepad with a byte-order mark was ignored.
+
 ## [2.0.5] - 2026-12-18
 
 ### Changed
