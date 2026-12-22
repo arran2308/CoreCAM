@@ -19,11 +19,12 @@ $msi = (Get-ChildItem -Recurse "release\CoreCAM-$Version-x64.msi" | Select-Objec
 $program = "$env:ProgramFiles\CoreCAM\CoreCAM.exe"
 $menu = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs"
 
-# an old version first, then the new one over it
-gh release download v2.0.5 --pattern '*Windows.zip' --dir old
-Expand-Archive old\*.zip old
-$old = (Get-ChildItem -Recurse old -Filter *.msi | Select-Object -First 1).FullName
-Check ((Msi "/i `"$old`" /qn") -eq 0) 'version 2.0.5 installs'
+# The same installer with a lower version number stands in for an old copy.
+$folder = (Get-ChildItem -Recurse release -Filter 'CoreCAM-*-Windows.zip' | Select-Object -First 1).FullName
+Expand-Archive $folder unpacked
+$exe = (Get-ChildItem -Recurse unpacked -Filter CoreCAM.exe).FullName; $guide = (Get-ChildItem -Recurse unpacked -Filter *.pdf).FullName; $old = "$PWD\old.msi"
+python win/msi/package.py 2.9.9 $exe $guide $old
+Check ((Msi "/i `"$old`" /qn") -eq 0) 'an older version installs'
 Check ((Msi "/i `"$msi`" /qn") -eq 0) "version $Version installs over it"
 $now = Installed
 Check ($now.Count -eq 1 -and $now[0].DisplayVersion -eq $Version) "only $Version is installed ($($now.DisplayVersion -join ', '))"
@@ -87,5 +88,7 @@ Get-Process CoreCAM, msedge -ErrorAction SilentlyContinue | Stop-Process -Force 
 Check ((Msi "/x `"$msi`" /qn") -eq 0) 'it uninstalls'
 Check (-not (Test-Path $program) -and -not (Test-Path "$menu\CoreCAM.lnk") -and (Installed).Count -eq 0) 'and leaves nothing behind'
 Check ((Msi "/i `"$msi`" DESKTOP_SHORTCUT=0 /qn") -eq 0 -and (Test-Path $program) -and -not (Test-Path "$env:PUBLIC\Desktop\CoreCAM.lnk")) 'the desktop shortcut can be left out'
+Check ((Msi "/x `"$msi`" /qn") -eq 0) 'it uninstalls again'
+Check ((Msi "/jm `"$msi`" /qn") -eq 0) 'it can be advertised, as Group Policy does'
 if ($failed) { "$failed failed"; exit 1 }
 'ALL PASS'

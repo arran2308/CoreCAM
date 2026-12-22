@@ -46,7 +46,6 @@ jobs:
         with: { name: release, path: release }
       - name: Install, use, upgrade and remove
         shell: pwsh
-        env: { GH_TOKEN: "${{ github.token }}" }
         run: test/windows.ps1 ${{ needs.build.outputs.version }}
       - uses: actions/upload-artifact@v4
         if: always()

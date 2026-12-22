@@ -29,6 +29,7 @@ A complete rewrite of the application, the packages and the guide. Settings from
 - The CoreCAM Guide has been rewritten, with 17 filled pages. Its pictures and tables of speeds and settings are taken from the application when it is built.
 
 ### Fixed
+- Windows: the `.msi` could not be installed (error 1620), in any earlier version. The program itself, `CoreCAM.exe`, was not affected.
 - Parts closer together than the width of the cutter were cut into, with no warning.
 - Notches narrower than the cutter were left uncut, with no warning.
 - Some complicated outlines, such as gears, could lose their toolpath.
