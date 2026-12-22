@@ -8,20 +8,21 @@ import time
 import uuid
 
 # ---- column types ----
+# Bits 10 and 11 say what a column holds: 0 = long number, 0x400 = short number, 0x800 = binary data, 0xC00 = text.
 KEY, NULL, LOCAL = 0x2000, 0x1000, 0x200
-_VALID, _TEXT = 0x100, 0x800
+_STORED, _SHORT, _TEXT = 0x100, 0x400, 0xC00
 
 
 def text(size=0, flags=0):
-    return _VALID | _TEXT | size | flags
+    return _STORED | _TEXT | size | flags
 
 
 def short(flags=0):
-    return _VALID | 2 | flags
+    return _STORED | _SHORT | 2 | flags
 
 
 def long(flags=0):
-    return _VALID | 4 | flags
+    return _STORED | 4 | flags
 
 
 # ---- cabinet: the files, stored one after another in 32 KB blocks ----
@@ -93,15 +94,15 @@ class Database:
             kinds = list(columns.values())
 
             def order(row):
-                return [number.get(v, 0) if k & _TEXT else (-1 if v is None else v) for k, v in zip(kinds, row) if k & KEY]
+                return [number.get(v, 0) if k & _TEXT == _TEXT else (-1 if v is None else v) for k, v in zip(kinds, row) if k & KEY]
             rows, out = sorted(rows, key=order), []
             for i, kind in enumerate(kinds):
                 for value in (row[i] for row in rows):
-                    if kind & _TEXT:
+                    if kind & _TEXT == _TEXT:
                         if value:
                             uses[value] += 1
                         out.append(struct.pack('<H', number.get(value, 0)))
-                    elif kind & 0xFF == 2:
+                    elif kind & _SHORT:
                         out.append(struct.pack('<H', 0 if value is None else value + 0x8000 & 0xFFFF))
                     else:
                         out.append(struct.pack('<I', 0 if value is None else value + 0x80000000 & 0xFFFFFFFF))

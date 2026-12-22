@@ -79,13 +79,15 @@ def read_tables(streams):
 
     def table(name, kinds):
         b, out, at = streams.get('!' + name, b''), [], 0
-        width = [2 if k & 0x800 or k & 255 == 2 else 4 for k in kinds]
+        assert all(k & 0x100 and k & 0xC00 in (0, 0x400, 0xC00) for k in kinds), f'{name}: a column of an unknown kind'
+        assert all(k & 255 == {0: 4, 0x400: 2}.get(k & 0xC00, k & 255) for k in kinds), f'{name}: a number of the wrong size'
+        width = [2 if k & 0x400 else 4 for k in kinds]
         assert len(b) % sum(width) == 0, name
         n = len(b) // sum(width)
         for k, w in zip(kinds, width):
             v = struct.unpack_from(f'<{n}{"H" if w == 2 else "I"}', b, at)
             at += n * w
-            out.append([strings[x] if k & 0x800 else None if x == 0 else x - (1 << 8 * w - 1) for x in v])
+            out.append([strings[x] if k & 0xC00 == 0xC00 else None if x == 0 else x - (1 << 8 * w - 1) for x in v])
             assert k & 0x1000 or None not in out[-1], f'{name}: a value is missing'
         return list(zip(*out))
     columns = {}
