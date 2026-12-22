@@ -1,0 +1,21 @@
+name: Quick Windows check
+on: { push: { branches: [v3] } }
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          v=$(tr -d '[:space:]' < VERSION); mkdir -p release dist; export PYTHONUTF8=1
+          node build.js && cp dist/corecam.html win/launcher/app/index.html
+          (cd win/launcher && go build -ldflags "-s -w -H windowsgui -X main.version=$v" -o ../../CoreCAM.exe .)
+          python win/msi/package.py $v CoreCAM.exe "docs/CoreCAM Guide.pdf" release/CoreCAM-$v-x64.msi
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: test/windows.ps1 3.0.0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-pictures, path: "*.png", if-no-files-found: ignore }

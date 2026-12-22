@@ -3,7 +3,11 @@ param([string]$Version)
 $ErrorActionPreference = 'Stop'
 $failed = 0
 function Check($ok, $what) { if ($ok) { "ok    $what" } else { "FAIL  $what"; $script:failed++ } }
-function Msi($arguments) { (Start-Process msiexec -ArgumentList $arguments -Wait -PassThru).ExitCode }
+function Msi($arguments, $expect = 0) { # runs the installer, and shows its log if the result is a surprise
+  $code = (Start-Process msiexec -ArgumentList "$arguments /l*v `"$PWD\install.log`"" -Wait -PassThru).ExitCode
+  if (($code -eq 0) -ne ($expect -eq 0)) { Write-Host "      msiexec $arguments gave $code"; Get-Content install.log -Tail 60 | Write-Host }
+  $code
+}
 function Installed { @(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -eq 'CoreCAM') }
 function Ask($path, $options = @{}) { Invoke-WebRequest "http://127.0.0.1:47821$path" -UseBasicParsing -SkipHttpErrorCheck -TimeoutSec 5 @options }
 function Picture($name) {
@@ -20,11 +24,11 @@ gh release download v2.0.5 --pattern '*Windows.zip' --dir old
 Expand-Archive old\*.zip old
 $old = (Get-ChildItem -Recurse old -Filter *.msi | Select-Object -First 1).FullName
 Check ((Msi "/i `"$old`" /qn") -eq 0) 'version 2.0.5 installs'
-Check ((Msi "/i `"$msi`" /qn /l*v install.log") -eq 0) "version $Version installs over it"
+Check ((Msi "/i `"$msi`" /qn") -eq 0) "version $Version installs over it"
 $now = Installed
 Check ($now.Count -eq 1 -and $now[0].DisplayVersion -eq $Version) "only $Version is installed ($($now.DisplayVersion -join ', '))"
 Check ((Get-Item $program).VersionInfo.ProductVersion -like "$Version*") 'the program is the new one'
-Check ((Msi "/i `"$old`" /qn") -ne 0) 'an old version will not replace it'
+Check ((Msi "/i `"$old`" /qn" 1) -ne 0) 'an old version will not replace it'
 foreach ($f in "$menu\CoreCAM.lnk", "$menu\CoreCAM Guide.lnk", "$env:PUBLIC\Desktop\CoreCAM.lnk", "$env:ProgramFiles\CoreCAM\CoreCAM Guide.pdf") { Check (Test-Path $f) $f }
 Check ((New-Object -ComObject WScript.Shell).CreateShortcut("$menu\CoreCAM.lnk").TargetPath -eq $program) 'the shortcut opens the program'
 
