@@ -182,6 +182,7 @@ select { border: 1.500px solid #aebbd0; border-radius: 6px; background: #fff; pa
 #play:hover { background: var(--deep); }
 #play svg { width: 22px; fill: currentColor; }
 .along { flex: 1; min-width: 0; }
+.deck .switch button { padding: 7px 9px; } .deck .button { padding-left: 10px; padding-right: 10px; }
 #scrub { display: block; width: 100%; margin: 0 0 8px; accent-color: var(--cobalt); height: 20px; }
 .time { display: flex; flex-wrap: wrap; font-variant-numeric: tabular-nums; align-items: center; gap: 8px 14px; }
 .time span { color: var(--muted); flex: 1; white-space: nowrap; min-width: 104px; }

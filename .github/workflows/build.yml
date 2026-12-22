@@ -53,7 +53,7 @@ jobs:
 
   mac:
     needs: build
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.build.outputs.version }}
